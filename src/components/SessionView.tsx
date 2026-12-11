@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import ServerInfo, { type ServerExtra } from "./ServerInfo";
 import { Segmented } from "./form";
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { Columns2, Globe, FolderOpen, RefreshCw, SquareTerminal, Zap } from "../lib/icons";
+import { Columns2, FolderOpen, RefreshCw, SquareTerminal, Zap } from "../lib/icons";
 import TerminalView from "./TerminalView";
 import SftpPanel from "./SftpPanel";
 import { sshExec } from "../lib/api";
@@ -78,22 +78,23 @@ export default function SessionView(p: Props) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const [ips, setIps] = useState<{ wan: string; ts: string } | null>(null);
+  const [extra, setExtra] = useState<ServerExtra | null>(null);
   const cpuPrev = useRef<{ total: number; idle: number } | null>(null);
   const onStatsRef = useRef(p.onStats);
   onStatsRef.current = p.onStats;
 
   // Genel (WAN) IP ve Tailscale IP: bağlantı başına bir kez, sunucunun kendi gözünden sorulur.
   useEffect(() => {
-    setIps(null);
+    setExtra(null);
     if (!p.sid || p.status !== "online") return;
     let stop = false;
-    const cmd = `(curl -fsS --max-time 4 https://api.ipify.org 2>/dev/null || wget -qO- -T4 https://api.ipify.org 2>/dev/null); echo; tailscale ip -4 2>/dev/null | head -1`;
+    const cmd = `echo "wan=$(curl -fsS --max-time 4 https://api.ipify.org 2>/dev/null || wget -qO- -T4 https://api.ipify.org 2>/dev/null)"; echo "ts=$(tailscale ip -4 2>/dev/null | head -1)"; echo "lan=$(hostname -I 2>/dev/null | awk '{print $1}')"; echo "hostname=$(hostname)"; echo "kernel=$(uname -r)"; echo "arch=$(uname -m)"`;
     sshExec(p.sid, cmd).then((o) => {
       if (stop) return;
-      const [wan = "", ts = ""] = o.trim().split("\n").map((x) => x.trim());
-      const ok = (v: string) => /^[0-9a-fA-F:.]{3,45}$/.test(v) ? v : "";
-      setIps({ wan: ok(wan), ts: ok(ts) });
+      const m: Record<string, string> = {};
+      o.split("\n").forEach((l) => { const i = l.indexOf("="); if (i > 0) m[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+      const ip = (v = "") => (/^[0-9a-fA-F:.]{3,45}$/.test(v) ? v : "");
+      setExtra({ wan: ip(m.wan), ts: ip(m.ts), lan: ip(m.lan), hostname: m.hostname ?? "", kernel: m.kernel ?? "", arch: m.arch ?? "" });
     }).catch(() => {});
     return () => { stop = true; };
   }, [p.sid, p.status]);
@@ -151,23 +152,8 @@ export default function SessionView(p: Props) {
     <div className={`${p.active ? "flex" : "hidden"} flex-1 flex-col min-h-0`}>
       <div ref={headRef} className={`bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2 flex ${narrow ? "flex-col items-stretch gap-2" : "flex-nowrap items-center justify-between gap-x-5"} shrink-0 text-xs`}>
         <div className={narrow ? "flex flex-nowrap items-center gap-2.5 overflow-x-auto pb-0.5" : "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 flex-1 min-w-[180px]"}>
-          <button
-            onClick={() => writeText(h.host).then(() => p.notify("IP adresi kopyalandı")).catch(() => {})}
-            title={`IP adresini kopyala (${h.host})`}
-            className="px-2.5 py-1 rounded-full bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-slate-200 truncate shrink-0 max-w-full"
-          >
-            {h.user}@{h.host}<span className="text-slate-500">:{h.port}</span>
-          </button>
+          <ServerInfo host={h} stats={s} extra={extra} online={p.status === "online"} notify={p.notify} />
           {s && <span className="px-2 py-0.5 rounded bg-obsidian-800 border border-obsidian-700 text-slate-400 truncate shrink-0 max-w-full whitespace-nowrap">{s.os}</span>}
-          {ips?.wan && (
-            <button onClick={() => writeText(ips.wan).then(() => p.notify("WAN IP kopyalandı")).catch(() => {})} title="Genel (WAN) IP adresi. Kopyalamak için tıkla"
-              className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-slate-400 font-mono whitespace-nowrap shrink-0 max-w-full flex items-center gap-1.5"><Globe size={12} className="text-info shrink-0" />{ips.wan}</button>
-          )}
-          {ips?.ts && (
-            <button onClick={() => writeText(ips.ts).then(() => p.notify("Tailscale IP kopyalandı")).catch(() => {})} title="Tailscale IP adresi; kopyalamak için tıkla"
-              className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-slate-400 font-mono whitespace-nowrap shrink-0 max-w-full">TS {ips.ts}</button>
-          )}
-          {s?.uptime && <span className="text-slate-500 whitespace-nowrap shrink-0">↑ {s.uptime}</span>}
         </div>
         <div className={`flex flex-nowrap items-center gap-3 font-mono text-[11px] whitespace-nowrap ${narrow ? "overflow-x-auto justify-between" : "shrink-0"}`}>
           {/* Sağ sütun: kaynaklar + görünüm düğmeleri; pencere daralınca alt satıra inmez */}

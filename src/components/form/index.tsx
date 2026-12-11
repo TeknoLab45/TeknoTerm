@@ -206,3 +206,22 @@ export function PasswordInput({ value, onChange, placeholder, autoFocus, id, inv
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ Popover (serbest içerikli açılır kart) */
+export function Popover({ anchor, open, onClose, width = 340, children }: {
+  anchor: React.RefObject<HTMLElement>; open: boolean; onClose: () => void; width?: number; children: ReactNode;
+}) {
+  const pos = useAnchor(open, anchor);
+  useEscLayer(open, onClose);
+  if (!open || !pos) return null;
+  return createPortal(
+    <>
+      <div className="fixed inset-0 z-[130]" onMouseDown={onClose} />
+      <div className="fixed z-[131] bg-obsidian-850 border border-obsidian-600 rounded-xl shadow-pop overflow-y-auto animate-panel"
+        style={{ left: Math.min(pos.left, window.innerWidth - width - 12), top: pos.top, bottom: pos.bottom, width, maxHeight: pos.top !== undefined ? window.innerHeight - pos.top - 12 : window.innerHeight - (pos.bottom ?? 0) - 12 }}>
+        {children}
+      </div>
+    </>,
+    document.body,
+  );
+}
