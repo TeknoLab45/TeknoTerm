@@ -68,6 +68,16 @@ export default function SessionView(p: Props) {
     setArmed(sn.id);
     armTimer.current = window.setTimeout(() => setArmed(null), 3000);
   };
+  // Başlık çok daralınca iki sütun yerine tek sütun / iki satır: üstte rozetler (kaymaz, tek satır), altta kaynaklar.
+  const headRef = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => { if (el.clientWidth > 0) setNarrow(el.clientWidth < 760); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [ips, setIps] = useState<{ wan: string; ts: string } | null>(null);
   const cpuPrev = useRef<{ total: number; idle: number } | null>(null);
   const onStatsRef = useRef(p.onStats);
@@ -139,8 +149,8 @@ export default function SessionView(p: Props) {
   const showFiles = p.layout !== "terminal";
   return (
     <div className={`${p.active ? "flex" : "hidden"} flex-1 flex-col min-h-0`}>
-      <div className="bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2 flex flex-nowrap items-center justify-between gap-x-5 shrink-0 text-xs">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 flex-1 min-w-[180px]">
+      <div ref={headRef} className={`bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2 flex ${narrow ? "flex-col items-stretch gap-2" : "flex-nowrap items-center justify-between gap-x-5"} shrink-0 text-xs`}>
+        <div className={narrow ? "flex flex-nowrap items-center gap-2.5 overflow-x-auto pb-0.5" : "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 flex-1 min-w-[180px]"}>
           <button
             onClick={() => writeText(h.host).then(() => p.notify("IP adresi kopyalandı")).catch(() => {})}
             title={`IP adresini kopyala (${h.host})`}
@@ -159,14 +169,14 @@ export default function SessionView(p: Props) {
           )}
           {s?.uptime && <span className="text-slate-500 whitespace-nowrap shrink-0">↑ {s.uptime}</span>}
         </div>
-        <div className="flex items-center gap-3 font-mono text-[11px] shrink-0 whitespace-nowrap">
+        <div className={`flex items-center gap-3 font-mono text-[11px] whitespace-nowrap ${narrow ? "overflow-x-auto justify-between" : "shrink-0"}`}>
           {/* Sağ sütun: kaynaklar + görünüm düğmeleri; pencere daralınca alt satıra inmez */}
           {s && p.status === "online" && (
             <>
               <Metric label="CPU" text={s.cpu === null ? "–" : `%${s.cpu}`} pct={s.cpu} />
               <Metric label="RAM" text={s.ram} pct={s.ramPct} />
               <Metric label="Disk" text={s.disk} pct={s.diskPct} />
-              <span className="text-slate-500 pl-3 hidden min-[1200px]:inline">Ping <b className="text-slate-200 font-medium">{s.ping}ms</b></span>
+              <span className={`text-slate-500 pl-3 ${narrow ? "" : "hidden min-[1200px]:inline"}`}>Ping <b className="text-slate-200 font-medium">{s.ping}ms</b></span>
             </>
           )}
           <button onClick={() => setManual((m) => m + 1)} disabled={p.status !== "online"} title="Yenile" className="ico disabled:opacity-30">
