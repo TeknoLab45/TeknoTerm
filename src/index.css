@@ -1,0 +1,31 @@
+@import "@xterm/xterm/css/xterm.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* { box-sizing: border-box; user-select: none; }
+.selectable, input, textarea, pre, code { user-select: text; }
+html, body, #root { height: 100%; margin: 0; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #242933; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #363e4d; }
+
+.noise-bg {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+@keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.92); } }
+.status-pulse { animation: pulseDot 2.4s infinite ease-in-out; }
+@keyframes fadeSlideUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.animate-panel { animation: fadeSlideUp .18s ease-out forwards; }
+
+.xterm { padding: 8px 12px; height: 100%; }
+.xterm-viewport { background-color: transparent !important; }
+
+@layer components {
+  .btn-s { @apply px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-[11px] text-slate-300 transition; }
+  .ico { @apply w-6 h-6 rounded text-[11px] text-slate-400 hover:bg-obsidian-700 hover:text-amberwarm-400; }
+  .inp { @apply w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-3 py-2 text-xs text-slate-200 outline-none focus:border-amberwarm-500; }
+}

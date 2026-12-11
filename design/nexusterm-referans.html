@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusTerm — Windows SSH & SFTP Workspace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#090A0D',
+              900: '#0D0F12',
+              850: '#13161B',
+              800: '#181C23',
+              750: '#1E232C',
+              700: '#242933',
+              600: '#2F3644',
+            },
+            amberwarm: {
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#E86F3A',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    .selectable, input, textarea, pre, code {
+      user-select: text;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #242933;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #363E4D;
+    }
+
+    /* Subtle noise texture overlay for tactile depth */
+    .noise-bg {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 0);
+      background-size: 20px 20px;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.92); }
+    }
+    .status-pulse {
+      animation: pulseDot 2.4s infinite ease-in-out;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-panel {
+      animation: fadeSlideUp 0.18s ease-out forwards;
+    }
+
+    /* Terminal cursor blink */
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .cursor-blink {
+      animation: blink 1.1s infinite;
+    }
+  </style>
+</head>
+<body class="bg-obsidian-950 text-slate-200 font-sans antialiased h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- WINDOWS 11 CUSTOM FRAMELESS TITLEBAR -->
+  <header class="h-10 bg-obsidian-900/95 backdrop-blur-md border-b border-obsidian-700/80 flex items-center justify-between px-3 shrink-0 z-30">
+    <!-- Left: App Brand & Active Session Pill -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 rounded-md bg-gradient-to-br from-amberwarm-500 to-amberwarm-600 flex items-center justify-center shadow-sm shadow-amberwarm-600/20">
+          <svg class="w-3.5 h-3.5 text-obsidian-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+        </div>
+        <span class="font-semibold text-[13px] tracking-tight text-slate-100">NexusTerm</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-amberwarm-400 border border-obsidian-700">v2.4 Win11</span>
+      </div>
+
+      <div class="h-4 w-[1px] bg-obsidian-700 mx-1 hidden sm:block"></div>
+
+      <!-- Global Command Palette Trigger -->
+      <button onclick="toggleCommandPalette(true)" class="hidden sm:flex items-center gap-2.5 px-2.5 py-1 rounded-md bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700/90 text-xs text-slate-400 transition group">
+        <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-amberwarm-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span>Komut paleti veya sunucu atla...</span>
+        <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700 text-slate-400">Ctrl+K</kbd>
+      </button>
+    </div>
+
+    <!-- Center/Right: Status & Native Windows Window Controls -->
+    <div class="flex items-center gap-2">
+      <!-- Tailscale Mesh Status -->
+      <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-400 font-medium">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 status-pulse"></span>
+        <span>Tailscale Mesh Aktif</span>
+      </div>
+
+      <!-- Snippets Drawer Toggle -->
+      <button onclick="toggleSnippetsModal()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 text-xs text-slate-300 transition" title="Kayıtlı Komut Şablonları">
+        <svg class="w-3.5 h-3.5 text-amberwarm-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span class="hidden sm:inline">Snippetler</span>
+      </button>
+
+      <!-- Native Windows 11 Caption Buttons -->
+      <div class="flex items-center ml-2 -mr-3 h-10">
+        <button onclick="showToast('Pencere simge durumuna küçültüldü (Simülasyon)')" class="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800 hover:text-slate-200 transition" title="Küçült">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><line x1="2" y1="6" x2="10" y2="6"/></svg>
+        </button>
+        <button onclick="showToast('Tam ekran / Pencere modu değiştirildi')" class="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800 hover:text-slate-200 transition" title="Ekranı Kapla">
+          <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="2" width="8" height="8" rx="1"/></svg>
+        </button>
+        <button onclick="showToast('Oturumlar arka planda korunuyor')" class="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-rose-600 hover:text-white transition" title="Kapat">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APPLICATION BODY -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- LEFT SIDEBAR: SERVER INVENTORY -->
+    <aside id="sidebar" class="w-72 bg-obsidian-850 border-r border-obsidian-700/80 flex flex-col shrink-0 transition-all duration-200">
+      
+      <!-- Sidebar Search & Filter -->
+      <div class="p-3 border-b border-obsidian-700/70">
+        <div class="relative">
+          <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input id="serverSearchInput" type="text" placeholder="Sunucu, IP veya etiket ara..." oninput="renderSidebar()"
+            class="w-full bg-obsidian-900 border border-obsidian-700 focus:border-amberwarm-500/70 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none transition" />
+        </div>
+      </div>
+
+      <!-- Scrollable Server Groups -->
+      <div id="serverListContainer" class="flex-1 overflow-y-auto px-2.5 py-2 space-y-4">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Sidebar Footer: Key Vault & New Server -->
+      <div class="p-3 bg-obsidian-900/70 border-t border-obsidian-700/80 space-y-2.5">
+        <div class="flex items-center justify-between text-[11px] px-1">
+          <div class="flex items-center gap-1.5 text-slate-400">
+            <svg class="w-3.5 h-3.5 text-amberwarm-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+            <span>SSH Key Vault</span>
+          </div>
+          <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">ed25519 • Yüklü</span>
+        </div>
+
+        <button onclick="toggleNewServerModal(true)" class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-amberwarm-500 to-amberwarm-600 hover:from-amberwarm-400 hover:to-amberwarm-500 text-obsidian-950 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-amberwarm-600/15 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Yeni Sunucu Ekle</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN WORKSPACE -->
+    <main class="flex-1 flex flex-col bg-obsidian-900 noise-bg overflow-hidden">
+
+      <!-- TOP MULTI-SERVER TAB BAR -->
+      <div class="h-10 bg-obsidian-850/90 border-b border-obsidian-700/80 flex items-center px-2 gap-1 overflow-x-auto shrink-0">
+        <div id="tabsContainer" class="flex items-center gap-1">
+          <!-- Tabs rendered via JS -->
+        </div>
+        <button onclick="toggleCommandPalette(true)" class="w-7 h-7 rounded-md hover:bg-obsidian-800 text-slate-400 hover:text-slate-200 flex items-center justify-center transition shrink-0" title="Yeni Oturum Aç (Ctrl+K)">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- ACTIVE SERVER CONTEXT & TELEMETRY STRIP -->
+      <div id="telemetryStrip" class="bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- SPLIT WORKSPACE: TERMINAL + SFTP FILE MANAGER -->
+      <div id="workspaceSplit" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- LEFT/TOP PANE: INTERACTIVE SSH TERMINAL -->
+        <section id="terminalPane" class="flex-1 flex flex-col bg-[#0A0C0F] border-b lg:border-b-0 lg:border-r border-obsidian-700/80 min-w-0 min-h-[260px] relative">
+          
+          <!-- Terminal Sub-Header -->
+          <div class="h-8 bg-obsidian-850/80 border-b border-obsidian-700/60 px-3 flex items-center justify-between text-[11px] shrink-0">
+            <div class="flex items-center gap-2 font-mono text-slate-400">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="termSessionTitle">SSH • root@hetzner-cpx22:22</span>
+              <span class="text-slate-600">|</span>
+              <span class="text-slate-500">UTF-8 • xterm-256color</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="clearTerminal()" class="text-slate-400 hover:text-slate-200 px-1.5 py-0.5 rounded hover:bg-obsidian-800 transition">Temizle</button>
+            </div>
+          </div>
+
+          <!-- Terminal Output Area -->
+          <div id="terminalOutput" onclick="focusTerminalInput()" class="flex-1 overflow-y-auto p-4 font-mono text-[12.5px] leading-relaxed text-slate-200 space-y-1.5 selectable cursor-text">
+            <!-- Dynamic Terminal Lines -->
+          </div>
+
+          <!-- Terminal Interactive Input Line -->
+          <div class="px-4 py-2.5 bg-obsidian-900/90 border-t border-obsidian-700/50 flex items-center gap-2 font-mono text-[12.5px] shrink-0">
+            <span id="terminalPrompt" class="text-amberwarm-400 font-semibold shrink-0">root@hetzner-cpx22:~#</span>
+            <input id="terminalInput" type="text" autocomplete="off" spellcheck="false"
+              placeholder="Komut yazın (örn: ls, docker ps, df -h, free -m, htop, help)..."
+              onkeydown="handleTerminalKey(event)"
+              class="flex-1 bg-transparent text-slate-100 outline-none placeholder-slate-600" />
+          </div>
+
+          <!-- Floating Quick Command Pills -->
+          <div class="px-3 py-1.5 bg-obsidian-850/90 border-t border-obsidian-700/60 flex items-center gap-1.5 overflow-x-auto shrink-0">
+            <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mr-1 shrink-0">Hızlı:</span>
+            <button onclick="runQuickCommand('docker ps')" class="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-[11px] text-slate-300 hover:text-amberwarm-400 transition shrink-0">docker ps</button>
+            <button onclick="runQuickCommand('df -h')" class="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-[11px] text-slate-300 hover:text-amberwarm-400 transition shrink-0">df -h</button>
+            <button onclick="runQuickCommand('free -m')" class="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-[11px] text-slate-300 hover:text-amberwarm-400 transition shrink-0">free -m</button>
+            <button onclick="runQuickCommand('systemctl status')" class="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-[11px] text-slate-300 hover:text-amberwarm-400 transition shrink-0">systemctl</button>
+            <button onclick="runQuickCommand('htop')" class="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-[11px] text-slate-300 hover:text-amberwarm-400 transition shrink-0">htop</button>
+          </div>
+        </section>
+
+        <!-- RIGHT/BOTTOM PANE: VISUAL SFTP FILE BROWSER -->
+        <section id="sftpPane" class="w-full lg:w-[44%] xl:w-[42%] flex flex-col bg-obsidian-850/50 min-w-0 min-h-[260px]">
+          
+          <!-- SFTP Header & Path Breadcrumbs -->
+          <div class="h-8 bg-obsidian-850/90 border-b border-obsidian-700/70 px-3 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-1.5 text-xs">
+              <svg class="w-3.5 h-3.5 text-amberwarm-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+              </svg>
+              <span class="font-semibold text-slate-200">Dosya Yöneticisi (SFTP)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="simulateFileUpload()" class="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-[11px] text-slate-300 flex items-center gap-1 transition">
+                <svg class="w-3 h-3 text-amberwarm-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>Dosya Yükle</span>
+              </button>
+              <button onclick="renderSftpFiles()" class="p-1 rounded hover:bg-obsidian-800 text-slate-400 hover:text-slate-200 transition" title="Yenile">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Breadcrumb Navigation Bar -->
+          <div class="px-3 py-2 bg-obsidian-900/60 border-b border-obsidian-700/60 flex items-center justify-between gap-2 shrink-0">
+            <div id="sftpBreadcrumbs" class="flex items-center gap-1 font-mono text-xs text-slate-300 overflow-x-auto">
+              <!-- Dynamic Breadcrumbs -->
+            </div>
+            <span id="sftpItemCount" class="text-[11px] text-slate-500 shrink-0">6 öğe</span>
+          </div>
+
+          <!-- SFTP Table Column Header -->
+          <div class="grid grid-cols-12 px-3 py-1.5 bg-obsidian-850/40 border-b border-obsidian-700/50 text-[10px] font-semibold uppercase tracking-wider text-slate-500 shrink-0">
+            <div class="col-span-6">Ad</div>
+            <div class="col-span-2 text-right">Boyut</div>
+            <div class="col-span-2 text-center">İzin</div>
+            <div class="col-span-2 text-right">İşlem</div>
+          </div>
+
+          <!-- SFTP Directory File List -->
+          <div id="sftpFileList" class="flex-1 overflow-y-auto divide-y divide-obsidian-700/30">
+            <!-- Dynamic File Rows -->
+          </div>
+
+          <!-- Drag & Drop Upload Footer Hint -->
+          <div onclick="simulateFileUpload()" class="m-2.5 p-2.5 rounded-lg border border-dashed border-obsidian-700 hover:border-amberwarm-500/50 bg-obsidian-900/40 hover:bg-obsidian-800/40 text-center cursor-pointer transition group shrink-0">
+            <p class="text-[11px] text-slate-400 group-hover:text-slate-300">
+              Windows Explorer'dan dosya sürükleyip bırakın veya <span class="text-amberwarm-400 font-medium underline">bilgisayardan seçin</span>
+            </p>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- SLIDE-OVER / MODAL: INLINE SFTP CODE & CONFIG EDITOR -->
+  <div id="fileEditorModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-obsidian-850 border border-obsidian-700 rounded-xl w-full max-w-3xl shadow-2xl flex flex-col max-h-[85vh] animate-panel">
+      <div class="px-4 py-3 border-b border-obsidian-700 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-amberwarm-500"></span>
+          <span id="editorFileName" class="font-mono text-sm font-semibold text-slate-100">docker-compose.yml</span>
+          <span id="editorFilePath" class="font-mono text-xs text-slate-500">/opt/docker/docker-compose.yml</span>
+        </div>
+        <button onclick="closeFileEditor()" class="text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-obsidian-800">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-3 bg-[#090B0E] flex-1 overflow-hidden flex flex-col">
+        <textarea id="editorTextarea" spellcheck="false" class="w-full h-80 bg-transparent font-mono text-xs leading-relaxed text-emerald-300 outline-none resize-none p-2"></textarea>
+      </div>
+      <div class="px-4 py-3 bg-obsidian-900 border-t border-obsidian-700 flex items-center justify-between rounded-b-xl">
+        <span class="text-xs text-slate-400">Otomatik yedekleme: <code class="text-slate-300">.bak</code> oluşturulacak</span>
+        <div class="flex items-center gap-2">
+          <button onclick="closeFileEditor()" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-xs text-slate-300 transition">Vazgeç</button>
+          <button onclick="saveEditedFile()" class="px-4 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold text-xs transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span>Kaydet & Sunucuya Gönder (SFTP)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COMMAND PALETTE (CTRL+K) -->
+  <div id="commandPaletteModal" onclick="if(event.target===this) toggleCommandPalette(false)" class="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 hidden items-start justify-center pt-20 p-4">
+    <div class="bg-obsidian-850 border border-obsidian-700 rounded-xl w-full max-w-xl shadow-2xl overflow-hidden animate-panel">
+      <div class="p-3 border-b border-obsidian-700 flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-amberwarm-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input id="paletteInput" type="text" placeholder="Sunucuya bağlan, komut çalıştır veya görünüm değiştir..." oninput="renderCommandPalette()"
+          class="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 outline-none" />
+        <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700 text-slate-400">ESC</kbd>
+      </div>
+      <div id="paletteResults" class="max-h-80 overflow-y-auto p-2 space-y-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD NEW SERVER -->
+  <div id="newServerModal" onclick="if(event.target===this) toggleNewServerModal(false)" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-obsidian-850 border border-obsidian-700 rounded-xl w-full max-w-md shadow-2xl overflow-hidden animate-panel">
+      <div class="px-4 py-3 border-b border-obsidian-700 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-slate-100">Yeni SSH / SFTP Sunucusu Ekle</h3>
+        <button onclick="toggleNewServerModal(false)" class="text-slate-400 hover:text-slate-200">✕</button>
+      </div>
+      <form onsubmit="addNewServer(event)" class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Sunucu Etiketi (Alias)</label>
+          <input id="newSrvName" required type="text" placeholder="örn: hetzner-db-01" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-3 py-2 text-slate-200 outline-none focus:border-amberwarm-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-slate-400 mb-1">IP Adresi / Hostname</label>
+            <input id="newSrvIp" required type="text" placeholder="49.13.142.88" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-3 py-2 font-mono text-slate-200 outline-none focus:border-amberwarm-500" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Port</label>
+            <input id="newSrvPort" type="number" value="22" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-3 py-2 font-mono text-slate-200 outline-none focus:border-amberwarm-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-400 mb-1">Kullanıcı</label>
+            <input id="newSrvUser" type="text" value="root" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-3 py-2 font-mono text-slate-200 outline-none focus:border-amberwarm-500" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Grup</label>
+            <select id="newSrvGroup" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-3 py-2 text-slate-200 outline-none focus:border-amberwarm-500">
+              <option value="CLOUD / PRODUCTION">CLOUD / PRODUCTION</option>
+              <option value="HOME LAB & LOCAL">HOME LAB & LOCAL</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="toggleNewServerModal(false)" class="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold">Kaydet ve Bağlan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 bg-obsidian-800 border border-amberwarm-500/40 text-slate-100 px-3.5 py-2.5 rounded-lg shadow-xl text-xs flex items-center gap-2 z-50 opacity-0 pointer-events-none transition-opacity duration-200">
+    <span class="w-2 h-2 rounded-full bg-amberwarm-400"></span>
+    <span id="toastText">İşlem tamamlandı</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. REALISTIC INFRASTRUCTURE DATA MODEL
+    // ==========================================
+    const servers = [
+      {
+        id: 'hetzner-cpx22',
+        name: 'hetzner-cpx22',
+        group: 'CLOUD / PRODUCTION',
+        ip: '49.13.184.92',
+        port: 22,
+        user: 'root',
+        os: 'Ubuntu 24.04 LTS',
+        cpu: 18,
+        ram: '2.1 / 4.0 GB',
+        ramPct: 52,
+        disk: '24 / 80 GB',
+        ping: '34ms',
+        uptime: '42g 11s',
+        accent: 'emerald',
+        dockerOutput: `CONTAINER ID   IMAGE                    STATUS          PORTS                    NAMES
+a8f29c104b12   caddy:2.8-alpine         Up 18 days      0.0.0.0:80->80/tcp       caddy-proxy
+91d44e2b8c01   postgres:16-alpine       Up 42 days      5432/tcp                 core-postgres
+33c90a1f7e55   redis:7-alpine           Up 42 days      6379/tcp                 cache-redis`,
+        files: {
+          '/root': [
+            { name: '..', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '10 Ara' },
+            { name: 'docker', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '08 Ara', target: '/opt/docker' },
+            { name: 'nginx', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '02 Ara', target: '/etc/nginx' },
+            { name: 'docker-compose.yml', type: 'file', size: '2.4 KB', perm: '-rw-r--r--', date: '09 Ara', content: `services:\n  caddy:\n    image: caddy:2.8-alpine\n    restart: unless-stopped\n    ports:\n      - "80:80"\n      - "443:443"\n    volumes:\n      - ./Caddyfile:/etc/caddy/Caddyfile\n  postgres:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_PASSWORD: \${DB_PASS}` },
+            { name: '.env', type: 'file', size: '412 B', perm: '-rw-------', date: '01 Ara', content: `NODE_ENV=production\nDB_PASS=s3cur3_hetzner_vault_key\nREDIS_URL=redis://cache-redis:6379` },
+            { name: 'backup-db.sh', type: 'file', size: '1.1 KB', perm: '-rwxr-xr-x', date: '24 Kas', content: `#!/bin/bash\npg_dump -U postgres core > /root/backups/db_$(date +%F).sql\necho "Backup tamamlandi."` }
+          ],
+          '/opt/docker': [
+            { name: '..', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '10 Ara', target: '/root' },
+            { name: 'Caddyfile', type: 'file', size: '890 B', perm: '-rw-r--r--', date: '09 Ara', content: `api.example.com {\n  reverse_proxy localhost:3000\n  encode gzip\n}` },
+            { name: 'docker-compose.yml', type: 'file', size: '2.4 KB', perm: '-rw-r--r--', date: '09 Ara', content: `version: '3.9'\nservices:\n  app:\n    image: ghcr.io/nexusterm/api:latest` }
+          ],
+          '/etc/nginx': [
+            { name: '..', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '10 Ara', target: '/root' },
+            { name: 'nginx.conf', type: 'file', size: '1.8 KB', perm: '-rw-r--r--', date: '15 Kas', content: `worker_processes auto;\nevents {\n  worker_connections 1024;\n}` }
+          ]
+        }
+      },
+      {
+        id: 'burtinet-vds',
+        name: 'burtinet-vds',
+        group: 'CLOUD / PRODUCTION',
+        ip: '185.148.241.19',
+        port: 22,
+        user: 'root',
+        os: 'Debian 12 Bookworm',
+        cpu: 12,
+        ram: '1.4 / 4.0 GB',
+        ramPct: 35,
+        disk: '18 / 60 GB',
+        ping: '14ms',
+        uptime: '68g 04s',
+        accent: 'emerald',
+        dockerOutput: `CONTAINER ID   IMAGE                    STATUS          PORTS                    NAMES
+77b12a99c410   nginx:stable-alpine      Up 68 days      0.0.0.0:443->443/tcp     tr-edge-nginx
+41e80f33d219   wireguard/wg-easy        Up 68 days      51820/udp                tr-vpn-relay`,
+        files: {
+          '/root': [
+            { name: '..', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '11 Ara' },
+            { name: 'wg-easy.yml', type: 'file', size: '1.3 KB', perm: '-rw-r--r--', date: '04 Ara', content: `services:\n  wg-easy:\n    image: ghcr.io/wg-easy/wg-easy\n    environment:\n      - WG_HOST=185.148.241.19\n      - WG_PORT=51820` },
+            { name: 'firewall.rules', type: 'file', size: '760 B', perm: '-rw-r--r--', date: '19 Kas', content: `*filter\n:INPUT DROP [0:0]\n-A INPUT -p tcp --dport 22 -j ACCEPT\n-A INPUT -p udp --dport 51820 -j ACCEPT\nCOMMIT` }
+          ]
+        }
+      },
+      {
+        id: 'radyopoint-stream',
+        name: 'radyopoint-stream',
+        group: 'CLOUD / PRODUCTION',
+        ip: '95.217.63.104',
+        port: 22,
+        user: 'root',
+        os: 'Ubuntu 22.04 • Liquidsoap',
+        cpu: 41,
+        ram: '3.1 / 4.0 GB',
+        ramPct: 77,
+        disk: '44 / 100 GB',
+        ping: '36ms',
+        uptime: '19g 22s',
+        accent: 'amber',
+        dockerOutput: `CONTAINER ID   IMAGE                    STATUS          PORTS                    NAMES
+c19d44e1120a   icecast2:latest          Up 19 days      0.0.0.0:8000->8000/tcp   radyopoint-icecast
+b54a10f9821e   liquidsoap:2.2.5         Up 19 days      1234/tcp                 autodj-engine`,
+        files: {
+          '/root': [
+            { name: '..', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '11 Ara' },
+            { name: 'liquidsoap.liq', type: 'file', size: '3.2 KB', perm: '-rw-r--r--', date: '10 Ara', content: `#!/usr/bin/liquidsoap\nset("log.file.path", "/var/log/liquidsoap/radio.log")\nmusic = playlist(mode="randomize", "/srv/music/rotation")\nradio = fallback(track_sensitive=false, [input.harbor("live", port=8005), music])\noutput.icecast(%mp3(bitrate=320), host="127.0.0.1", port=8000, mount="/stream", radio)` },
+            { name: 'icecast.xml', type: 'file', size: '4.8 KB', perm: '-rw-r--r--', date: '28 Kas', content: `<icecast>\n  <limits>\n    <clients>1500</clients>\n    <sources>10</sources>\n  </limits>\n</icecast>` }
+          ]
+        }
+      },
+      {
+        id: 'proxmox-host',
+        name: 'proxmox-host',
+        group: 'HOME LAB & LOCAL',
+        ip: '192.168.1.10',
+        port: 22,
+        user: 'root',
+        os: 'Proxmox VE 8.3',
+        cpu: 24,
+        ram: '18.4 / 32.0 GB',
+        ramPct: 58,
+        disk: '310 / 1000 GB',
+        ping: '1ms',
+        uptime: '114g 08s',
+        accent: 'emerald',
+        dockerOutput: `VMID   NAME                 STATUS     MEM(MB)    BOOTDISK(GB)
+100    opnsense-gw          running    4096       32.00
+101    ubuntu-docker-vm     running    8192       120.00
+102    homeassistant-os     running    4096       64.00`,
+        files: {
+          '/root': [
+            { name: '..', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '11 Ara' },
+            { name: 'pve-backup.conf', type: 'file', size: '620 B', perm: '-rw-r--r--', date: '03 Ara', content: `vzdump: all\nstorage: nas-nfs\ncompress: zstd\nmode: snapshot` }
+          ]
+        }
+      },
+      {
+        id: 'raspi5-16gb',
+        name: 'raspi5-16gb',
+        group: 'HOME LAB & LOCAL',
+        ip: '192.168.1.25',
+        port: 22,
+        user: 'root',
+        os: 'Raspberry Pi OS (64-bit)',
+        cpu: 9,
+        ram: '3.8 / 16.0 GB',
+        ramPct: 24,
+        disk: '48 / 256 GB NVMe',
+        ping: '2ms',
+        uptime: '31g 15s',
+        accent: 'emerald',
+        dockerOutput: `CONTAINER ID   IMAGE                    STATUS          PORTS                    NAMES
+e44c910a22b1   pihole/pihole:latest     Up 31 days      0.0.0.0:53->53/udp       pihole-dns
+f92b318d77a0   portainer/portainer-ce   Up 31 days      0.0.0.0:9443->9443/tcp   portainer`,
+        files: {
+          '/root': [
+            { name: '..', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '11 Ara' },
+            { name: 'docker-compose.yml', type: 'file', size: '1.9 KB', perm: '-rw-r--r--', date: '06 Ara', content: `services:\n  pihole:\n    image: pihole/pihole:latest\n    network_mode: host\n    restart: always` }
+          ]
+        }
+      },
+      {
+        id: 'raspi3-somafm',
+        name: 'raspi3-somafm',
+        group: 'HOME LAB & LOCAL',
+        ip: '100.84.19.42',
+        port: 22,
+        user: 'root',
+        os: 'DietPi • MPD Audio Node',
+        cpu: 15,
+        ram: '410 / 1024 MB',
+        ramPct: 40,
+        disk: '6.2 / 32 GB',
+        ping: '18ms',
+        uptime: '87g 19s',
+        accent: 'emerald',
+        dockerOutput: `Active Audio Daemon: MPD 0.23.15 (Groove Salad 256k AAC Stream)\nALSA Hardware Output: bcm2835 Headphones / HiFiBerry DAC+`,
+        files: {
+          '/root': [
+            { name: '..', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: '11 Ara' },
+            { name: 'mpd.conf', type: 'file', size: '1.5 KB', perm: '-rw-r--r--', date: '12 Eyl', content: `music_directory "/var/lib/mpd/music"\nplaylist_directory "/var/lib/mpd/playlists"\naudio_output {\n  type "alsa"\n  name "HiFiBerry DAC"\n}` }
+          ]
+        }
+      }
+    ];
+
+    // ==========================================
+    // 2. APPLICATION STATE
+    // ==========================================
+    let openTabIds = ['hetzner-cpx22', 'proxmox-host', 'radyopoint-stream'];
+    let activeServerId = 'hetzner-cpx22';
+    let layoutMode = 'split'; // 'split' | 'terminal' | 'sftp'
+    let currentPaths = {};
+    let terminalHistories = {};
+    let currentlyEditingFile = null;
+
+    // Initialize default paths & welcome terminal output for each server
+    servers.forEach(srv => {
+      currentPaths[srv.id] = '/root';
+      terminalHistories[srv.id] = [
+        { type: 'system', text: `Connected to ${srv.name} (${srv.ip}:${srv.port}) via SSH-2.0-OpenSSH_9.6 (ed25519)` },
+        { type: 'muted', text: `Welcome to ${srv.os} • System load: ${(srv.cpu / 100 * 1.4).toFixed(2)}, Memory: ${srv.ram}` },
+        { type: 'cmd', prompt: `${srv.user}@${srv.name}:~#`, text: 'docker ps' },
+        { type: 'output', text: srv.dockerOutput }
+      ];
+    });
+
+    // ==========================================
+    // 3. RENDER FUNCTIONS
+    // ==========================================
+    function getActiveServer() {
+      return servers.find(s => s.id === activeServerId) || servers[0];
+    }
+
+    function renderSidebar() {
+      const container = document.getElementById('serverListContainer');
+      const query = document.getElementById('serverSearchInput').value.toLowerCase().trim();
+      const groups = ['CLOUD / PRODUCTION', 'HOME LAB & LOCAL'];
+
+      container.innerHTML = groups.map(groupName => {
+        const groupServers = servers.filter(s =>
+          s.group === groupName &&
+          (s.name.toLowerCase().includes(query) || s.ip.includes(query) || s.os.toLowerCase().includes(query))
+        );
+
+        if (groupServers.length === 0) return '';
+
+        return `
+          <div>
+            <div class="px-2 mb-1.5 flex items-center justify-between">
+              <span class="text-[10px] font-bold tracking-wider text-slate-500 uppercase">${groupName}</span>
+              <span class="text-[10px] font-mono text-slate-600">${groupServers.length}</span>
+            </div>
+            <div class="space-y-1">
+              ${groupServers.map(srv => {
+                const isActive = srv.id === activeServerId;
+                const dotColor = srv.accent === 'amber' ? 'bg-amberwarm-400' : 'bg-emerald-400';
+                return `
+                  <button onclick="selectServer('${srv.id}')"
+                    class="w-full text-left px-2.5 py-2 rounded-lg transition flex items-start justify-between group border ${
+                      isActive
+                        ? 'bg-obsidian-800 border-amberwarm-500/40 shadow-sm'
+                        : 'bg-transparent border-transparent hover:bg-obsidian-800/60 hover:border-obsidian-700/60'
+                    }">
+                    <div class="min-w-0 pr-2">
+                      <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
+                        <span class="font-mono text-xs font-semibold truncate ${isActive ? 'text-amberwarm-400' : 'text-slate-200 group-hover:text-white'}">${srv.name}</span>
+                      </div>
+                      <div class="font-mono text-[10.5px] text-slate-500 mt-0.5 pl-4 truncate">${srv.ip}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900/90 text-slate-400 border border-obsidian-700/70">${srv.ping}</span>
+                      <div class="text-[10px] text-slate-500 mt-1">CPU ${srv.cpu}%</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('tabsContainer');
+      container.innerHTML = openTabIds.map(id => {
+        const srv = servers.find(s => s.id === id);
+        if (!srv) return '';
+        const isActive = srv.id === activeServerId;
+        const dotColor = srv.accent === 'amber' ? 'bg-amberwarm-400' : 'bg-emerald-400';
+
+        return `
+          <div onclick="selectServer('${srv.id}')"
+            class="h-8 px-3 rounded-md flex items-center gap-2 text-xs cursor-pointer transition border shrink-0 ${
+              isActive
+                ? 'bg-obsidian-900 border-obsidian-700 text-slate-100 shadow-xs'
+                : 'bg-transparent border-transparent text-slate-400 hover:bg-obsidian-800/60 hover:text-slate-200'
+            }">
+            <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+            <span class="font-mono text-[11.5px] font-medium">${srv.name}</span>
+            ${openTabIds.length > 1 ? `
+              <button onclick="closeTab(event, '${srv.id}')" class="ml-1 text-slate-500 hover:text-rose-400 rounded p-0.5 transition">
+                <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="3" y1="3" x2="9" y2="9"/><line x1="9" y1="3" x2="3" y2="9"/></svg>
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTelemetryStrip() {
+      const srv = getActiveServer();
+      const strip = document.getElementById('telemetryStrip');
+
+      strip.innerHTML = `
+        <!-- Left: Active Connection Identity -->
+        <div class="flex items-center gap-3">
+          <div class="px-2.5 py-1 rounded-md bg-obsidian-900 border border-obsidian-700 flex items-center gap-2 font-mono text-xs">
+            <span class="text-emerald-400">●</span>
+            <span class="text-slate-100 font-semibold">${srv.user}@${srv.ip}</span>
+            <span class="text-slate-500 text-[11px]">:${srv.port}</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-2 text-xs text-slate-400">
+            <span class="px-2 py-0.5 rounded bg-obsidian-800 border border-obsidian-700 text-[11px] text-slate-300">${srv.os}</span>
+            <span class="text-slate-600">•</span>
+            <span class="text-[11px]">Uptime: <strong class="text-slate-300 font-mono">${srv.uptime}</strong></span>
+          </div>
+        </div>
+
+        <!-- Middle: Live Resource Bars -->
+        <div class="hidden xl:flex items-center gap-5 text-[11px]">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">CPU</span>
+            <div class="w-20 h-1.5 bg-obsidian-900 rounded-full overflow-hidden border border-obsidian-700">
+              <div class="h-full ${srv.cpu > 35 ? 'bg-amberwarm-400' : 'bg-emerald-400'} rounded-full" style="width: ${srv.cpu}%"></div>
+            </div>
+            <span class="font-mono text-slate-200">${srv.cpu}%</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">RAM</span>
+            <div class="w-20 h-1.5 bg-obsidian-900 rounded-full overflow-hidden border border-obsidian-700">
+              <div class="h-full bg-amberwarm-500 rounded-full" style="width: ${srv.ramPct}%"></div>
+            </div>
+            <span class="font-mono text-slate-200">${srv.ram}</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-slate-400">
+            <span>Disk:</span>
+            <span class="font-mono text-slate-200">${srv.disk}</span>
+          </div>
+        </div>
+
+        <!-- Right: Workspace View Mode Switcher -->
+        <div class="flex items-center bg-obsidian-900 p-0.5 rounded-lg border border-obsidian-700 text-[11px]">
+          <button onclick="setLayoutMode('split')" class="px-2.5 py-1 rounded-md transition font-medium ${layoutMode === 'split' ? 'bg-obsidian-750 text-amberwarm-400 shadow-xs' : 'text-slate-400 hover:text-slate-200'}">
+            Split (SSH + SFTP)
+          </button>
+          <button onclick="setLayoutMode('terminal')" class="px-2.5 py-1 rounded-md transition font-medium ${layoutMode === 'terminal' ? 'bg-obsidian-750 text-amberwarm-400 shadow-xs' : 'text-slate-400 hover:text-slate-200'}">
+            Terminal
+          </button>
+          <button onclick="setLayoutMode('sftp')" class="px-2.5 py-1 rounded-md transition font-medium ${layoutMode === 'sftp' ? 'bg-obsidian-750 text-amberwarm-400 shadow-xs' : 'text-slate-400 hover:text-slate-200'}">
+            SFTP Dosyalar
+          </button>
+        </div>
+      `;
+    }
+
+    function renderTerminal() {
+      const srv = getActiveServer();
+      document.getElementById('termSessionTitle').textContent = `SSH • ${srv.user}@${srv.name}:${srv.port}`;
+      document.getElementById('terminalPrompt').textContent = `${srv.user}@${srv.name}:${currentPaths[srv.id]}#`;
+
+      const out = document.getElementById('terminalOutput');
+      const lines = terminalHistories[srv.id] || [];
+
+      out.innerHTML = lines.map(item => {
+        if (item.type === 'system') {
+          return `<div class="text-emerald-400/90 text-xs">${escapeHtml(item.text)}</div>`;
+        }
+        if (item.type === 'muted') {
+          return `<div class="text-slate-500 text-xs pb-2 border-b border-obsidian-800">${escapeHtml(item.text)}</div>`;
+        }
+        if (item.type === 'cmd') {
+          return `<div class="pt-1"><span class="text-amberwarm-400 font-semibold">${escapeHtml(item.prompt)}</span> <span class="text-slate-100">${escapeHtml(item.text)}</span></div>`;
+        }
+        return `<pre class="text-slate-300 whitespace-pre-wrap font-mono text-[12px] leading-relaxed">${escapeHtml(item.text)}</pre>`;
+      }).join('');
+
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function renderSftpFiles() {
+      const srv = getActiveServer();
+      const path = currentPaths[srv.id] || '/root';
+      const files = srv.files[path] || srv.files['/root'] || [];
+
+      // Breadcrumbs
+      const parts = path.split('/').filter(Boolean);
+      const bcContainer = document.getElementById('sftpBreadcrumbs');
+      let accumulated = '';
+      bcContainer.innerHTML = `<button onclick="navigateSftp('/root')" class="hover:text-amberwarm-400 transition">/</button>` +
+        parts.map(p => {
+          accumulated += '/' + p;
+          const targetPath = srv.files[accumulated] ? accumulated : '/root';
+          return `<span class="text-slate-600">/</span><button onclick="navigateSftp('${targetPath}')" class="hover:text-amberwarm-400 transition">${p}</button>`;
+        }).join('');
+
+      document.getElementById('sftpItemCount').textContent = `${files.length} öğe`;
+
+      const list = document.getElementById('sftpFileList');
+      list.innerHTML = files.map((file, idx) => {
+        const isDir = file.type === 'dir';
+        return `
+          <div onclick="${isDir ? `navigateSftp('${file.target || '/root'}')` : `openFileEditor('${file.name}')`}"
+            class="grid grid-cols-12 items-center px-3 py-2 text-xs hover:bg-obsidian-800/70 cursor-pointer transition group">
+            <div class="col-span-6 flex items-center gap-2 min-w-0 pr-2">
+              ${isDir ? `
+                <svg class="w-4 h-4 text-amberwarm-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path>
+                </svg>
+              ` : `
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-400 shrink-0 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              `}
+              <span class="font-mono truncate ${isDir ? 'text-slate-100 font-medium' : 'text-slate-300 group-hover:text-white'}">${file.name}</span>
+            </div>
+            <div class="col-span-2 text-right font-mono text-[11px] text-slate-500">${file.size}</div>
+            <div class="col-span-2 text-center font-mono text-[10px] text-slate-500">${file.perm}</div>
+            <div class="col-span-2 flex items-center justify-end gap-1" onclick="event.stopPropagation()">
+              ${!isDir ? `
+                <button onclick="openFileEditor('${file.name}')" class="p-1 rounded hover:bg-obsidian-700 text-slate-400 hover:text-amberwarm-400" title="Düzenle">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button onclick="showToast('${file.name} Windows İndirilenler klasörüne indirildi')" class="p-1 rounded hover:bg-obsidian-700 text-slate-400 hover:text-emerald-400" title="İndir">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                </button>
+              ` : `<span class="text-[10px] text-slate-600">Klasör</span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 4. INTERACTIVE ACTIONS & TERMINAL ENGINE
+    // ==========================================
+    function selectServer(id) {
+      if (!openTabIds.includes(id)) {
+        openTabIds.push(id);
+      }
+      activeServerId = id;
+      refreshAll();
+    }
+
+    function closeTab(e, id) {
+      e.stopPropagation();
+      openTabIds = openTabIds.filter(t => t !== id);
+      if (activeServerId === id) {
+        activeServerId = openTabIds[openTabIds.length - 1];
+      }
+      refreshAll();
+    }
+
+    function setLayoutMode(mode) {
+      layoutMode = mode;
+      const term = document.getElementById('terminalPane');
+      const sftp = document.getElementById('sftpPane');
+
+      if (mode === 'split') {
+        term.classList.remove('hidden');
+        sftp.classList.remove('hidden');
+        sftp.classList.add('lg:w-[44%]', 'xl:w-[42%]');
+        sftp.classList.remove('w-full', 'flex-1');
+      } else if (mode === 'terminal') {
+        term.classList.remove('hidden');
+        sftp.classList.add('hidden');
+      } else if (mode === 'sftp') {
+        term.classList.add('hidden');
+        sftp.classList.remove('hidden', 'lg:w-[44%]', 'xl:w-[42%]');
+        sftp.classList.add('w-full', 'flex-1');
+      }
+      renderTelemetryStrip();
+    }
+
+    function navigateSftp(targetPath) {
+      const srv = getActiveServer();
+      currentPaths[srv.id] = targetPath;
+      renderSftpFiles();
+      renderTerminal();
+    }
+
+    function handleTerminalKey(e) {
+      if (e.key === 'Enter') {
+        const input = document.getElementById('terminalInput');
+        const cmd = input.value.trim();
+        if (!cmd) return;
+        input.value = '';
+        executeTerminalCommand(cmd);
+      }
+    }
+
+    function runQuickCommand(cmd) {
+      if (layoutMode === 'sftp') setLayoutMode('split');
+      executeTerminalCommand(cmd);
+    }
+
+    function executeTerminalCommand(cmd) {
+      const srv = getActiveServer();
+      const history = terminalHistories[srv.id];
+      const prompt = `${srv.user}@${srv.name}:${currentPaths[srv.id]}#`;
+
+      history.push({ type: 'cmd', prompt, text: cmd });
+
+      const lower = cmd.toLowerCase();
+      if (lower === 'clear') {
+        terminalHistories[srv.id] = [];
+        renderTerminal();
+        return;
+      } else if (lower === 'help') {
+        history.push({
+          type: 'output',
+          text: `Kullanılabilir simülasyon komutları:\n  ls          - Mevcut SFTP dizinindeki dosyaları listeler\n  docker ps   - Çalışan konteyner / VM durumlarını gösterir\n  df -h       - Disk kullanımını gösterir\n  free -m     - Bellek (RAM) durumunu gösterir\n  htop        - Anlık işlemci ve yük özetini gösterir\n  clear       - Terminal ekranını temizler`
+        });
+      } else if (lower === 'ls' || lower === 'ls -la') {
+        const files = srv.files[currentPaths[srv.id]] || [];
+        history.push({
+          type: 'output',
+          text: files.map(f => `${f.perm}  1 root root  ${f.size.padEnd(8)} ${f.date}  ${f.name}`).join('\n')
+        });
+      } else if (lower === 'docker ps') {
+        history.push({ type: 'output', text: srv.dockerOutput });
+      } else if (lower === 'df -h') {
+        history.push({
+          type: 'output',
+          text: `Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p1   80G   24G   56G  30% /\ntmpfs           2.0G     0  2.0G   0% /dev/shm`
+        });
+      } else if (lower === 'free -m') {
+        history.push({
+          type: 'output',
+          text: `               total        used        free      shared  buff/cache   available\nMem:            4096        2140         812          44        1144        1790\nSwap:           2048          12        2036`
+        });
+      } else if (lower === 'htop' || lower === 'systemctl status') {
+        history.push({
+          type: 'output',
+          text: `● ${srv.name} - System Health: OK (Load: 0.42, 0.38, 0.31)\n  CPU Usage: ${srv.cpu}% | RAM: ${srv.ram} | Ping: ${srv.ping} | Uptime: ${srv.uptime}`
+        });
+      } else {
+        history.push({
+          type: 'output',
+          text: `[${srv.name}] Komut yürütüldü: '${cmd}' -> çıkış kodu 0 (OK)`
+        });
+      }
+
+      renderTerminal();
+    }
+
+    function clearTerminal() {
+      const srv = getActiveServer();
+      terminalHistories[srv.id] = [];
+      renderTerminal();
+    }
+
+    function focusTerminalInput() {
+      document.getElementById('terminalInput').focus();
+    }
+
+    // ==========================================
+    // 5. INLINE SFTP EDITOR & MODALS
+    // ==========================================
+    function openFileEditor(fileName) {
+      const srv = getActiveServer();
+      const path = currentPaths[srv.id] || '/root';
+      const fileObj = (srv.files[path] || []).find(f => f.name === fileName);
+      if (!fileObj) return;
+
+      currentlyEditingFile = { srvId: srv.id, path, fileName };
+      document.getElementById('editorFileName').textContent = fileName;
+      document.getElementById('editorFilePath').textContent = `${srv.name}:${path}/${fileName}`;
+      document.getElementById('editorTextarea').value = fileObj.content || '# Dosya içeriği';
+
+      const modal = document.getElementById('fileEditorModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeFileEditor() {
+      const modal = document.getElementById('fileEditorModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      currentlyEditingFile = null;
+    }
+
+    function saveEditedFile() {
+      if (!currentlyEditingFile) return;
+      const { srvId, path, fileName } = currentlyEditingFile;
+      const srv = servers.find(s => s.id === srvId);
+      const fileObj = (srv.files[path] || []).find(f => f.name === fileName);
+      if (fileObj) {
+        fileObj.content = document.getElementById('editorTextarea').value;
+        fileObj.date = 'Az önce';
+      }
+      closeFileEditor();
+      renderSftpFiles();
+      showToast(`${fileName} SFTP üzerinden sunucuya kaydedildi`);
+    }
+
+    function simulateFileUpload() {
+      const srv = getActiveServer();
+      const path = currentPaths[srv.id] || '/root';
+      const newName = `deploy-bundle-${Math.floor(100 + Math.random() * 899)}.tar.gz`;
+      if (!srv.files[path]) srv.files[path] = [];
+      srv.files[path].push({
+        name: newName,
+        type: 'file',
+        size: '4.2 MB',
+        perm: '-rw-r--r--',
+        date: 'Az önce',
+        content: '# Binary archive uploaded via NexusTerm SFTP'
+      });
+      renderSftpFiles();
+      showToast(`${newName} başarıyla yüklendi`);
+    }
+
+    function toggleCommandPalette(show) {
+      const modal = document.getElementById('commandPaletteModal');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const input = document.getElementById('paletteInput');
+        input.value = '';
+        renderCommandPalette();
+        setTimeout(() => input.focus(), 30);
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderCommandPalette() {
+      const q = document.getElementById('paletteInput').value.toLowerCase().trim();
+      const container = document.getElementById('paletteResults');
+
+      const serverItems = servers
+        .filter(s => s.name.toLowerCase().includes(q) || s.ip.includes(q))
+        .map(s => `
+          <button onclick="selectServer('${s.id}'); toggleCommandPalette(false)" class="w-full px-3 py-2 rounded-lg hover:bg-obsidian-800 flex items-center justify-between text-left transition">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="font-mono text-xs text-slate-100 font-semibold">${s.name}</span>
+              <span class="font-mono text-[11px] text-slate-500">${s.ip}</span>
+            </div>
+            <span class="text-[11px] text-amberwarm-400">Bağlan ↵</span>
+          </button>
+        `).join('');
+
+      const quickActions = [
+        { label: 'Görünüm: Split (Terminal + SFTP)', action: "setLayoutMode('split'); toggleCommandPalette(false)" },
+        { label: 'Görünüm: Tam Ekran SSH Terminal', action: "setLayoutMode('terminal'); toggleCommandPalette(false)" },
+        { label: 'Görünüm: Tam Ekran SFTP Dosya Yöneticisi', action: "setLayoutMode('sftp'); toggleCommandPalette(false)" },
+        { label: 'Tüm Sunucularda: docker ps çalıştır', action: "runQuickCommand('docker ps'); toggleCommandPalette(false)" }
+      ].filter(a => a.label.toLowerCase().includes(q))
+       .map(a => `
+        <button onclick="${a.action}" class="w-full px-3 py-2 rounded-lg hover:bg-obsidian-800 flex items-center justify-between text-left text-xs text-slate-300 transition">
+          <span>${a.label}</span>
+          <span class="text-[10px] font-mono text-slate-500">Eylem</span>
+        </button>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Sunucular</div>
+        ${serverItems || '<div class="px-3 py-2 text-xs text-slate-500">Eşleşen sunucu yok</div>'}
+        <div class="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Hızlı Eylemler</div>
+        ${quickActions}
+      `;
+    }
+
+    function toggleSnippetsModal() {
+      toggleCommandPalette(true);
+      document.getElementById('paletteInput').value = 'docker';
+      renderCommandPalette();
+    }
+
+    function toggleNewServerModal(show) {
+      const modal = document.getElementById('newServerModal');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function addNewServer(e) {
+      e.preventDefault();
+      const name = document.getElementById('newSrvName').value.trim();
+      const ip = document.getElementById('newSrvIp').value.trim();
+      const port = parseInt(document.getElementById('newSrvPort').value) || 22;
+      const user = document.getElementById('newSrvUser').value.trim() || 'root';
+      const group = document.getElementById('newSrvGroup').value;
+
+      const id = name.toLowerCase().replace(/[^a-z0-9-]/g, '-') + '-' + Math.floor(Math.random() * 99);
+      const newSrv = {
+        id,
+        name,
+        group,
+        ip,
+        port,
+        user,
+        os: 'Ubuntu 24.04 LTS',
+        cpu: 4,
+        ram: '0.6 / 4.0 GB',
+        ramPct: 15,
+        disk: '8 / 80 GB',
+        ping: '19ms',
+        uptime: '0g 01s',
+        accent: 'emerald',
+        dockerOutput: 'No active containers running yet.',
+        files: {
+          '/root': [
+            { name: '..', type: 'dir', size: '-', perm: 'drwxr-xr-x', date: 'Az önce' },
+            { name: '.bashrc', type: 'file', size: '3.1 KB', perm: '-rw-r--r--', date: 'Az önce', content: '# ~/.bashrc\nexport PS1="\\u@\\h:\\w\\$ "' }
+          ]
+        }
+      };
+
+      servers.push(newSrv);
+      currentPaths[id] = '/root';
+      terminalHistories[id] = [
+        { type: 'system', text: `New SSH profile saved & connected to ${name} (${ip}:${port})` },
+        { type: 'muted', text: `Authenticated with ed25519 key from NexusTerm Vault.` }
+      ];
+
+      toggleNewServerModal(false);
+      selectServer(id);
+      showToast(`${name} eklendi ve bağlantı kuruldu`);
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastText').textContent = msg;
+      banner.classList.remove('opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function refreshAll() {
+      renderSidebar();
+      renderTabs();
+      renderTelemetryStrip();
+      renderTerminal();
+      renderSftpFiles();
+    }
+
+    // Keyboard shortcuts (Ctrl+K & Escape)
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        toggleCommandPalette(true);
+      } else if (e.key === 'Escape') {
+        toggleCommandPalette(false);
+        closeFileEditor();
+        toggleNewServerModal(false);
+      }
+    });
+
+    // Boot UI
+    refreshAll();
+  </script>
+</body>
+</html>

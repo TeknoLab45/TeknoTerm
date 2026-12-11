@@ -1,0 +1,59 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { Host, SftpEntry, Store } from "../types";
+
+export const loadStore = () => invoke<Store>("store_load");
+export const saveStore = (store: Store) => invoke<void>("store_save", { store });
+
+export const secretSet = (id: string, secret: string) => invoke<void>("secret_set", { id, secret });
+export const secretHas = (id: string) => invoke<boolean>("secret_has", { id });
+export const secretDelete = (id: string) => invoke<void>("secret_delete", { id });
+
+export const sshConnect = (host: Host, secret: string | null, cols: number, rows: number) =>
+  invoke<string>("ssh_connect", { host, secret, cols, rows });
+export const sshWrite = (sid: string, data: string) => invoke<void>("ssh_write", { sid, data });
+export const sshResize = (sid: string, cols: number, rows: number) =>
+  invoke<void>("ssh_resize", { sid, cols, rows });
+export const sshDisconnect = (sid: string) => invoke<void>("ssh_disconnect", { sid });
+export const sshExec = (sid: string, command: string) => invoke<string>("ssh_exec", { sid, command });
+
+export const sftpList = (sid: string, path: string) => invoke<{ path: string; entries: SftpEntry[] }>("sftp_list", { sid, path });
+export const sftpReadText = (sid: string, path: string) => invoke<string>("sftp_read_text", { sid, path });
+export const sftpWriteText = (sid: string, path: string, content: string) =>
+  invoke<void>("sftp_write_text", { sid, path, content });
+export const sftpDownload = (sid: string, remote: string, local: string) =>
+  invoke<void>("sftp_download", { sid, remote, local });
+export const sftpUpload = (sid: string, local: string, remote: string) =>
+  invoke<void>("sftp_upload", { sid, local, remote });
+export const sftpRemove = (sid: string, path: string, isDir: boolean) =>
+  invoke<void>("sftp_remove", { sid, path, isDir });
+export const sftpMkdir = (sid: string, path: string) => invoke<void>("sftp_mkdir", { sid, path });
+export const sftpRename = (sid: string, from: string, to: string) =>
+  invoke<void>("sftp_rename", { sid, from, to });
+
+export function onSshData(sid: string, cb: (bytes: Uint8Array) => void): Promise<UnlistenFn> {
+  return listen<string>(`ssh-data-${sid}`, (e) => {
+    const bin = atob(e.payload);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    cb(out);
+  });
+}
+export const onSshClose = (sid: string, cb: () => void) => listen(`ssh-close-${sid}`, () => cb());
+
+export const uid = () => crypto.randomUUID();
+
+export function joinPath(dir: string, name: string) {
+  return dir === "/" ? `/${name}` : `${dir.replace(/\/$/, "")}/${name}`;
+}
+export function parentPath(p: string) {
+  const parts = p.split("/").filter(Boolean);
+  parts.pop();
+  return "/" + parts.join("/");
+}
+export function fmtSize(n: number) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+}

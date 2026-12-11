@@ -1,0 +1,228 @@
+use base64::{engine::general_purpose::STANDARD as B64, Engine};
+use russh::client;
+use russh::keys::{load_secret_key, PrivateKeyWithHashAlg};
+use russh::ChannelMsg;
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex as StdMutex};
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, State};
+use tokio::sync::{mpsc, Mutex};
+
+use crate::store::{data_dir, secret_get};
+
+pub type Handle = client::Handle<Client>;
+
+pub enum ShellMsg {
+    Data(Vec<u8>),
+    Resize(u32, u32),
+    Close,
+}
+
+pub struct Session {
+    pub handle: Mutex<Handle>,
+    pub tx: mpsc::UnboundedSender<ShellMsg>,
+}
+
+#[derive(Default)]
+pub struct Sessions(pub StdMutex<HashMap<String, Arc<Session>>>);
+
+pub fn get(state: &State<'_, Sessions>, sid: &str) -> Result<Arc<Session>, String> {
+    state
+        .0
+        .lock()
+        .unwrap()
+        .get(sid)
+        .cloned()
+        .ok_or_else(|| "oturum bulunamadı".to_string())
+}
+
+fn err<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HostArg {
+    pub id: String,
+    pub host: String,
+    pub port: u16,
+    pub user: String,
+    pub auth: String,
+    pub key_path: Option<String>,
+}
+
+/// İlk bağlantıda anahtarı kaydeder (TOFU), değişirse reddeder.
+pub struct Client {
+    known_hosts: std::path::PathBuf,
+    id: String,
+    mismatch: Arc<StdMutex<bool>>,
+}
+
+impl client::Handler for Client {
+    type Error = russh::Error;
+
+    async fn check_server_key(
+        &mut self,
+        key: &russh::keys::PublicKey,
+    ) -> Result<bool, Self::Error> {
+        let fp = key.to_openssh().unwrap_or_default();
+        let mut map: HashMap<String, String> = std::fs::read_to_string(&self.known_hosts)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+        match map.get(&self.id) {
+            Some(saved) if *saved == fp => Ok(true),
+            Some(_) => {
+                *self.mismatch.lock().unwrap() = true;
+                Ok(false)
+            }
+            None => {
+                map.insert(self.id.clone(), fp);
+                if let Ok(s) = serde_json::to_string_pretty(&map) {
+                    let _ = std::fs::write(&self.known_hosts, s);
+                }
+                Ok(true)
+            }
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn ssh_connect(
+    app: AppHandle,
+    state: State<'_, Sessions>,
+    host: HostArg,
+    secret: Option<String>,
+    cols: u32,
+    rows: u32,
+) -> Result<String, String> {
+    let secret = secret.or_else(|| secret_get(&host.id));
+    let mismatch = Arc::new(StdMutex::new(false));
+    let client = Client {
+        known_hosts: data_dir(&app)?.join("known_hosts.json"),
+        id: format!("{}:{}", host.host, host.port),
+        mismatch: mismatch.clone(),
+    };
+    let config = Arc::new(client::Config {
+        keepalive_interval: Some(Duration::from_secs(30)),
+        ..Default::default()
+    });
+
+    let mut handle = match client::connect(config, (host.host.as_str(), host.port), client).await {
+        Ok(h) => h,
+        Err(e) => {
+            if *mismatch.lock().unwrap() {
+                return Err(format!(
+                    "Sunucu anahtarı değişti ({}:{}). Olası MITM; known_hosts.json içindeki kaydı silmeden bağlanılmaz.",
+                    host.host, host.port
+                ));
+            }
+            return Err(format!("Bağlanılamadı: {e}"));
+        }
+    };
+
+    let ok = if host.auth == "key" {
+        let path = host.key_path.clone().ok_or("anahtar yolu boş")?;
+        let key = load_secret_key(&path, secret.as_deref()).map_err(|e| format!("Anahtar okunamadı: {e}"))?;
+        let hash = handle.best_supported_rsa_hash().await.map_err(err)?.flatten();
+        handle
+            .authenticate_publickey(&host.user, PrivateKeyWithHashAlg::new(Arc::new(key), hash))
+            .await
+            .map_err(err)?
+            .success()
+    } else {
+        handle
+            .authenticate_password(&host.user, secret.unwrap_or_default())
+            .await
+            .map_err(err)?
+            .success()
+    };
+    if !ok {
+        return Err("Kimlik doğrulama başarısız".into());
+    }
+
+    let mut channel = handle.channel_open_session().await.map_err(err)?;
+    channel
+        .request_pty(true, "xterm-256color", cols, rows, 0, 0, &[])
+        .await
+        .map_err(err)?;
+    channel.request_shell(true).await.map_err(err)?;
+
+    let sid = uuid::Uuid::new_v4().simple().to_string();
+    let (tx, mut rx) = mpsc::unbounded_channel::<ShellMsg>();
+    let session = Arc::new(Session { handle: Mutex::new(handle), tx });
+    state.0.lock().unwrap().insert(sid.clone(), session);
+
+    let ev_data = format!("ssh-data-{sid}");
+    let ev_close = format!("ssh-close-{sid}");
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::select! {
+                msg = channel.wait() => match msg {
+                    Some(ChannelMsg::Data { data }) => {
+                        let _ = app.emit(&ev_data, B64.encode(&data[..]));
+                    }
+                    Some(ChannelMsg::ExtendedData { data, .. }) => {
+                        let _ = app.emit(&ev_data, B64.encode(&data[..]));
+                    }
+                    Some(ChannelMsg::Eof) | Some(ChannelMsg::Close) | None => break,
+                    _ => {}
+                },
+                cmd = rx.recv() => match cmd {
+                    Some(ShellMsg::Data(d)) => { let _ = channel.data(&d[..]).await; }
+                    Some(ShellMsg::Resize(c, r)) => { let _ = channel.window_change(c, r, 0, 0).await; }
+                    Some(ShellMsg::Close) | None => break,
+                }
+            }
+        }
+        let _ = channel.close().await;
+        let _ = app.emit(&ev_close, ());
+    });
+
+    Ok(sid)
+}
+
+#[tauri::command]
+pub fn ssh_write(state: State<'_, Sessions>, sid: String, data: String) -> Result<(), String> {
+    get(&state, &sid)?.tx.send(ShellMsg::Data(data.into_bytes())).map_err(err)
+}
+
+#[tauri::command]
+pub fn ssh_resize(state: State<'_, Sessions>, sid: String, cols: u32, rows: u32) -> Result<(), String> {
+    get(&state, &sid)?.tx.send(ShellMsg::Resize(cols, rows)).map_err(err)
+}
+
+#[tauri::command]
+pub async fn ssh_disconnect(state: State<'_, Sessions>, sid: String) -> Result<(), String> {
+    let s = state.0.lock().unwrap().remove(&sid);
+    if let Some(s) = s {
+        let _ = s.tx.send(ShellMsg::Close);
+        let h = s.handle.lock().await;
+        let _ = h.disconnect(russh::Disconnect::ByApplication, "", "en").await;
+    }
+    Ok(())
+}
+
+/// Tek seferlik komut çalıştırır (telemetri için).
+#[tauri::command]
+pub async fn ssh_exec(state: State<'_, Sessions>, sid: String, command: String) -> Result<String, String> {
+    let s = get(&state, &sid)?;
+    let mut ch = {
+        let h = s.handle.lock().await;
+        h.channel_open_session().await.map_err(err)?
+    };
+    ch.exec(true, command).await.map_err(err)?;
+    let mut out = Vec::new();
+    let read = async {
+        while let Some(m) = ch.wait().await {
+            match m {
+                ChannelMsg::Data { data } => out.extend_from_slice(&data[..]),
+                ChannelMsg::Eof | ChannelMsg::Close => break,
+                _ => {}
+            }
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), read).await.map_err(|_| "zaman aşımı".to_string())?;
+    Ok(String::from_utf8_lossy(&out).into_owned())
+}
