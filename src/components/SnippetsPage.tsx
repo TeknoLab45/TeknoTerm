@@ -42,8 +42,11 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
   useEffect(() => () => Object.values(unlistens.current).forEach((u) => u()), []);
   useEffect(() => { localStorage.setItem(SEL_KEY, JSON.stringify(selHosts)); }, [selHosts]);
   useEffect(() => { localStorage.setItem(TO_KEY, String(timeoutSecs)); }, [timeoutSecs]);
-  const sel = snippets.find((s) => s.id === selId) ?? null;
-  const dirty = !!sel && (sel.name !== name || sel.command !== cmd);
+  const [draft, setDraft] = useState<Snippet | null>(null);
+  const sel = (draft && draft.id === selId ? draft : null) ?? snippets.find((s) => s.id === selId) ?? null;
+  const isDraft = !!sel && draft?.id === sel.id;
+  const dirty = !!sel && (isDraft || sel.name !== name || sel.command !== cmd);
+  const draftTouched = isDraft && (cmd.trim() !== "" || (name.trim() !== "" && name !== "Yeni snippet"));
 
   useEffect(() => {
     setName(sel?.name ?? "");
@@ -54,25 +57,34 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
 
   const list = useMemo(() => snippets.filter((s) => (s.name + s.command).toLowerCase().includes(q.toLowerCase())), [snippets, q]);
 
+  const needsConfirm = () => (isDraft ? draftTouched : dirty);
+  const leave = async () =>
+    !needsConfirm() || (await confirm({ title: "Kaydedilmemiş değişiklik", message: "Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?", confirmLabel: "Vazgeç ve geç", danger: true }));
   const select = async (id: string) => {
     if (id === selId) return;
-    if (dirty && !(await confirm({ title: "Kaydedilmemiş değişiklik", message: "Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?", confirmLabel: "Vazgeç ve geç", danger: true }))) return;
+    if (!(await leave())) return;
+    setDraft(null);
     setSelId(id);
   };
+  /** Yeni snippet taslak olarak açılır; Kaydet'e basılana kadar listeye eklenmez. */
   const add = async () => {
-    if (dirty && !(await confirm({ title: "Kaydedilmemiş değişiklik", message: "Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?", confirmLabel: "Vazgeç ve geç", danger: true }))) return;
+    if (isDraft) return;
+    if (!(await leave())) return;
     const s: Snippet = { id: uid(), name: "Yeni snippet", command: "" };
-    onChange([...snippets, s]);
+    setDraft(s);
     setSelId(s.id);
     setName(s.name);
     setCmd("");
   };
   const save = () => {
     if (!sel) return;
-    onChange(snippets.map((s) => (s.id === sel.id ? { ...s, name: name.trim() || "Adsız", command: cmd } : s)));
+    const fixed = { ...sel, name: name.trim() || "Adsız", command: cmd };
+    if (isDraft) { onChange([...snippets, fixed]); setDraft(null); }
+    else onChange(snippets.map((s) => (s.id === sel.id ? fixed : s)));
   };
   const remove = async () => {
     if (!sel) return;
+    if (isDraft) { setDraft(null); setSelId(snippets[0]?.id ?? null); return; }
     const ok = await confirm({ title: "Snippet'i sil", message: <><b className="text-slate-100">{sel.name}</b> silinecek.</>, danger: true });
     if (!ok) return;
     const rest = snippets.filter((s) => s.id !== sel.id);
@@ -155,7 +167,17 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
-          {list.length === 0 && <p className="text-xs text-slate-500 p-2">{snippets.length === 0 ? "Henüz snippet yok." : "Sonuç yok."}</p>}
+          {draft && (
+            <button onClick={() => setSelId(draft.id)}
+              className={`w-full text-left px-2.5 py-2 rounded-md border border-dashed border-amberwarm-500/70 bg-amberwarm-500/10 ${draft.id === selId ? "ring-1 ring-amberwarm-500/60" : ""}`}>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-200 truncate flex-1">{draft.id === selId ? (name || "Adsız") : "Yeni snippet"}</span>
+                <span className="text-[9px] font-semibold uppercase tracking-wide text-accent shrink-0">Yeni · kaydedilmedi</span>
+              </div>
+              <div className="text-[10px] font-mono text-slate-500 truncate">{draft.id === selId ? (cmd.split("\n")[0] || "(boş)") : "(boş)"}</div>
+            </button>
+          )}
+          {list.length === 0 && !draft && <p className="text-xs text-slate-500 p-2">{snippets.length === 0 ? "Henüz snippet yok." : "Sonuç yok."}</p>}
           {list.map((s) => (
             <button key={s.id} onClick={() => select(s.id)}
               className={`w-full text-left px-2.5 py-2 rounded-md border ${s.id === selId ? "bg-obsidian-700 border-obsidian-600" : "border-transparent hover:bg-obsidian-800"}`}>

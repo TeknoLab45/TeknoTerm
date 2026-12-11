@@ -8,6 +8,7 @@ export function Modal({ title, onClose, children, size = "md" }: {
   title: ReactNode; onClose: () => void; children: ReactNode; size?: "sm" | "md" | "lg";
 }) {
   const downOnBackdrop = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
   const id = useRef(Symbol("modal"));
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -16,9 +17,18 @@ export function Modal({ title, onClose, children, size = "md" }: {
     const me = id.current;
     stack.push(me);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && stack[stack.length - 1] === me) {
+      if (stack[stack.length - 1] !== me) return;
+      if (e.key === "Escape") {
         e.stopPropagation();
         closeRef.current();
+      } else if (e.key === "Tab" && panel.current) {
+        // Odak modalın dışına kaçmasın: Tab/Shift+Tab pencere içindeki öğeler arasında döner.
+        const f = [...panel.current.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+          .filter((x) => !(x as HTMLButtonElement).disabled && x.offsetParent !== null);
+        if (f.length === 0) return;
+        const i = f.indexOf(document.activeElement as HTMLElement);
+        e.preventDefault();
+        f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
       }
     };
     window.addEventListener("keydown", onKey, true);
@@ -35,7 +45,7 @@ export function Modal({ title, onClose, children, size = "md" }: {
       onClick={(e) => { if (downOnBackdrop.current && e.target === e.currentTarget) onClose(); downOnBackdrop.current = false; }}
       className="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-4"
     >
-      <div className={`bg-obsidian-850 border border-obsidian-700 rounded-xl w-full ${width} shadow-pop animate-panel max-h-[90vh] flex flex-col`}>
+      <div ref={panel} className={`bg-obsidian-850 border border-obsidian-700 rounded-xl w-full ${width} shadow-pop animate-panel max-h-[90vh] flex flex-col`}>
         <div className="px-4 py-3 border-b border-obsidian-700 flex items-center justify-between shrink-0 min-w-0">
           <h3 className="text-sm font-semibold text-slate-100 truncate min-w-0">{title}</h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-200 ml-3" title="Kapat"><X size={16} /></button>

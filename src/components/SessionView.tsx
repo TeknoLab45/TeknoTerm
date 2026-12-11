@@ -53,9 +53,25 @@ function Metric({ label, text, pct }: { label: string; text: string; pct: number
 export default function SessionView(p: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [manual, setManual] = useState(0);
+  const [ips, setIps] = useState<{ wan: string; ts: string } | null>(null);
   const cpuPrev = useRef<{ total: number; idle: number } | null>(null);
   const onStatsRef = useRef(p.onStats);
   onStatsRef.current = p.onStats;
+
+  // Genel (WAN) IP ve Tailscale IP: bağlantı başına bir kez, sunucunun kendi gözünden sorulur.
+  useEffect(() => {
+    setIps(null);
+    if (!p.sid || p.status !== "online") return;
+    let stop = false;
+    const cmd = `(curl -fsS --max-time 4 https://api.ipify.org 2>/dev/null || wget -qO- -T4 https://api.ipify.org 2>/dev/null); echo; tailscale ip -4 2>/dev/null | head -1`;
+    sshExec(p.sid, cmd).then((o) => {
+      if (stop) return;
+      const [wan = "", ts = ""] = o.trim().split("\n").map((x) => x.trim());
+      const ok = (v: string) => /^[0-9a-fA-F:.]{3,45}$/.test(v) ? v : "";
+      setIps({ wan: ok(wan), ts: ok(ts) });
+    }).catch(() => {});
+    return () => { stop = true; };
+  }, [p.sid, p.status]);
 
   useEffect(() => {
     if (!p.sid || !p.active || p.status !== "online") return;
@@ -129,6 +145,14 @@ export default function SessionView(p: Props) {
             {h.user}@{h.host}<span className="text-slate-500">:{h.port}</span>
           </button>
           {s && <span className="px-2 py-0.5 rounded bg-obsidian-800 border border-obsidian-700 text-slate-400 truncate">{s.os}</span>}
+          {ips?.wan && (
+            <button onClick={() => writeText(ips.wan).then(() => p.notify("WAN IP kopyalandı")).catch(() => {})} title="Sunucunun genel (WAN) IP adresi; kopyalamak için tıkla"
+              className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-slate-400 font-mono whitespace-nowrap">WAN {ips.wan}</button>
+          )}
+          {ips?.ts && (
+            <button onClick={() => writeText(ips.ts).then(() => p.notify("Tailscale IP kopyalandı")).catch(() => {})} title="Tailscale IP adresi; kopyalamak için tıkla"
+              className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-slate-400 font-mono whitespace-nowrap">TS {ips.ts}</button>
+          )}
           {s?.uptime && <span className="text-slate-500 whitespace-nowrap">↑ {s.uptime}</span>}
         </div>
         <div className="flex items-center gap-3 font-mono text-[11px]">

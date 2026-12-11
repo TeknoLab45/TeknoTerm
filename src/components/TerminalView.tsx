@@ -44,6 +44,12 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
     });
     // Metin seçiliyken Ctrl+C kopyalar (terminale ^C göndermez); seçim yoksa ^C normal gider.
     term.attachCustomKeyEventHandler((e) => {
+      // Ctrl+V / Ctrl+Shift+V: panodan yapıştır (WebView'da yerel paste olayına güvenme)
+      if (e.type === "keydown" && e.ctrlKey && !e.altKey && e.key.toLowerCase() === "v") {
+        e.preventDefault();
+        readText().then((t) => { if (t) term.paste(t); }).catch(() => {});
+        return false;
+      }
       if (e.type === "keydown" && e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "c" && term.hasSelection()) {
         const sel = term.getSelection();
         writeText(sel).catch(() => {});
@@ -55,7 +61,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.loadAddon(new WebLinksAddon(
-      (_e, uri) => { openUrl(uri).catch(() => {}); },
+      (e, uri) => { if (e.button === 0) openUrl(uri).catch(() => {}); }, // yalnız sol tık açar; sağ tık menü içindir
       { hover: (_e, text) => { hoverUrl.current = text; }, leave: () => { hoverUrl.current = null; } },
     ));
     term.open(el.current!);
