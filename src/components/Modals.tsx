@@ -1,21 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { Pencil, Play, Trash2 } from "lucide-react";
 import type { Host, Snippet } from "../types";
 import { uid } from "../lib/api";
-
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  return (
-    <div onClick={(e) => e.target === e.currentTarget && onClose()} className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-      <div className={`bg-obsidian-850 border border-obsidian-700 rounded-xl w-full ${wide ? "max-w-2xl" : "max-w-md"} shadow-2xl animate-panel max-h-[90vh] overflow-y-auto`}>
-        <div className="px-4 py-3 border-b border-obsidian-700 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-200">✕</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
+import { Modal } from "./Dialogs";
 
 export function HostForm({ initial, groups, onSave, onClose }: {
   initial: Host | null; groups: string[]; onSave: (h: Host, secret: string) => void; onClose: () => void;
@@ -71,7 +59,7 @@ export function PasswordPrompt({ host, onSubmit, onClose }: { host: Host; onSubm
   const [pw, setPw] = useState("");
   const [rem, setRem] = useState(true);
   return (
-    <Modal title={`${host.user}@${host.host} parolası`} onClose={onClose}>
+    <Modal title={`${host.user}@${host.host} parolası`} size="sm" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); onSubmit(pw, rem); }} className="p-4 space-y-3 text-xs">
         <input autoFocus type="password" className="inp" value={pw} onChange={(e) => setPw(e.target.value)} />
         <label className="flex items-center gap-2 text-slate-400"><input type="checkbox" checked={rem} onChange={(e) => setRem(e.target.checked)} /> Hatırla (Windows Kimlik Bilgileri Yöneticisi)</label>
@@ -87,31 +75,43 @@ export function PasswordPrompt({ host, onSubmit, onClose }: { host: Host; onSubm
 export function SnippetsModal({ snippets, onChange, onRun, onClose, canRun }: {
   snippets: Snippet[]; onChange: (s: Snippet[]) => void; onRun: (s: Snippet) => void; onClose: () => void; canRun: boolean;
 }) {
+  const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [cmd, setCmd] = useState("");
+
+  const reset = () => { setEditId(null); setName(""); setCmd(""); };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editId) onChange(snippets.map((s) => (s.id === editId ? { ...s, name, command: cmd } : s)));
+    else onChange([...snippets, { id: uid(), name, command: cmd }]);
+    reset();
+  };
+
   return (
-    <Modal title="Snippetler" onClose={onClose} wide>
+    <Modal title="Snippetler" onClose={onClose} size="lg">
       <div className="p-4 space-y-3 text-xs">
         <div className="space-y-1.5 max-h-72 overflow-y-auto">
           {snippets.length === 0 && <p className="text-slate-500">Henüz snippet yok.</p>}
           {snippets.map((s) => (
-            <div key={s.id} className="flex items-center gap-2 p-2 rounded-lg bg-obsidian-900 border border-obsidian-700">
+            <div key={s.id} className="flex items-start gap-2 p-2 rounded-lg bg-obsidian-900 border border-obsidian-700">
               <div className="flex-1 min-w-0">
                 <div className="text-slate-200 font-medium">{s.name}</div>
-                <div className="font-mono text-slate-400 truncate">{s.command}</div>
+                <pre className="font-mono text-slate-400 whitespace-pre-wrap max-h-[3.6em] overflow-hidden">{s.command}</pre>
               </div>
-              <button disabled={!canRun} onClick={() => { onRun(s); onClose(); }} className="btn-s disabled:opacity-40">Çalıştır</button>
-              <button onClick={() => onChange(snippets.filter((x) => x.id !== s.id))} className="ico hover:text-rose-400">✕</button>
+              <button disabled={!canRun} title="Çalıştır" onClick={() => { onRun(s); onClose(); }} className="ico disabled:opacity-40"><Play size={13} /></button>
+              <button title="Düzenle" onClick={() => { setEditId(s.id); setName(s.name); setCmd(s.command); }} className="ico"><Pencil size={13} /></button>
+              <button title="Sil" onClick={() => onChange(snippets.filter((x) => x.id !== s.id))} className="ico hover:text-rose-400"><Trash2 size={13} /></button>
             </div>
           ))}
         </div>
-        <form
-          onSubmit={(e) => { e.preventDefault(); onChange([...snippets, { id: uid(), name, command: cmd }]); setName(""); setCmd(""); }}
-          className="grid grid-cols-12 gap-2 pt-2 border-t border-obsidian-700"
-        >
-          <input required className="inp col-span-3" placeholder="Ad" value={name} onChange={(e) => setName(e.target.value)} />
-          <input required className="inp col-span-7 font-mono" placeholder="docker ps -a" value={cmd} onChange={(e) => setCmd(e.target.value)} />
-          <button className="col-span-2 rounded-lg bg-amberwarm-500 text-obsidian-950 font-semibold">Ekle</button>
+        <form onSubmit={submit} className="space-y-2 pt-2 border-t border-obsidian-700">
+          <div className="text-slate-400">{editId ? "Snippet'i düzenle" : "Yeni snippet"}</div>
+          <input required className="inp" placeholder="Ad" value={name} onChange={(e) => setName(e.target.value)} />
+          <textarea required rows={5} spellCheck={false} className="inp font-mono resize-y" placeholder={"docker ps -a\ndocker logs --tail 50 app"} value={cmd} onChange={(e) => setCmd(e.target.value)} />
+          <div className="flex justify-end gap-2">
+            {editId && <button type="button" onClick={reset} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">Vazgeç</button>}
+            <button className="px-4 py-2 rounded-lg bg-amberwarm-500 text-obsidian-950 font-semibold">{editId ? "Güncelle" : "Ekle"}</button>
+          </div>
         </form>
       </div>
     </Modal>
@@ -124,10 +124,15 @@ export function Palette({ items, onClose }: { items: PaletteItem[]; onClose: () 
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
   const ref = useRef<HTMLInputElement>(null);
+  const down = useRef(false);
   useEffect(() => ref.current?.focus(), []);
   const list = useMemo(() => items.filter((i) => (i.label + i.hint).toLowerCase().includes(q.toLowerCase())).slice(0, 30), [items, q]);
   return (
-    <div onClick={(e) => e.target === e.currentTarget && onClose()} className="fixed inset-0 bg-black/65 z-50 flex items-start justify-center pt-20 p-4">
+    <div
+      onMouseDown={(e) => { down.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (down.current && e.target === e.currentTarget) onClose(); down.current = false; }}
+      className="fixed inset-0 bg-black/65 z-50 flex items-start justify-center pt-20 p-4"
+    >
       <div className="bg-obsidian-850 border border-obsidian-700 rounded-xl w-full max-w-xl shadow-2xl overflow-hidden animate-panel">
         <input
           ref={ref}
@@ -139,14 +144,14 @@ export function Palette({ items, onClose }: { items: PaletteItem[]; onClose: () 
             if (e.key === "ArrowUp") setIdx((i) => Math.max(i - 1, 0));
             if (e.key === "Enter" && list[idx]) { list[idx].run(); onClose(); }
           }}
-          placeholder="Sunucuya bağlan, snippet çalıştır..."
+          placeholder="Sunucuya bağlan, snippet çalıştır, görünüm değiştir..."
           className="w-full p-3.5 bg-transparent border-b border-obsidian-700 text-sm text-slate-100 placeholder-slate-500 outline-none"
         />
         <div className="max-h-80 overflow-y-auto p-2 space-y-0.5">
           {list.map((i, n) => (
             <button key={i.label + i.hint} onClick={() => { i.run(); onClose(); }} onMouseEnter={() => setIdx(n)}
-              className={`w-full text-left px-3 py-2 rounded-lg flex justify-between text-xs ${n === idx ? "bg-obsidian-700" : ""}`}>
-              <span className="text-slate-200">{i.label}</span><span className="text-slate-500 font-mono">{i.hint}</span>
+              className={`w-full text-left px-3 py-2 rounded-lg flex justify-between gap-3 text-xs ${n === idx ? "bg-obsidian-700" : ""}`}>
+              <span className="text-slate-200">{i.label}</span><span className="text-slate-500 font-mono truncate">{i.hint}</span>
             </button>
           ))}
           {list.length === 0 && <p className="p-3 text-xs text-slate-500">Sonuç yok</p>}

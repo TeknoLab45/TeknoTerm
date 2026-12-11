@@ -28,6 +28,8 @@ export const sftpUpload = (sid: string, local: string, remote: string) =>
 export const sftpRemove = (sid: string, path: string, isDir: boolean) =>
   invoke<void>("sftp_remove", { sid, path, isDir });
 export const sftpMkdir = (sid: string, path: string) => invoke<void>("sftp_mkdir", { sid, path });
+export const sftpChmod = (sid: string, path: string, mode: number) =>
+  invoke<void>("sftp_chmod", { sid, path, mode });
 export const sftpRename = (sid: string, from: string, to: string) =>
   invoke<void>("sftp_rename", { sid, from, to });
 

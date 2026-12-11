@@ -1,24 +1,31 @@
 import { useEffect, useRef } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { Copy, Eraser, Loader2, RotateCw, TextSelect, ClipboardPaste } from "lucide-react";
 import { onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
+import { statusColor, type SessionStatus } from "../lib/status";
+import { useMenu } from "./ContextMenu";
 import type { Tab } from "../types";
-
-export type SessionStatus = "connecting" | "online" | "closed" | "error";
 
 interface Props {
   tab: Tab;
   active: boolean;
+  visible: boolean;
+  status: SessionStatus;
+  errorMsg: string | null;
   onSid: (sid: string) => void;
   onStatus: (status: SessionStatus, message?: string) => void;
+  onReconnect: () => void;
   reconnectKey: number;
 }
 
-export default function TerminalView({ tab, active, onSid, onStatus, reconnectKey }: Props) {
+export default function TerminalView({ tab, active, visible, status, errorMsg, onSid, onStatus, onReconnect, reconnectKey }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const sidRef = useRef<string | null>(null);
+  const openMenu = useMenu();
 
   useEffect(() => {
     const term = new Terminal({
@@ -38,7 +45,6 @@ export default function TerminalView({ tab, active, onSid, onStatus, reconnectKe
     let disposed = false;
     const unlisten: Array<() => void> = [];
     onStatus("connecting");
-    term.writeln(`\x1b[90m${tab.host.user}@${tab.host.host}:${tab.host.port} bağlanılıyor...\x1b[0m`);
 
     (async () => {
       try {
@@ -61,7 +67,6 @@ export default function TerminalView({ tab, active, onSid, onStatus, reconnectKe
         onStatus("online");
         term.focus();
       } catch (e) {
-        term.writeln(`\r\n\x1b[31mHata: ${String(e)}\x1b[0m`);
         onStatus("error", String(e));
       }
     })();
@@ -82,13 +87,69 @@ export default function TerminalView({ tab, active, onSid, onStatus, reconnectKe
   }, [reconnectKey]);
 
   useEffect(() => {
-    if (active) {
+    if (active && visible) {
       requestAnimationFrame(() => {
         fitRef.current?.fit();
         termRef.current?.focus();
       });
     }
-  }, [active]);
+  }, [active, visible]);
 
-  return <div ref={el} className="flex-1 min-h-0 bg-[#0a0c0f]" />;
+  const paste = async () => {
+    const t = await readText().catch(() => "");
+    if (t) termRef.current?.paste(t);
+  };
+  const copy = async () => {
+    const s = termRef.current?.getSelection();
+    if (s) await writeText(s).catch(() => {});
+  };
+  const clear = () => { termRef.current?.clear(); termRef.current?.focus(); };
+
+  const h = tab.host;
+  return (
+    <div className="flex-1 flex flex-col min-h-0 min-w-0">
+      <div className="h-8 bg-obsidian-850/80 border-b border-obsidian-700/60 px-3 flex items-center justify-between text-[11px] shrink-0">
+        <div className="flex items-center gap-2 font-mono text-slate-400 min-w-0">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${statusColor(status)}`} />
+          <span className="truncate">SSH • {h.user}@{h.host}:{h.port}</span>
+          <span className="text-slate-600">|</span>
+          <span className="text-slate-500 whitespace-nowrap">UTF-8 • xterm-256color</span>
+        </div>
+        <button onClick={clear} className="flex items-center gap-1 text-slate-400 hover:text-slate-200 px-1.5 py-0.5 rounded hover:bg-obsidian-800">
+          <Eraser size={12} /> Temizle
+        </button>
+      </div>
+      <div
+        className="flex-1 min-h-0 relative bg-[#0a0c0f]"
+        onContextMenu={(e) =>
+          openMenu(e, [
+            { label: "Kopyala", icon: <Copy size={13} />, disabled: !termRef.current?.hasSelection(), onClick: copy },
+            { label: "Yapıştır", icon: <ClipboardPaste size={13} />, disabled: status !== "online", onClick: paste },
+            { label: "Tümünü seç", icon: <TextSelect size={13} />, onClick: () => termRef.current?.selectAll() },
+            "sep",
+            { label: "Temizle", icon: <Eraser size={13} />, onClick: clear },
+          ])
+        }
+      >
+        <div ref={el} className="absolute inset-0" />
+        {(status === "connecting" || status === "error") && (
+          <div className="absolute inset-0 bg-[#0a0c0f]/90 flex flex-col items-center justify-center gap-3 text-xs z-10">
+            {status === "connecting" ? (
+              <>
+                <Loader2 size={22} className="animate-spin text-amberwarm-400" />
+                <span className="text-slate-300 font-mono">{h.user}@{h.host}:{h.port} bağlanılıyor...</span>
+              </>
+            ) : (
+              <>
+                <span className="text-rose-400 max-w-md text-center px-4">{errorMsg ?? "Bağlantı hatası"}</span>
+                <button onClick={onReconnect} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold">
+                  <RotateCw size={13} /> Yeniden bağlan
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

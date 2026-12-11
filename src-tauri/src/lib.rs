@@ -8,6 +8,7 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .manage(ssh::Sessions::default())
         .setup(|app| {
             // Ana pencere etiketi capabilities ile eşleşmeli.
@@ -33,6 +34,7 @@ pub fn run() {
             sftp::sftp_remove,
             sftp::sftp_mkdir,
             sftp::sftp_rename,
+            sftp::sftp_chmod,
         ])
         .run(tauri::generate_context!())
         .expect("TeknoTerm başlatılamadı");

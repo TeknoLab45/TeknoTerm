@@ -22,6 +22,8 @@ pub enum ShellMsg {
 pub struct Session {
     pub handle: Mutex<Handle>,
     pub tx: mpsc::UnboundedSender<ShellMsg>,
+    /// Bağlantı başına bir kez açılan SFTP oturumu (yeniden kullanılır).
+    pub sftp: Mutex<Option<Arc<russh_sftp::client::SftpSession>>>,
 }
 
 #[derive(Default)]
@@ -151,7 +153,7 @@ pub async fn ssh_connect(
 
     let sid = uuid::Uuid::new_v4().simple().to_string();
     let (tx, mut rx) = mpsc::unbounded_channel::<ShellMsg>();
-    let session = Arc::new(Session { handle: Mutex::new(handle), tx });
+    let session = Arc::new(Session { handle: Mutex::new(handle), tx, sftp: Mutex::new(None) });
     state.0.lock().unwrap().insert(sid.clone(), session);
 
     let ev_data = format!("ssh-data-{sid}");

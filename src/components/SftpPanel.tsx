@@ -1,75 +1,105 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import {
+  Download, Eye, File as FileIcon, FilePlus, Folder, FolderOpen, FolderPlus, Link2, Loader2, Pencil, RefreshCw,
+  Shield, Trash2, Type, Upload,
+} from "lucide-react";
 import type { SftpEntry } from "../types";
 import {
-  fmtSize, joinPath, parentPath, sftpDownload, sftpList, sftpMkdir, sftpReadText,
+  fmtSize, joinPath, parentPath, sftpChmod, sftpDownload, sftpList, sftpMkdir, sftpReadText,
   sftpRemove, sftpRename, sftpUpload, sftpWriteText,
 } from "../lib/api";
+import { useDialogs } from "./Dialogs";
+import { useMenu, type MenuItem } from "./ContextMenu";
+import EditorDialog from "./EditorDialog";
+import PermsDialog from "./PermsDialog";
 
 interface Props {
   sid: string | null;
   active: boolean;
+  visible: boolean;
   notify: (msg: string) => void;
 }
 
 const MAX_EDIT = 1024 * 1024;
+const validName = (v: string) => (v.includes("/") ? "Ad '/' içeremez" : null);
 
-export default function SftpPanel({ sid, active, notify }: Props) {
+export default function SftpPanel({ sid, active, visible, notify }: Props) {
+  const { confirm, prompt } = useDialogs();
+  const openMenu = useMenu();
   const [path, setPath] = useState("");
   const [entries, setEntries] = useState<SftpEntry[]>([]);
   const [busy, setBusy] = useState(false);
-  const [editor, setEditor] = useState<{ path: string; content: string } | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [pathEdit, setPathEdit] = useState<string | null>(null);
+  const [editor, setEditor] = useState<{ path: string; content: string; readOnly: boolean } | null>(null);
+  const [perms, setPerms] = useState<SftpEntry | null>(null);
+  const req = useRef(0);
+  const loadedFor = useRef<string | null>(null);
 
   const load = useCallback(
-    async (p: string) => {
-      if (!sid) return;
+    async (p: string): Promise<boolean> => {
+      if (!sid) return false;
+      const my = ++req.current;
       setBusy(true);
       try {
         const r = await sftpList(sid, p);
+        if (my !== req.current) return false; // eski yanıt yenisinin üstüne yazmaz
         setPath(r.path);
         setEntries(r.entries);
+        setSelected(null);
+        return true;
       } catch (e) {
-        notify(`SFTP: ${String(e)}`);
+        if (my === req.current) notify(`SFTP: ${String(e)}`);
+        return false;
       } finally {
-        setBusy(false);
+        if (my === req.current) setBusy(false);
       }
     },
     [sid, notify],
   );
 
+  // Panel ilk kez görünür olduğunda (ve yeni oturumda) yükle
   useEffect(() => {
-    if (sid) load(path || ".");
+    if (sid && visible && loadedFor.current !== sid) {
+      loadedFor.current = sid;
+      load(path || ".");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sid]);
+  }, [sid, visible]);
 
   const run = async (label: string, fn: () => Promise<void>) => {
     try {
       await fn();
-      notify(label);
+      if (label) notify(label);
+      return true;
     } catch (e) {
       notify(String(e));
+      return false;
     }
   };
+
+  const full = (n: string) => joinPath(path, n);
 
   const upload = async (locals: string[]) => {
     if (!sid) return;
     for (const l of locals) {
       const name = l.split(/[\\/]/).pop()!;
-      await run(`Yüklendi: ${name}`, () => sftpUpload(sid, l, joinPath(path, name)));
+      await run(`Yüklendi: ${name}`, () => sftpUpload(sid, l, full(name)));
     }
     load(path);
   };
 
   const pickUpload = async () => {
     const sel = await open({ multiple: true });
-    if (!sel) return;
-    await upload(Array.isArray(sel) ? sel : [sel]);
+    if (sel) await upload(Array.isArray(sel) ? sel : [sel]);
   };
 
-  // Windows Gezgini'nden sürükle-bırak (yalnızca aktif sekme)
+  // Windows Gezgini'nden sürükle-bırak (yalnızca aktif ve görünür panel)
   useEffect(() => {
-    if (!active || !sid) return;
+    if (!active || !visible || !sid) return;
     let un: (() => void) | undefined;
     getCurrentWebview()
       .onDragDropEvent((ev) => {
@@ -78,68 +108,155 @@ export default function SftpPanel({ sid, active, notify }: Props) {
       .then((u) => (un = u));
     return () => un?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, sid, path]);
+  }, [active, visible, sid, path]);
 
   const download = async (e: SftpEntry) => {
     if (!sid) return;
     const dest = await save({ defaultPath: e.name });
-    if (dest) run(`İndirildi: ${e.name}`, () => sftpDownload(sid, joinPath(path, e.name), dest));
+    if (dest) run(`İndirildi: ${e.name}`, () => sftpDownload(sid, full(e.name), dest));
   };
 
   const remove = async (e: SftpEntry) => {
-    if (!sid || !confirm(`${e.name} silinsin mi?`)) return;
-    await run("Silindi", () => sftpRemove(sid, joinPath(path, e.name), e.isDir));
+    if (!sid) return;
+    const ok = await confirm({
+      title: e.isDir ? "Klasörü sil" : "Dosyayı sil",
+      message: <><b className="font-mono text-slate-100">{e.name}</b> kalıcı olarak silinecek.{e.isDir && " Klasör boş olmalıdır."}</>,
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await sftpRemove(sid, full(e.name), e.isDir);
+      notify("Silindi");
+    } catch (err) {
+      notify(e.isDir ? "Klasör silinemedi (boş değil ya da izin yok)" : String(err));
+    }
     load(path);
   };
 
   const rename = async (e: SftpEntry) => {
-    const n = prompt("Yeni ad", e.name);
-    if (!sid || !n || n === e.name) return;
-    await run("Yeniden adlandırıldı", () => sftpRename(sid, joinPath(path, e.name), joinPath(path, n)));
-    load(path);
+    if (!sid) return;
+    const n = await prompt({ title: "Yeniden adlandır", initial: e.name, validate: validName });
+    if (!n || n === e.name) return;
+    if (await run("Yeniden adlandırıldı", () => sftpRename(sid, full(e.name), full(n)))) load(path);
   };
 
   const mkdir = async () => {
-    const n = prompt("Klasör adı");
-    if (!sid || !n) return;
-    await run("Klasör oluşturuldu", () => sftpMkdir(sid, joinPath(path, n)));
-    load(path);
+    if (!sid) return;
+    const n = await prompt({ title: "Yeni klasör", label: "Klasör adı", validate: (v) => validName(v) ?? (entries.some((x) => x.name === v) ? "Bu ad zaten var" : null) });
+    if (!n) return;
+    if (await run("Klasör oluşturuldu", () => sftpMkdir(sid, full(n)))) load(path);
   };
 
-  const edit = async (e: SftpEntry) => {
+  const newFile = async () => {
+    if (!sid) return;
+    const n = await prompt({ title: "Yeni dosya", label: "Dosya adı", validate: (v) => validName(v) ?? (entries.some((x) => x.name === v) ? "Bu ad zaten var" : null) });
+    if (!n) return;
+    if (await run("Dosya oluşturuldu", () => sftpWriteText(sid, full(n), ""))) load(path);
+  };
+
+  const view = async (e: SftpEntry, readOnly: boolean) => {
     if (!sid) return;
     if (e.size > MAX_EDIT) return notify("Dosya 1 MB'den büyük, editörde açılamaz");
     try {
-      setEditor({ path: joinPath(path, e.name), content: await sftpReadText(sid, joinPath(path, e.name)) });
+      setEditor({ path: full(e.name), content: await sftpReadText(sid, full(e.name)), readOnly });
     } catch (err) {
       notify(String(err));
     }
   };
 
-  const crumbs = path.split("/").filter(Boolean);
+  const copyPath = (p: string) => writeText(p).then(() => notify("Yol kopyalandı")).catch(() => notify("Panoya yazılamadı"));
+
+  const openEntry = (e: SftpEntry) => (e.isDir ? load(full(e.name)) : view(e, false));
+
+  const rowMenu = (e: SftpEntry): MenuItem[] => [
+    ...(e.isDir
+      ? [{ label: "Aç", icon: <FolderOpen size={13} />, shortcut: "Enter", onClick: () => load(full(e.name)) } as MenuItem]
+      : [
+          { label: "Görüntüle", icon: <Eye size={13} />, onClick: () => view(e, true) } as MenuItem,
+          { label: "Düzenle", icon: <Pencil size={13} />, shortcut: "Enter", onClick: () => view(e, false) } as MenuItem,
+          { label: "İndir", icon: <Download size={13} />, onClick: () => download(e) } as MenuItem,
+        ]),
+    { label: "Yeniden adlandır", icon: <Type size={13} />, shortcut: "F2", onClick: () => rename(e) },
+    { label: "İzinler...", icon: <Shield size={13} />, onClick: () => setPerms(e) },
+    { label: "Yolu kopyala", icon: <Link2 size={13} />, onClick: () => copyPath(full(e.name)) },
+    "sep",
+    { label: "Sil", icon: <Trash2 size={13} />, shortcut: "Del", danger: true, onClick: () => remove(e) },
+  ];
+
+  const emptyMenu = (): MenuItem[] => [
+    { label: "Yeni klasör", icon: <FolderPlus size={13} />, onClick: mkdir },
+    { label: "Yeni dosya", icon: <FilePlus size={13} />, onClick: newFile },
+    { label: "Yükle...", icon: <Upload size={13} />, onClick: pickUpload },
+    "sep",
+    { label: "Yenile", icon: <RefreshCw size={13} />, onClick: () => load(path) },
+    { label: "Yolu kopyala", icon: <Link2 size={13} />, onClick: () => copyPath(path) },
+  ];
+
   const sorted = [...entries].sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
+  const sel = sorted.find((x) => x.name === selected) ?? null;
+  const crumbs = path.split("/").filter(Boolean);
+
+  const onListKey = (ev: React.KeyboardEvent) => {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      const i = sorted.findIndex((x) => x.name === selected);
+      const n = Math.max(0, Math.min(sorted.length - 1, i + (ev.key === "ArrowDown" ? 1 : -1)));
+      if (sorted[n]) setSelected(sorted[n].name);
+    } else if (sel && ev.key === "Enter") openEntry(sel);
+    else if (sel && ev.key === "Delete") remove(sel);
+    else if (sel && ev.key === "F2") rename(sel);
+  };
+
+  const submitPath = async (v: string) => {
+    setPathEdit(null);
+    const t = v.trim();
+    if (t && t !== path) await load(t);
+  };
 
   return (
-    <section className="w-full lg:w-[44%] flex flex-col bg-obsidian-850/50 min-w-0 min-h-[220px]">
+    <section
+      className="w-full flex flex-col bg-obsidian-850/50 min-w-0 min-h-[220px]"
+      onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") { e.preventDefault(); setPathEdit(path); } }}
+    >
       <div className="h-8 bg-obsidian-850/90 border-b border-obsidian-700/70 px-3 flex items-center justify-between shrink-0">
-        <span className="text-xs font-semibold text-slate-200">Dosya Yöneticisi (SFTP)</span>
+        <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5"><Folder size={13} className="text-amberwarm-400" /> Dosya Yöneticisi (SFTP)</span>
         <div className="flex items-center gap-1.5">
-          <button onClick={pickUpload} className="btn-s">Yükle</button>
-          <button onClick={mkdir} className="btn-s">Yeni klasör</button>
-          <button onClick={() => load(path)} className="btn-s" title="Yenile">⟳</button>
+          <button onClick={pickUpload} className="btn-s flex items-center gap-1"><Upload size={11} /> Yükle</button>
+          <button onClick={mkdir} className="btn-s flex items-center gap-1"><FolderPlus size={11} /> Klasör</button>
+          <button onClick={() => load(path)} className="ico" title="Yenile"><RefreshCw size={13} /></button>
         </div>
       </div>
       <div className="px-3 py-2 bg-obsidian-900/60 border-b border-obsidian-700/60 flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1 font-mono text-xs text-slate-300 overflow-x-auto">
-          <button onClick={() => load("/")} className="hover:text-amberwarm-400">/</button>
-          {crumbs.map((c, i) => (
-            <span key={i} className="flex items-center gap-1">
-              <button onClick={() => load("/" + crumbs.slice(0, i + 1).join("/"))} className="hover:text-amberwarm-400">{c}</button>
-              {i < crumbs.length - 1 && <span className="text-slate-600">/</span>}
-            </span>
-          ))}
-        </div>
-        <span className="text-[11px] text-slate-500 shrink-0">{busy ? "…" : `${entries.length} öğe`}</span>
+        {pathEdit !== null ? (
+          <input
+            autoFocus
+            value={pathEdit}
+            onChange={(e) => setPathEdit(e.target.value)}
+            onFocus={(e) => e.target.select()}
+            onBlur={() => setPathEdit(null)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") submitPath(pathEdit);
+              if (e.key === "Escape") setPathEdit(null);
+            }}
+            placeholder="/var/www veya ~"
+            className="inp font-mono !py-1"
+          />
+        ) : (
+          <div
+            onClick={(e) => { if (e.target === e.currentTarget) setPathEdit(path); }}
+            className="flex-1 flex items-center gap-1 font-mono text-xs text-slate-300 overflow-x-auto cursor-text"
+            title="Yolu yazmak için tıklayın (Ctrl+L)"
+          >
+            <button onClick={() => load("/")} className="hover:text-amberwarm-400">/</button>
+            {crumbs.map((c, i) => (
+              <span key={i} className="flex items-center gap-1">
+                <button onClick={() => load("/" + crumbs.slice(0, i + 1).join("/"))} className="hover:text-amberwarm-400">{c}</button>
+                {i < crumbs.length - 1 && <span className="text-slate-600">/</span>}
+              </span>
+            ))}
+          </div>
+        )}
+        <span className="text-[11px] text-slate-500 shrink-0">{entries.length} öğe</span>
       </div>
       <div className="grid grid-cols-12 px-3 py-1.5 bg-obsidian-850/40 border-b border-obsidian-700/50 text-[10px] font-semibold uppercase tracking-wider text-slate-500 shrink-0">
         <div className="col-span-6">Ad</div>
@@ -147,63 +264,82 @@ export default function SftpPanel({ sid, active, notify }: Props) {
         <div className="col-span-2 text-center">İzin</div>
         <div className="col-span-2 text-right">İşlem</div>
       </div>
-      <div className="flex-1 overflow-y-auto divide-y divide-obsidian-700/30">
-        {path !== "/" && path !== "" && (
-          <div onDoubleClick={() => load(parentPath(path))} className="grid grid-cols-12 px-3 py-1.5 text-xs hover:bg-obsidian-800/60 cursor-pointer">
-            <div className="col-span-12 font-mono text-slate-400">📁 ..</div>
+      <div className="flex-1 relative min-h-0">
+        <div
+          tabIndex={0}
+          onKeyDown={onListKey}
+          onContextMenu={(e) => openMenu(e, emptyMenu())}
+          onClick={(e) => { if (e.target === e.currentTarget) setSelected(null); }}
+          className="absolute inset-0 overflow-y-auto divide-y divide-obsidian-700/30 outline-none"
+        >
+          {path !== "/" && path !== "" && (
+            <div onDoubleClick={() => load(parentPath(path))} onClick={() => load(parentPath(path))} className="px-3 py-1.5 text-xs hover:bg-obsidian-800/60 cursor-pointer font-mono text-slate-400 flex items-center gap-2">
+              <Folder size={14} className="text-slate-500" /> ..
+            </div>
+          )}
+          {sorted.map((e) => (
+            <div
+              key={e.name}
+              onClick={() => setSelected(e.name)}
+              onDoubleClick={() => openEntry(e)}
+              onContextMenu={(ev) => { setSelected(e.name); openMenu(ev, rowMenu(e)); }}
+              className={`group grid grid-cols-12 items-center px-3 py-1.5 text-xs cursor-pointer border-l-2 ${
+                selected === e.name ? "bg-obsidian-700/60 border-amberwarm-500" : "border-transparent hover:bg-obsidian-800/60"
+              }`}
+            >
+              <div className="col-span-6 truncate font-mono text-slate-200 flex items-center gap-2">
+                {e.isDir ? <Folder size={14} className="text-amberwarm-400 shrink-0" /> : <FileIcon size={14} className="text-slate-500 shrink-0" />}
+                <span className="truncate">{e.name}</span>
+              </div>
+              <div className="col-span-2 text-right font-mono text-slate-400">{e.isDir ? "-" : fmtSize(e.size)}</div>
+              <div className="col-span-2 text-center font-mono text-[10px] text-slate-500">{e.perm}</div>
+              <div className="col-span-2 flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 transition">
+                {!e.isDir && <button title="Düzenle" onClick={(ev) => { ev.stopPropagation(); view(e, false); }} className="ico"><Pencil size={12} /></button>}
+                {!e.isDir && <button title="İndir" onClick={(ev) => { ev.stopPropagation(); download(e); }} className="ico"><Download size={12} /></button>}
+                <button title="Sil" onClick={(ev) => { ev.stopPropagation(); remove(e); }} className="ico hover:text-rose-400"><Trash2 size={12} /></button>
+              </div>
+            </div>
+          ))}
+          {!busy && sorted.length === 0 && <div className="p-6 text-center text-xs text-slate-500">Klasör boş</div>}
+        </div>
+        {busy && (
+          <div className="absolute inset-0 bg-obsidian-900/60 flex items-center justify-center pointer-events-none">
+            <Loader2 size={22} className="animate-spin text-amberwarm-400" />
           </div>
         )}
-        {sorted.map((e) => (
-          <div
-            key={e.name}
-            onDoubleClick={() => (e.isDir ? load(joinPath(path, e.name)) : edit(e))}
-            className="group grid grid-cols-12 items-center px-3 py-1.5 text-xs hover:bg-obsidian-800/60 cursor-pointer"
-          >
-            <div className="col-span-6 truncate font-mono text-slate-200">{e.isDir ? "📁" : "📄"} {e.name}</div>
-            <div className="col-span-2 text-right font-mono text-slate-400">{e.isDir ? "-" : fmtSize(e.size)}</div>
-            <div className="col-span-2 text-center font-mono text-[10px] text-slate-500">{e.perm}</div>
-            <div className="col-span-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition">
-              {!e.isDir && <button title="Düzenle" onClick={() => edit(e)} className="ico">✎</button>}
-              {!e.isDir && <button title="İndir" onClick={() => download(e)} className="ico">⬇</button>}
-              <button title="Yeniden adlandır" onClick={() => rename(e)} className="ico">Aa</button>
-              <button title="Sil" onClick={() => remove(e)} className="ico hover:text-rose-400">✕</button>
-            </div>
-          </div>
-        ))}
       </div>
       <div className="m-2.5 p-2.5 rounded-lg border border-dashed border-obsidian-700 text-center shrink-0">
         <p className="text-[11px] text-slate-400">Windows Gezgini'nden dosya sürükleyip bırakın veya <button onClick={pickUpload} className="text-amberwarm-400 underline">bilgisayardan seçin</button></p>
       </div>
 
-      {editor && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-          <div className="bg-obsidian-850 border border-obsidian-700 rounded-xl w-full max-w-3xl shadow-2xl flex flex-col max-h-[85vh] animate-panel">
-            <div className="px-4 py-3 border-b border-obsidian-700 font-mono text-sm text-slate-100">{editor.path}</div>
-            <textarea
-              value={editor.content}
-              onChange={(e) => setEditor({ ...editor, content: e.target.value })}
-              spellCheck={false}
-              className="h-96 bg-[#090b0e] font-mono text-xs leading-relaxed text-emerald-300 outline-none resize-none p-3"
-            />
-            <div className="px-4 py-3 bg-obsidian-900 border-t border-obsidian-700 flex items-center justify-between rounded-b-xl">
-              <span className="text-xs text-slate-400">Kayıtta <code>.bak</code> yedeği alınır</span>
-              <div className="flex gap-2">
-                <button onClick={() => setEditor(null)} className="px-3 py-1.5 rounded-lg bg-obsidian-800 text-xs text-slate-300">Vazgeç</button>
-                <button
-                  onClick={async () => {
-                    if (!sid) return;
-                    await run("Kaydedildi", () => sftpWriteText(sid, editor.path, editor.content));
-                    setEditor(null);
-                    load(path);
-                  }}
-                  className="px-4 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold text-xs"
-                >
-                  Kaydet
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {editor && sid && (
+        <EditorDialog
+          path={editor.path}
+          content={editor.content}
+          readOnly={editor.readOnly}
+          onClose={() => { setEditor(null); load(path); }}
+          onSave={async (c) => {
+            try {
+              await sftpWriteText(sid, editor.path, c);
+              notify("Kaydedildi");
+            } catch (e) {
+              notify(String(e));
+              throw e;
+            }
+          }}
+        />
+      )}
+      {perms && sid && (
+        <PermsDialog
+          name={perms.name}
+          mode={perms.mode}
+          onClose={() => setPerms(null)}
+          onApply={async (m) => {
+            const e = perms;
+            setPerms(null);
+            if (await run("İzinler güncellendi", () => sftpChmod(sid, full(e.name), m))) load(path);
+          }}
+        />
       )}
     </section>
   );
