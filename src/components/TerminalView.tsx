@@ -3,11 +3,12 @@ import { terminalThemes } from "../lib/terminalThemes";
 import { getMode, resolve, useTheme } from "../lib/theme";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { WebLinksAddon } from "@xterm/addon-web-links";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { Copy, Eraser, Loader2, RotateCw, TextSelect, ClipboardPaste } from "lucide-react";
-import { onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
+import { Copy, Eraser, ExternalLink, Link2, Loader2, RotateCw, TextSelect, ClipboardPaste } from "lucide-react";
+import { openUrl, onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
 import { statusColor, type SessionStatus } from "../lib/status";
-import { useMenu } from "./ContextMenu";
+import { useMenu, type MenuItem } from "./ContextMenu";
 import type { Tab } from "../types";
 
 interface Props {
@@ -29,6 +30,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
   const sidRef = useRef<string | null>(null);
   const openMenu = useMenu();
 
+  const hoverUrl = useRef<string | null>(null);
   const theme = useTheme();
   useEffect(() => { if (termRef.current) termRef.current.options.theme = terminalThemes[theme]; }, [theme]);
 
@@ -52,6 +54,10 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
+    term.loadAddon(new WebLinksAddon(
+      (_e, uri) => { openUrl(uri).catch(() => {}); },
+      { hover: (_e, text) => { hoverUrl.current = text; }, leave: () => { hoverUrl.current = null; } },
+    ));
     term.open(el.current!);
     fit.fit();
     termRef.current = term;
@@ -138,6 +144,11 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
         className="flex-1 min-h-0 relative bg-term-bg"
         onContextMenu={(e) =>
           openMenu(e, [
+            ...(hoverUrl.current ? ((u: string): MenuItem[] => [
+              { label: "Bağlantıyı tarayıcıda aç", icon: <ExternalLink size={13} />, onClick: () => { openUrl(u).catch(() => {}); } },
+              { label: "Bağlantıyı kopyala", icon: <Link2 size={13} />, onClick: () => { writeText(u).catch(() => {}); } },
+              "sep" as const,
+            ])(hoverUrl.current) : []),
             { label: "Kopyala", icon: <Copy size={13} />, disabled: !termRef.current?.hasSelection(), onClick: copy },
             { label: "Yapıştır", icon: <ClipboardPaste size={13} />, disabled: status !== "online", onClick: paste },
             { label: "Tümünü seç", icon: <TextSelect size={13} />, onClick: () => termRef.current?.selectAll() },

@@ -79,3 +79,5 @@ export const monitorStop = (key: string) => invoke<void>("monitor_stop", { key }
 export const onMonData = (key: string, cb: (p: { out: string; ms: number }) => void) =>
   listen<{ out: string; ms: number }>(`mon-data-${key}`, (e) => cb(e.payload));
 export const onMonErr = (key: string, cb: (msg: string) => void) => listen<string>(`mon-err-${key}`, (e) => cb(String(e.payload)));
+
+export const openUrl = (url: string) => invoke<void>("open_url", { url });
