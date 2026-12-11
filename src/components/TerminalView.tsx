@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { terminalThemes } from "../lib/terminalThemes";
+import { getMode, resolve, useTheme } from "../lib/theme";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -27,13 +29,16 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
   const sidRef = useRef<string | null>(null);
   const openMenu = useMenu();
 
+  const theme = useTheme();
+  useEffect(() => { if (termRef.current) termRef.current.options.theme = terminalThemes[theme]; }, [theme]);
+
   useEffect(() => {
     const term = new Terminal({
       fontFamily: '"JetBrains Mono", monospace',
       fontSize: 13,
       cursorBlink: true,
       scrollback: 5000,
-      theme: { background: "#0a0c0f", foreground: "#e2e8f0", cursor: "#fbbf24", selectionBackground: "#2f3644" },
+      theme: terminalThemes[resolve(getMode())],
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -120,7 +125,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
         </button>
       </div>
       <div
-        className="flex-1 min-h-0 relative bg-[#0a0c0f]"
+        className="flex-1 min-h-0 relative bg-term-bg"
         onContextMenu={(e) =>
           openMenu(e, [
             { label: "Kopyala", icon: <Copy size={13} />, disabled: !termRef.current?.hasSelection(), onClick: copy },
@@ -133,15 +138,15 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
       >
         <div ref={el} className="absolute inset-0" />
         {(status === "connecting" || status === "error") && (
-          <div className="absolute inset-0 bg-[#0a0c0f]/90 flex flex-col items-center justify-center gap-3 text-xs z-10">
+          <div className="absolute inset-0 bg-term-bg/90 flex flex-col items-center justify-center gap-3 text-xs z-10">
             {status === "connecting" ? (
               <>
-                <Loader2 size={22} className="animate-spin text-amberwarm-400" />
+                <Loader2 size={22} className="animate-spin text-accent" />
                 <span className="text-slate-300 font-mono">{h.user}@{h.host}:{h.port} bağlanılıyor...</span>
               </>
             ) : (
               <>
-                <span className="text-rose-400 max-w-md text-center px-4">{errorMsg ?? "Bağlantı hatası"}</span>
+                <span className="text-danger max-w-md text-center px-4">{errorMsg ?? "Bağlantı hatası"}</span>
                 <button onClick={onReconnect} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">
                   <RotateCw size={13} /> Yeniden bağlan
                 </button>

@@ -80,7 +80,7 @@ function MenuView({ x, y, items, onClose }: { x: number; y: number; items: MenuI
         ref={ref}
         onMouseDown={(e) => e.stopPropagation()}
         style={{ left: pos.x, top: pos.y }}
-        className="absolute min-w-[200px] bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-2xl py-1 text-xs animate-panel"
+        className="absolute min-w-[200px] bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-pop py-1 text-xs animate-panel"
       >
         {items.map((it, i) =>
           it === "sep" ? (
@@ -93,7 +93,7 @@ function MenuView({ x, y, items, onClose }: { x: number; y: number; items: MenuI
               onClick={() => { onClose(); it.onClick(); }}
               className={`w-full flex items-center gap-2.5 px-3 py-1.5 text-left disabled:opacity-40 ${
                 i === idx ? (it.danger ? "bg-rose-600/20" : "bg-obsidian-700") : ""
-              } ${it.danger ? "text-rose-400" : "text-slate-200"}`}
+              } ${it.danger ? "text-danger" : "text-slate-200"}`}
             >
               <span className="w-4 h-4 flex items-center justify-center text-slate-400">{it.icon}</span>
               <span className="flex-1">{it.label}</span>

@@ -139,7 +139,7 @@ export default function SessionView(p: Props) {
         </div>
       </div>
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        <section className={`${showTerm ? "flex" : "hidden"} flex-1 flex-col bg-[#0a0c0f] lg:border-r border-obsidian-700/80 min-w-0 min-h-[220px]`}>
+        <section className={`${showTerm ? "flex" : "hidden"} flex-1 flex-col bg-term-bg lg:border-r border-obsidian-700/80 min-w-0 min-h-[220px]`}>
           <TerminalView
             tab={p.tab}
             active={p.active}
@@ -156,7 +156,7 @@ export default function SessionView(p: Props) {
               <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mr-1 shrink-0 flex items-center gap-1"><Zap size={11} /> Hızlı:</span>
               {p.snippets.slice(0, 8).map((sn) => (
                 <button key={sn.id} disabled={p.status !== "online"} title={sn.command} onClick={() => p.onRunSnippet(sn.command)}
-                  className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-[11px] text-slate-300 hover:text-amberwarm-400 shrink-0 disabled:opacity-40">
+                  className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-[11px] text-slate-300 hover:text-accent shrink-0 disabled:opacity-40">
                   {sn.name}
                 </button>
               ))}

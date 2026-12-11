@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-778 — BatuPC — açık tema (dal `agent/tek-778-acik-tema`)
+- Tema altyapısı `src/lib/theme.ts`: Koyu / Açık / Sistem; düğme tek tıkla Koyu↔Açık, sağ tık menüsünden ya da paletten Sistem. `index.html` içindeki satır içi betik temayı React'ten önce uygular (açılışta koyu yanıp sönme yok), `color-scheme` ve Tauri `setTheme` ayarlanır.
+- Renk belirteçleri (`accent`, `accent-strong`, `danger`, `success`, `info`, `warn`, `term-bg`, `editor-bg`, `chart-*`, `overlay`, `shadow-pop`): metin renkleri açık temada beyaz zeminde en az 4.5:1 kontrastla ayrıldı; koyu tema değerleri değişmedi.
+- Terminal: açık/koyu 16 renkli xterm şemaları (`src/lib/terminalThemes.ts`), tema değişince oturum kopmadan güncellenir. Bash editörü, dosya editörü, Dashboard grafikleri ve durum renkleri temaya bağlandı.
+
 ## 2026-12-12 — TEK-778 — Coder — v0.2.1
 - Parola girişinde keyboard-interactive (PAM) yedeği; bağlantı aşamalarına göre ayrıntılı hata mesajları (kimlik doğrulama yanıtı, PTY, kanal).
 

@@ -219,7 +219,7 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") { e.preventDefault(); setPathEdit(path); } }}
     >
       <div className="h-8 bg-obsidian-850/90 border-b border-obsidian-700/70 px-3 flex items-center justify-between shrink-0">
-        <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5"><Folder size={13} className="text-amberwarm-400" /> Dosya Yöneticisi (SFTP)</span>
+        <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5"><Folder size={13} className="text-accent" /> Dosya Yöneticisi (SFTP)</span>
         <div className="flex items-center gap-1.5">
           <button onClick={pickUpload} className="btn-s flex items-center gap-1"><Upload size={11} /> Yükle</button>
           <button onClick={mkdir} className="btn-s flex items-center gap-1"><FolderPlus size={11} /> Klasör</button>
@@ -247,10 +247,10 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
             className="flex-1 flex items-center gap-1 font-mono text-xs text-slate-300 overflow-x-auto cursor-text"
             title="Yolu yazmak için tıklayın (Ctrl+L)"
           >
-            <button onClick={() => load("/")} className="hover:text-amberwarm-400">/</button>
+            <button onClick={() => load("/")} className="hover:text-accent">/</button>
             {crumbs.map((c, i) => (
               <span key={i} className="flex items-center gap-1">
-                <button onClick={() => load("/" + crumbs.slice(0, i + 1).join("/"))} className="hover:text-amberwarm-400">{c}</button>
+                <button onClick={() => load("/" + crumbs.slice(0, i + 1).join("/"))} className="hover:text-accent">{c}</button>
                 {i < crumbs.length - 1 && <span className="text-slate-600">/</span>}
               </span>
             ))}
@@ -288,7 +288,7 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
               }`}
             >
               <div className="col-span-6 truncate font-mono text-slate-200 flex items-center gap-2">
-                {e.isDir ? <Folder size={14} className="text-amberwarm-400 shrink-0" /> : <FileIcon size={14} className="text-slate-500 shrink-0" />}
+                {e.isDir ? <Folder size={14} className="text-accent shrink-0" /> : <FileIcon size={14} className="text-slate-500 shrink-0" />}
                 <span className="truncate">{e.name}</span>
               </div>
               <div className="col-span-2 text-right font-mono text-slate-400">{e.isDir ? "-" : fmtSize(e.size)}</div>
@@ -296,7 +296,7 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
               <div className="col-span-2 flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 transition">
                 {!e.isDir && <button title="Düzenle" onClick={(ev) => { ev.stopPropagation(); view(e, false); }} className="ico"><Pencil size={12} /></button>}
                 {!e.isDir && <button title="İndir" onClick={(ev) => { ev.stopPropagation(); download(e); }} className="ico"><Download size={12} /></button>}
-                <button title="Sil" onClick={(ev) => { ev.stopPropagation(); remove(e); }} className="ico hover:text-rose-400"><Trash2 size={12} /></button>
+                <button title="Sil" onClick={(ev) => { ev.stopPropagation(); remove(e); }} className="ico hover:text-danger"><Trash2 size={12} /></button>
               </div>
             </div>
           ))}
@@ -304,12 +304,12 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
         </div>
         {busy && (
           <div className="absolute inset-0 bg-obsidian-900/60 flex items-center justify-center pointer-events-none">
-            <Loader2 size={22} className="animate-spin text-amberwarm-400" />
+            <Loader2 size={22} className="animate-spin text-accent" />
           </div>
         )}
       </div>
       <div className="m-2.5 p-2.5 rounded-lg border border-dashed border-obsidian-700 text-center shrink-0">
-        <p className="text-[11px] text-slate-400">Windows Gezgini'nden dosya sürükleyip bırakın veya <button onClick={pickUpload} className="text-amberwarm-400 underline">bilgisayardan seçin</button></p>
+        <p className="text-[11px] text-slate-400">Windows Gezgini'nden dosya sürükleyip bırakın veya <button onClick={pickUpload} className="text-accent underline">bilgisayardan seçin</button></p>
       </div>
 
       {editor && sid && (

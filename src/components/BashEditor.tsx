@@ -24,18 +24,18 @@ export function highlightBash(src: string): Tok[] {
       let m: RegExpMatchArray | null;
       if ((m = rest.match(/^\s+/))) { push(m[0], ""); i += m[0].length; continue; }
       if (rest[0] === "#") { push(rest, "text-slate-500 italic"); i = line.length; break; }
-      if ((m = rest.match(/^"(?:[^"\\]|\\.)*"?/))) { push(m[0], "text-emerald-500"); i += m[0].length; cmdPos = false; continue; }
-      if ((m = rest.match(/^'[^']*'?/))) { push(m[0], "text-emerald-500"); i += m[0].length; cmdPos = false; continue; }
-      if ((m = rest.match(/^\$(?:\{[^}]*\}?|\([^)]*\)?|[A-Za-z_][A-Za-z0-9_]*|[0-9?@#$!*-])/))) { push(m[0], "text-sky-500"); i += m[0].length; cmdPos = false; continue; }
-      if ((m = rest.match(/^(?:&&|\|\||>>|2>&1|[|;&<>])/))) { push(m[0], "text-rose-500"); i += m[0].length; cmdPos = true; continue; }
-      if ((m = rest.match(/^-{1,2}[A-Za-z0-9][A-Za-z0-9_-]*/))) { push(m[0], "text-violet-500"); i += m[0].length; cmdPos = false; continue; }
-      if ((m = rest.match(/^[A-Za-z_][A-Za-z0-9_]*=/))) { push(m[0], "text-sky-500"); i += m[0].length; continue; }
-      if ((m = rest.match(/^\d+(?:\.\d+)?\b/))) { push(m[0], "text-orange-500"); i += m[0].length; cmdPos = false; continue; }
+      if ((m = rest.match(/^"(?:[^"\\]|\\.)*"?/))) { push(m[0], "text-success"); i += m[0].length; cmdPos = false; continue; }
+      if ((m = rest.match(/^'[^']*'?/))) { push(m[0], "text-success"); i += m[0].length; cmdPos = false; continue; }
+      if ((m = rest.match(/^\$(?:\{[^}]*\}?|\([^)]*\)?|[A-Za-z_][A-Za-z0-9_]*|[0-9?@#$!*-])/))) { push(m[0], "text-info"); i += m[0].length; cmdPos = false; continue; }
+      if ((m = rest.match(/^(?:&&|\|\||>>|2>&1|[|;&<>])/))) { push(m[0], "text-danger"); i += m[0].length; cmdPos = true; continue; }
+      if ((m = rest.match(/^-{1,2}[A-Za-z0-9][A-Za-z0-9_-]*/))) { push(m[0], "text-violet-700 dark:text-violet-400"); i += m[0].length; cmdPos = false; continue; }
+      if ((m = rest.match(/^[A-Za-z_][A-Za-z0-9_]*=/))) { push(m[0], "text-info"); i += m[0].length; continue; }
+      if ((m = rest.match(/^\d+(?:\.\d+)?\b/))) { push(m[0], "text-warn"); i += m[0].length; cmdPos = false; continue; }
       if ((m = rest.match(/^[^\s"'$|;&<>#]+/))) {
         const w = m[0];
-        if (KEYWORDS.has(w)) { push(w, "text-fuchsia-500 font-semibold"); cmdPos = true; }
-        else if (BUILTINS.has(w)) { push(w, "text-amberwarm-400"); cmdPos = false; }
-        else if (cmdPos) { push(w, "text-amberwarm-500 font-semibold"); cmdPos = false; }
+        if (KEYWORDS.has(w)) { push(w, "text-fuchsia-700 dark:text-fuchsia-400 font-semibold"); cmdPos = true; }
+        else if (BUILTINS.has(w)) { push(w, "text-accent"); cmdPos = false; }
+        else if (cmdPos) { push(w, "text-accent-strong font-semibold"); cmdPos = false; }
         else push(w, "");
         i += w.length; continue;
       }
@@ -54,7 +54,7 @@ export default function BashEditor({ value, onChange, onSave }: { value: string;
   const shared = "font-mono text-[12.5px] leading-5 p-3 whitespace-pre m-0 border-0";
   return (
     <div className="relative flex-1 min-h-0 flex bg-obsidian-900 border border-obsidian-700 rounded-lg overflow-hidden focus-within:border-amberwarm-500">
-      <div ref={gutter} className="shrink-0 w-10 overflow-hidden text-right pr-2 pt-3 text-[12.5px] leading-5 font-mono text-slate-600 bg-obsidian-850 border-r border-obsidian-700 select-none">
+      <div ref={gutter} className="shrink-0 w-10 overflow-hidden text-right pr-2 pt-3 text-[12.5px] leading-5 font-mono text-slate-500 bg-obsidian-850 border-r border-obsidian-700 select-none">
         {Array.from({ length: lineCount }, (_, i) => <div key={i}>{i + 1}</div>)}
       </div>
       <div className="relative flex-1 min-w-0">

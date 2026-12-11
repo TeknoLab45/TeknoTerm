@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
-  ChevronDown, Copy, House, Minus, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
+  ChevronDown, Copy, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
 } from "lucide-react";
 import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
@@ -10,14 +10,13 @@ import { bestStatus, statusColor, type SessionStatus } from "./lib/status";
 import SessionView from "./components/SessionView";
 import { HostForm, Palette, PasswordPrompt, type PaletteItem } from "./components/Modals";
 import Dashboard from "./components/Dashboard";
+import { setMode, useMode, useTheme } from "./lib/theme";
 import SnippetsPage from "./components/SnippetsPage";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
 
 const win = getCurrentWindow();
 const LAYOUT_KEY = "teknoterm.layout";
-const THEME_KEY = "teknoterm.theme";
-type Theme = "dark" | "light";
 const SNIPPETS_TAB = "__snippets__";
 const DASH = "__dash__";
 
@@ -35,13 +34,8 @@ export default function App() {
   const [refresh, setRefresh] = useState<Record<string, number>>({});
   const [stats, setStats] = useState<Record<string, Stats>>({});
   const [layout, setLayoutState] = useState<Layout>(() => (localStorage.getItem(LAYOUT_KEY) as Layout) || "split");
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
-  useEffect(() => {
-    const el = document.documentElement;
-    el.classList.remove("dark", "light");
-    el.classList.add(theme);
-    localStorage.setItem(THEME_KEY, theme);
-  }, [theme]);
+  const theme = useTheme();
+  const themeMode = useMode();
   const [search, setSearch] = useState("");
   const [hostForm, setHostForm] = useState<{ host: Host | null } | null>(null);
   const [pwPrompt, setPwPrompt] = useState<Host | null>(null);
@@ -279,12 +273,20 @@ export default function App() {
     { label: "Tümünü kapat", icon: <X size={13} />, danger: true, onClick: () => closeMany(strip) },
   ];
 
+  const themeMenu = (): MenuItem[] =>
+    ([["dark", "Koyu", <Moon size={13} />], ["light", "Açık", <Sun size={13} />], ["system", "Sistem", <Monitor size={13} />]] as const).map(([m, label, icon]) => ({
+      label: `${themeMode === m ? "✓ " : ""}${label}`, icon, onClick: () => setMode(m),
+    }));
+
   const paletteItems: PaletteItem[] = [
     ...store.hosts.map((h) => ({ label: `Bağlan: ${h.name}`, hint: `${h.user}@${h.host}`, run: () => connect(h) })),
     ...(canRun ? store.snippets.map((s) => ({ label: `Snippet: ${s.name}`, hint: s.command.split("\n")[0], run: () => runSnippet(s.command) })) : []),
     { label: "Görünüm: Terminal + Dosyalar", hint: "", run: () => setLayout("split") },
     { label: "Görünüm: Yalnız terminal", hint: "", run: () => setLayout("terminal") },
     { label: "Görünüm: Yalnız dosyalar", hint: "", run: () => setLayout("files") },
+    { label: "Tema: Koyu", hint: "", run: () => setMode("dark") },
+    { label: "Tema: Açık", hint: "", run: () => setMode("light") },
+    { label: "Tema: Sistem", hint: "", run: () => setMode("system") },
     { label: "Yeni sunucu ekle", hint: "", run: () => setHostForm({ host: null }) },
     { label: "Snippetleri yönet", hint: "", run: openSnippets },
   ];
@@ -295,7 +297,7 @@ export default function App() {
         <div data-tauri-drag-region className="flex items-center gap-3">
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amberwarm-500 to-amberwarm-600 flex items-center justify-center text-[#090A0D] font-bold text-xs">&gt;_</div>
           <span data-tauri-drag-region className="font-semibold text-[13px] text-slate-100">TeknoTerm</span>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-amberwarm-400 border border-obsidian-700">beta</span>
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-accent border border-obsidian-700">beta</span>
         </div>
         <button onClick={() => setShowPalette(true)} className="hidden sm:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-7 w-[28rem] max-w-[40vw] items-center gap-2.5 px-3 rounded-md bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700/90 text-xs text-slate-400">
           <Search size={13} className="shrink-0" />
@@ -303,9 +305,9 @@ export default function App() {
           <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700">Ctrl+K</kbd>
         </button>
         <div className="flex items-center h-10">
-          <button onClick={() => setActiveId(DASH)} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === DASH ? "!border-amberwarm-500/50 !text-amberwarm-400" : ""}`} title="Dashboard"><House size={13} /></button>
-          <button onClick={openSnippets} className="btn-s mr-2 !h-7 !px-2.5 flex items-center gap-1"><Zap size={12} className="text-amberwarm-400" /> Snippetler</button>
-          <button onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} className="btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
+          <button onClick={() => setActiveId(DASH)} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === DASH ? "!border-amberwarm-500/50 !text-accent" : ""}`} title="Dashboard"><House size={13} /></button>
+          <button onClick={openSnippets} className="btn-s mr-2 !h-7 !px-2.5 flex items-center gap-1"><Zap size={12} className="text-accent" /> Snippetler</button>
+          <button onClick={() => setMode(theme === "dark" ? "light" : "dark")} onContextMenu={(e) => openMenu(e, themeMenu())} className="btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
             {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
           </button>
           <button onClick={() => win.minimize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Küçült"><Minus size={14} /></button>
@@ -339,9 +341,9 @@ export default function App() {
                       onContextMenu={(e) => openMenu(e, hostMenu(h))}
                       className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer border ${isSel ? "bg-obsidian-800 border-amberwarm-500/60" : "border-transparent hover:bg-obsidian-800"}`}
                     >
-                      <Server size={14} className={isSel ? "text-amberwarm-400" : "text-slate-500"} />
+                      <Server size={14} className={isSel ? "text-accent" : "text-slate-500"} />
                       <div className="flex-1 min-w-0">
-                        <div className={`text-xs truncate ${isSel ? "text-amberwarm-400 font-semibold" : "text-slate-200"}`}>{h.name}</div>
+                        <div className={`text-xs truncate ${isSel ? "text-accent font-semibold" : "text-slate-200"}`}>{h.name}</div>
                         <div className="text-[10px] font-mono text-slate-500 truncate">{h.user}@{h.host}:{h.port}</div>
                       </div>
                       {st && (
@@ -380,10 +382,10 @@ export default function App() {
                     onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (!pin) close(); } }}
                     onContextMenu={(e) => openMenu(e, isSn ? snippetsMenu() : tabMenu(t!))}
                     className={`flex items-center gap-2 pl-3 ${pin ? "pr-2" : "pr-1.5"} h-7 rounded-md text-xs cursor-pointer border shrink-0 select-none ${dragId === id ? "opacity-60 ring-1 ring-amberwarm-500/60" : ""} ${id === activeId ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
-                    {isSn ? <Zap size={12} className="text-amberwarm-400" /> : <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[id] ?? "connecting")}`} />}
+                    {isSn ? <Zap size={12} className="text-accent" /> : <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[id] ?? "connecting")}`} />}
                     <span className="whitespace-nowrap">{isSn ? "Snippetler" : t!.host.name}</span>
                     {pin ? (
-                      <button onClick={(e) => { e.stopPropagation(); togglePin(id); }} title="Sabitlemeyi kaldır" className="text-amberwarm-400 hover:text-amberwarm-500 flex items-center"><Pin size={11} /></button>
+                      <button onClick={(e) => { e.stopPropagation(); togglePin(id); }} title="Sabitlemeyi kaldır" className="text-accent hover:text-accent-strong flex items-center"><Pin size={11} /></button>
                     ) : (
                       <button onClick={(e) => { e.stopPropagation(); close(); }} className="w-5 h-5 rounded hover:bg-obsidian-600 text-slate-500 flex items-center justify-center"><X size={12} /></button>
                     )}
@@ -398,7 +400,7 @@ export default function App() {
             {picker && (
               <>
                 <div className="fixed inset-0 z-40" onMouseDown={() => setPicker(false)} />
-                <div className="absolute top-8 left-0 z-50 w-72 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-2xl animate-panel">
+                <div className="absolute top-8 left-0 z-50 w-72 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-pop animate-panel">
                   <div className="p-2 border-b border-obsidian-700">
                     <input autoFocus value={pickerQ} onChange={(e) => setPickerQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setPicker(false)} placeholder="Sunucu ara..." className="inp !py-1.5" />
                   </div>
@@ -417,7 +419,7 @@ export default function App() {
                     ))}
                     {store.hosts.length === 0 && <p className="p-3 text-xs text-slate-500">Kayıtlı sunucu yok</p>}
                   </div>
-                  <button onClick={() => { setPicker(false); setHostForm({ host: null }); }} className="w-full flex items-center gap-2 px-3 py-2 border-t border-obsidian-700 text-xs text-amberwarm-400 hover:bg-obsidian-700 rounded-b-lg">
+                  <button onClick={() => { setPicker(false); setHostForm({ host: null }); }} className="w-full flex items-center gap-2 px-3 py-2 border-t border-obsidian-700 text-xs text-accent hover:bg-obsidian-700 rounded-b-lg">
                     <Plus size={13} /> Yeni sunucu ekle
                   </button>
                 </div>

@@ -53,8 +53,8 @@ export default function EditorDialog({ path, content, readOnly: ro, onSave, onCl
       onClose={close}
       title={
         <span className="flex items-center gap-2.5 min-w-0">
-          <FileText size={15} className="text-amberwarm-400 shrink-0" />
-          <span className="font-mono text-slate-100">{name}{dirty && <span className="text-amberwarm-400"> •</span>}</span>
+          <FileText size={15} className="text-accent shrink-0" />
+          <span className="font-mono text-slate-100">{name}{dirty && <span className="text-accent"> •</span>}</span>
           <span className="font-mono text-xs text-slate-500 truncate font-normal">{dir}</span>
           {readOnly && <span className="text-[10px] px-1.5 py-0.5 rounded bg-obsidian-700 text-slate-400 font-normal">salt okunur</span>}
         </span>
@@ -65,7 +65,7 @@ export default function EditorDialog({ path, content, readOnly: ro, onSave, onCl
         readOnly={readOnly}
         onChange={(e) => setText(e.target.value)}
         spellCheck={false}
-        className="block w-full h-96 bg-[#090b0e] font-mono text-xs leading-relaxed text-emerald-300 outline-none resize-none p-3"
+        className="block w-full h-96 bg-editor-bg font-mono text-xs leading-relaxed text-slate-200 outline-none resize-none p-3"
       />
       <div className="px-4 py-3 bg-obsidian-900 border-t border-obsidian-700 flex items-center justify-between rounded-b-xl">
         <span className="text-xs text-slate-400">{readOnly ? "Düzenlemek için sağdaki butonu kullanın" : <>Kayıtta <code>.bak</code> yedeği alınır · Ctrl+S</>}</span>

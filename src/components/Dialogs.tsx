@@ -33,9 +33,9 @@ export function Modal({ title, onClose, children, size = "md" }: {
     <div
       onMouseDown={(e) => { downOnBackdrop.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (downOnBackdrop.current && e.target === e.currentTarget) onClose(); downOnBackdrop.current = false; }}
-      className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-4"
     >
-      <div className={`bg-obsidian-850 border border-obsidian-700 rounded-xl w-full ${width} shadow-2xl animate-panel max-h-[90vh] flex flex-col`}>
+      <div className={`bg-obsidian-850 border border-obsidian-700 rounded-xl w-full ${width} shadow-pop animate-panel max-h-[90vh] flex flex-col`}>
         <div className="px-4 py-3 border-b border-obsidian-700 flex items-center justify-between shrink-0 min-w-0">
           <h3 className="text-sm font-semibold text-slate-100 truncate min-w-0">{title}</h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-200 ml-3" title="Kapat"><X size={16} /></button>
@@ -122,7 +122,7 @@ function PromptView({ o, onResult }: { o: PromptOpts; onResult: (v: string | nul
       >
         {o.label && <span className="text-slate-400">{o.label}</span>}
         <input ref={ref} className="inp font-mono" value={v} onChange={(e) => { setV(e.target.value); setError(null); }} />
-        {error && <p className="text-rose-400">{error}</p>}
+        {error && <p className="text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={() => onResult(null)} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
           <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">{o.confirmLabel ?? "Tamam"}</button>

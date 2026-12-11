@@ -146,7 +146,7 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
       <aside className="w-64 shrink-0 bg-obsidian-850 border-r border-obsidian-700/80 flex flex-col">
         <div className="p-3 border-b border-obsidian-700/70 space-y-2">
           <div className="flex items-center justify-between">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5"><Zap size={11} className="text-amberwarm-400" /> Snippetler</div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5"><Zap size={11} className="text-accent" /> Snippetler</div>
             <button onClick={add} title="Yeni snippet" className="btn-s !py-0.5 flex items-center gap-1"><Plus size={12} /> Yeni</button>
           </div>
           <div className="relative">
@@ -170,7 +170,7 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
         <section className="flex-1 min-w-0 flex flex-col p-4 gap-3">
           <div className="flex items-center gap-2">
             <input value={name} onChange={(e) => setName(e.target.value)} className="inp !w-72 font-medium" placeholder="Snippet adı" />
-            {dirty && <span className="text-[10px] text-amberwarm-400">● kaydedilmedi</span>}
+            {dirty && <span className="text-[10px] text-accent">● kaydedilmedi</span>}
             <div className="flex-1" />
             <div className="relative">
               <button onClick={() => setRunOpen((v) => !v)} disabled={!cmd.trim()} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5 disabled:opacity-40">
@@ -179,14 +179,14 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
               {runOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onMouseDown={() => setRunOpen(false)} />
-                  <div className="absolute right-0 top-9 z-50 w-80 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-2xl animate-panel">
+                  <div className="absolute right-0 top-9 z-50 w-80 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-pop animate-panel">
                     <div className="p-2 border-b border-obsidian-700 space-y-2">
                       <input autoFocus value={hq} onChange={(e) => setHq(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setRunOpen(false)} placeholder="Sunucu ara..." className="inp !py-1.5" />
                       <div className="flex items-center justify-between text-[11px] text-slate-400">
                         <span>{validSel.length}/{hosts.length} seçili</span>
                         <span className="flex gap-3">
-                          <button className="hover:text-amberwarm-400" onClick={() => setSelHosts(hosts.map((h) => h.id))}>Tümünü seç</button>
-                          <button className="hover:text-amberwarm-400" onClick={() => setSelHosts([])}>Temizle</button>
+                          <button className="hover:text-accent" onClick={() => setSelHosts(hosts.map((h) => h.id))}>Tümünü seç</button>
+                          <button className="hover:text-accent" onClick={() => setSelHosts([])}>Temizle</button>
                         </span>
                       </div>
                     </div>
@@ -220,8 +220,8 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
                 </>
               )}
             </div>
-            <button onClick={save} disabled={!dirty} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5 disabled:opacity-40 !border-amberwarm-500/50 !text-amberwarm-400"><Save size={12} /> Kaydet</button>
-            <button onClick={remove} className="btn-s !px-2 !py-1.5 hover:!text-rose-400" title="Sil"><Trash2 size={13} /></button>
+            <button onClick={save} disabled={!dirty} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5 disabled:!text-slate-500 disabled:!border-obsidian-700 !border-amberwarm-500/60 !text-accent"><Save size={12} /> Kaydet</button>
+            <button onClick={remove} className="btn-s !px-2 !py-1.5 hover:!text-danger" title="Sil"><Trash2 size={13} /></button>
           </div>
           <BashEditor value={cmd} onChange={setCmd} onSave={save} />
           <div className="text-[10px] text-slate-500">Ctrl+S kaydeder · Tab iki boşluk ekler · Çalıştır: seçili sunucularda ayrı bağlantıyla, terminal sekmelerinden bağımsız çalışır</div>
@@ -233,7 +233,7 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
                 </button>
                 <span className="text-slate-500">{doneCount}/{cards.length} bitti</span>
                 <div className="flex-1" />
-                {running && <button onClick={cancelAll} className="btn-s flex items-center gap-1 hover:!text-rose-400"><Square size={11} /> Hepsini iptal et</button>}
+                {running && <button onClick={cancelAll} className="btn-s flex items-center gap-1 hover:!text-danger"><Square size={11} /> Hepsini iptal et</button>}
                 <button onClick={copyAll} className="btn-s flex items-center gap-1"><Copy size={11} /> Hepsini kopyala</button>
                 <button onClick={() => setCards([])} disabled={running} className="btn-s disabled:opacity-40" title="Temizle"><X size={11} /></button>
               </div>
@@ -251,9 +251,9 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
                           <span className={`w-2 h-2 rounded-full ${info.dot}`} />
                           <span className="text-slate-200 font-medium">{c.name}</span>
                           <span className="text-slate-500">{info.label}{c.code !== null ? ` · çıkış ${c.code}` : ""}{c.status !== "skipped" ? ` · ${fmtDur(c)}` : ""}</span>
-                          {c.msg && <span className={`truncate ${c.status === "error" ? "text-rose-400" : "text-slate-500"}`}>{c.msg}</span>}
+                          {c.msg && <span className={`truncate ${c.status === "error" ? "text-danger" : "text-slate-500"}`}>{c.msg}</span>}
                           <div className="flex-1" />
-                          {c.status === "running" && <button onClick={() => sshRunCancel(c.key)} className="text-slate-400 hover:text-rose-400" title="İptal et"><Square size={12} /></button>}
+                          {c.status === "running" && <button onClick={() => sshRunCancel(c.key)} className="text-slate-400 hover:text-danger" title="İptal et"><Square size={12} /></button>}
                           <button onClick={() => navigator.clipboard?.writeText(c.out)} className="text-slate-500 hover:text-slate-200" title="Çıktıyı kopyala"><Copy size={12} /></button>
                         </div>
                         {!closed && c.out && <pre className="selectable px-3 pb-2 font-mono text-[11.5px] leading-[1.35] text-slate-300 whitespace-pre-wrap break-all max-h-56 overflow-auto">{c.out}</pre>}

@@ -4,6 +4,7 @@ export default {
   darkMode: "class",
   theme: {
     extend: {
+      boxShadow: { pop: "var(--shadow-pop)" },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', "monospace"],
@@ -15,6 +16,11 @@ export default {
         slate: Object.fromEntries(
           [100, 200, 300, 400, 500, 600].map((k) => [k, `rgb(var(--s-${k}) / <alpha-value>)`])
         ),
+        ...Object.fromEntries(
+          ["accent", "accent-strong", "danger", "success", "info", "warn", "term-bg", "editor-bg", "chart-cpu", "chart-ram", "chart-rx", "chart-tx"]
+            .map((k) => [k, `rgb(var(--${k}) / <alpha-value>)`])
+        ),
+        overlay: "var(--overlay)",
         amberwarm: { 400: "#FBBF24", 500: "#F59E0B", 600: "#E86F3A" },
       },
     },

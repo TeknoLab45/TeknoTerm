@@ -100,7 +100,7 @@ export function SnippetsModal({ snippets, onChange, onRun, onClose, canRun }: {
               </div>
               <button disabled={!canRun} title="Çalıştır" onClick={() => { onRun(s); onClose(); }} className="ico disabled:opacity-40"><Play size={13} /></button>
               <button title="Düzenle" onClick={() => { setEditId(s.id); setName(s.name); setCmd(s.command); }} className="ico"><Pencil size={13} /></button>
-              <button title="Sil" onClick={() => onChange(snippets.filter((x) => x.id !== s.id))} className="ico hover:text-rose-400"><Trash2 size={13} /></button>
+              <button title="Sil" onClick={() => onChange(snippets.filter((x) => x.id !== s.id))} className="ico hover:text-danger"><Trash2 size={13} /></button>
             </div>
           ))}
         </div>
@@ -131,9 +131,9 @@ export function Palette({ items, onClose }: { items: PaletteItem[]; onClose: () 
     <div
       onMouseDown={(e) => { down.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (down.current && e.target === e.currentTarget) onClose(); down.current = false; }}
-      className="fixed inset-0 bg-black/65 z-50 flex items-start justify-center pt-20 p-4"
+      className="fixed inset-0 bg-overlay z-50 flex items-start justify-center pt-20 p-4"
     >
-      <div className="bg-obsidian-850 border border-obsidian-700 rounded-xl w-full max-w-xl shadow-2xl overflow-hidden animate-panel">
+      <div className="bg-obsidian-850 border border-obsidian-700 rounded-xl w-full max-w-xl shadow-pop overflow-hidden animate-panel">
         <input
           ref={ref}
           value={q}

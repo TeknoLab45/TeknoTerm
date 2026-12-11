@@ -33,16 +33,16 @@ const fmtBytes = (n: number) => {
 };
 const fmtMb = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`);
 const level = (p: number) => (p >= 85 ? "bg-rose-500" : p >= 65 ? "bg-amberwarm-500" : "bg-emerald-500");
-const levelText = (p: number) => (p >= 85 ? "text-rose-500" : p >= 65 ? "text-amberwarm-500" : "text-emerald-500");
+const levelText = (p: number) => (p >= 85 ? "text-danger" : p >= 65 ? "text-warn" : "text-success");
 
-function Spark({ data, max, color }: { data: number[]; max?: number; color: string }) {
+function Spark({ data, max, color }: { data: number[]; max?: number; color: "cpu" | "ram" | "rx" | "tx" }) {
   const w = 120, h = 28;
   if (data.length < 2) return <div style={{ width: w, height: h }} />;
   const m = Math.max(max ?? 0, ...data, 1e-9);
   const pts = data.map((v, i) => `${((i / (HIST - 1)) * w).toFixed(1)},${(h - (v / m) * (h - 2) - 1).toFixed(1)}`);
   return (
     <svg width={w} height={h} className="shrink-0">
-      <polyline points={pts.join(" ")} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" />
+      <polyline points={pts.join(" ")} fill="none" style={{ stroke: `rgb(var(--chart-${color}))` }} strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -144,7 +144,7 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
         <div className="flex items-center rounded-md border border-obsidian-700 overflow-hidden">
           {([["cards", "Kartlar", LayoutGrid], ["list", "Liste", List], ["compact", "Kompakt", Rows3]] as const).map(([v, label, Icon]) => (
             <button key={v} onClick={() => setView(v)} title={label}
-              className={`h-7 px-2.5 flex items-center gap-1.5 text-[11px] ${view === v ? "bg-obsidian-700 text-amberwarm-400" : "bg-obsidian-850 text-slate-400 hover:bg-obsidian-800"}`}>
+              className={`h-7 px-2.5 flex items-center gap-1.5 text-[11px] ${view === v ? "bg-obsidian-700 text-accent" : "bg-obsidian-850 text-slate-400 hover:bg-obsidian-800"}`}>
               <Icon size={13} /> {label}
             </button>
           ))}
@@ -159,12 +159,12 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
           {menu && (
             <>
               <div className="fixed inset-0 z-40" onMouseDown={() => setMenu(false)} />
-              <div className="absolute right-0 top-9 z-50 w-80 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-2xl animate-panel">
+              <div className="absolute right-0 top-9 z-50 w-80 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-pop animate-panel">
                 <div className="p-2 border-b border-obsidian-700 space-y-2">
                   <input autoFocus value={hq} onChange={(e) => setHq(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setMenu(false)} placeholder="Sunucu ara..." className="inp !py-1.5" />
                   <div className="flex gap-3 text-[11px] text-slate-400">
-                    <button className="hover:text-amberwarm-400" onClick={() => setSel(hosts.map((h) => h.id))}>Tümünü seç</button>
-                    <button className="hover:text-amberwarm-400" onClick={() => setSel([])}>Temizle</button>
+                    <button className="hover:text-accent" onClick={() => setSel(hosts.map((h) => h.id))}>Tümünü seç</button>
+                    <button className="hover:text-accent" onClick={() => setSel([])}>Temizle</button>
                   </div>
                 </div>
                 <div className="max-h-72 overflow-y-auto p-1">
@@ -279,7 +279,7 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
                       <span title="Upload">↑ {s.tx === null ? "–" : fmtBytes(s.tx)}</span>
                     </div>
                   </>
-                ) : <p className={`text-[11px] ${s.state === "error" ? "text-rose-400" : "text-slate-500"}`}>{s.state === "connecting" ? "Bağlanılıyor..." : s.msg}</p>}
+                ) : <p className={`text-[11px] ${s.state === "error" ? "text-danger" : "text-slate-500"}`}>{s.state === "connecting" ? "Bağlanılıyor..." : s.msg}</p>}
               </div>
             );
           })}
@@ -303,7 +303,7 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
               </div>
 
               {s.state !== "online" && (
-                <p className={`text-xs ${s.state === "error" ? "text-rose-400" : "text-slate-500"}`}>
+                <p className={`text-xs ${s.state === "error" ? "text-danger" : "text-slate-500"}`}>
                   {s.state === "connecting" ? "Bağlanılıyor..." : s.state === "nocred" ? s.msg : `Hata: ${s.msg} (5 sn sonra yeniden denenir)`}
                 </p>
               )}
@@ -312,11 +312,11 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
                 <>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs"><span className="text-slate-400">CPU{s.cores ? ` · ${s.cores} çekirdek` : ""}</span><span className={`font-mono ${s.cpu === null ? "text-slate-500" : levelText(s.cpu)}`}>{s.cpu === null ? "–" : `%${s.cpu.toFixed(0)}`}</span></div>
-                    <div className="flex items-center gap-2"><div className="flex-1"><Bar pct={s.cpu ?? 0} /></div><Spark data={s.cpuH} max={100} color="#f59e0b" /></div>
+                    <div className="flex items-center gap-2"><div className="flex-1"><Bar pct={s.cpu ?? 0} /></div><Spark data={s.cpuH} max={100} color="cpu" /></div>
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs"><span className="text-slate-400">RAM</span><span className={`font-mono ${levelText(ramPct)}`}>{fmtMb(s.ramUsed)} / {fmtMb(s.ramTotal)} · %{ramPct.toFixed(0)}</span></div>
-                    <div className="flex items-center gap-2"><div className="flex-1"><Bar pct={ramPct} /></div><Spark data={s.ramH} max={100} color="#38bdf8" /></div>
+                    <div className="flex items-center gap-2"><div className="flex-1"><Bar pct={ramPct} /></div><Spark data={s.ramH} max={100} color="ram" /></div>
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs"><span className="text-slate-400">Disk (/)</span><span className={`font-mono ${levelText(s.diskPct)}`}>{fmtMb(Math.round(s.diskUsed))} / {fmtMb(Math.round(s.diskTotal))} · %{s.diskPct}</span></div>
@@ -325,11 +325,11 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center justify-between text-xs mb-0.5"><span className="text-slate-400">Download</span><span className="font-mono text-slate-200">{s.rx === null ? "–" : `${fmtBytes(s.rx)}/sn`}</span></div>
-                      <Spark data={s.rxH} color="#34d399" />
+                      <Spark data={s.rxH} color="rx" />
                     </div>
                     <div>
                       <div className="flex items-center justify-between text-xs mb-0.5"><span className="text-slate-400">Upload</span><span className="font-mono text-slate-200">{s.tx === null ? "–" : `${fmtBytes(s.tx)}/sn`}</span></div>
-                      <Spark data={s.txH} color="#a78bfa" />
+                      <Spark data={s.txH} color="tx" />
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-obsidian-700">
