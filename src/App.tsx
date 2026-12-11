@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
-  ChevronDown, Copy, Minus, Moon, Pencil, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
+  ChevronDown, Copy, Minus, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
 } from "lucide-react";
 import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
@@ -45,6 +45,12 @@ export default function App() {
   const [pwPrompt, setPwPrompt] = useState<Host | null>(null);
   const [snippetsOpen, setSnippetsOpen] = useState(false);
   const lastSessionId = useRef<string | null>(null);
+  const [order, setOrder] = useState<string[]>([]);
+  const [pinned, setPinned] = useState<string[]>([]);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const suppressClick = useRef(false);
+  const stripRef = useRef<string[]>([]);
+  const pinnedRef = useRef<string[]>([]);
   const openSnippets = () => { setSnippetsOpen(true); setActiveId(SNIPPETS_TAB); };
   const closeSnippets = () => {
     setSnippetsOpen(false);
@@ -205,14 +211,70 @@ export default function App() {
     ];
   };
 
+  const allIds = [...tabs.map((t) => t.id), ...(snippetsOpen ? [SNIPPETS_TAB] : [])];
+  const baseOrder = [...order.filter((i) => allIds.includes(i)), ...allIds.filter((i) => !order.includes(i))];
+  const strip = [...baseOrder.filter((i) => pinned.includes(i)), ...baseOrder.filter((i) => !pinned.includes(i))];
+  stripRef.current = strip;
+  pinnedRef.current = pinned;
+  const togglePin = (id: string) => setPinned((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+
+  /** Sabitli sekmeler toplu kapatmadan korunur. */
+  const closeMany = (ids: string[]) => {
+    ids = ids.filter((i) => !pinned.includes(i));
+    const closeSn = ids.includes(SNIPPETS_TAB);
+    const hostIds = ids.filter((i) => i !== SNIPPETS_TAB);
+    if (closeSn) setSnippetsOpen(false);
+    const rest = tabs.filter((t) => !hostIds.includes(t.id));
+    setTabs(rest);
+    if (activeId && ids.includes(activeId)) setActiveId(rest.length ? rest[rest.length - 1].id : snippetsOpen && !closeSn ? SNIPPETS_TAB : null);
+  };
+
+  const startDrag = (e: React.PointerEvent, id: string) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    const x0 = e.clientX;
+    let started = false;
+    const move = (ev: PointerEvent) => {
+      if (!started && Math.abs(ev.clientX - x0) > 5) { started = true; setDragId(id); document.body.style.cursor = "grabbing"; }
+      if (!started) return;
+      const over = document.elementsFromPoint(ev.clientX, ev.clientY).find((n) => n instanceof HTMLElement && n.dataset.tabid) as HTMLElement | undefined;
+      const oid = over?.dataset.tabid;
+      if (!oid || oid === id) return;
+      const pin = pinnedRef.current;
+      if (pin.includes(oid) !== pin.includes(id)) return; // sabitli/sabitsiz grup sınırı aşılmaz
+      const arr = stripRef.current.slice();
+      const from = arr.indexOf(id), to = arr.indexOf(oid);
+      if (from < 0 || to < 0) return;
+      arr.splice(from, 1);
+      arr.splice(to, 0, id);
+      stripRef.current = arr;
+      setOrder(arr);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.style.cursor = "";
+      if (started) { suppressClick.current = true; setTimeout(() => { suppressClick.current = false; }, 0); setDragId(null); }
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const snippetsMenu = (): MenuItem[] => [
+    { label: pinned.includes(SNIPPETS_TAB) ? "Sabitlemeyi kaldır" : "Sabitle", icon: pinned.includes(SNIPPETS_TAB) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(SNIPPETS_TAB) },
+    "sep",
+    { label: "Kapat", icon: <X size={13} />, disabled: pinned.includes(SNIPPETS_TAB), onClick: closeSnippets },
+  ];
+
   const tabMenu = (t: Tab): MenuItem[] => [
+    { label: pinned.includes(t.id) ? "Sabitlemeyi kaldır" : "Sabitle", icon: pinned.includes(t.id) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(t.id) },
+    "sep",
     { label: "Yeniden bağlan", icon: <RotateCw size={13} />, onClick: () => { activate(t.id); reconnectTab(t.id); } },
     { label: "Çoğalt", icon: <SquareStack size={13} />, onClick: () => openTab(t.host, t.secret) },
     "sep",
-    { label: "Kapat", icon: <X size={13} />, onClick: () => closeTabs([t.id]) },
-    { label: "Diğerlerini kapat", icon: <X size={13} />, disabled: tabs.length < 2, onClick: () => { closeTabs(tabs.filter((x) => x.id !== t.id).map((x) => x.id)); setActiveId(t.id); } },
-    { label: "Sağdakileri kapat", icon: <X size={13} />, disabled: tabs.indexOf(t) === tabs.length - 1, onClick: () => { closeTabs(tabs.slice(tabs.indexOf(t) + 1).map((x) => x.id)); } },
-    { label: "Tümünü kapat", icon: <X size={13} />, danger: true, onClick: () => closeTabs(tabs.map((x) => x.id)) },
+    { label: "Kapat", icon: <X size={13} />, disabled: pinned.includes(t.id), onClick: () => closeTabs([t.id]) },
+    { label: "Diğerlerini kapat", icon: <X size={13} />, disabled: strip.length < 2, onClick: () => { closeMany(strip.filter((i) => i !== t.id)); setActiveId(t.id); } },
+    { label: "Sağdakileri kapat", icon: <X size={13} />, disabled: strip.indexOf(t.id) === strip.length - 1, onClick: () => closeMany(strip.slice(strip.indexOf(t.id) + 1)) },
+    { label: "Tümünü kapat", icon: <X size={13} />, danger: true, onClick: () => closeMany(strip) },
   ];
 
   const paletteItems: PaletteItem[] = [
@@ -302,22 +364,29 @@ export default function App() {
         <main className="flex-1 flex flex-col bg-obsidian-900 noise-bg overflow-hidden min-w-0">
           <div className="h-10 bg-obsidian-850/90 border-b border-obsidian-700/80 flex items-center px-2 gap-1 shrink-0 relative">
             <div className="flex items-center gap-1 overflow-x-auto min-w-0">
-              {tabs.map((t) => (
-                <div key={t.id} onClick={() => activate(t.id)} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); closeTabs([t.id]); } }} onContextMenu={(e) => openMenu(e, tabMenu(t))}
-                  className={`flex items-center gap-2 pl-3 pr-1.5 h-7 rounded-md text-xs cursor-pointer border shrink-0 ${t.id === activeId ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[t.id] ?? "connecting")}`} />
-                  <span className="whitespace-nowrap">{t.host.name}</span>
-                  <button onClick={(e) => { e.stopPropagation(); closeTabs([t.id]); }} className="w-5 h-5 rounded hover:bg-obsidian-600 text-slate-500 flex items-center justify-center"><X size={12} /></button>
-                </div>
-              ))}
-              {snippetsOpen && (
-                <div onClick={() => setActiveId(SNIPPETS_TAB)} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); closeSnippets(); } }}
-                  className={`flex items-center gap-2 pl-3 pr-1.5 h-7 rounded-md text-xs cursor-pointer border shrink-0 ${activeId === SNIPPETS_TAB ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
-                  <Zap size={12} className="text-amberwarm-400" />
-                  <span className="whitespace-nowrap">Snippetler</span>
-                  <button onClick={(e) => { e.stopPropagation(); closeSnippets(); }} className="w-5 h-5 rounded hover:bg-obsidian-600 text-slate-500 flex items-center justify-center"><X size={12} /></button>
-                </div>
-              )}
+              {strip.map((id) => {
+                const isSn = id === SNIPPETS_TAB;
+                const t = isSn ? null : tabs.find((x) => x.id === id);
+                if (!isSn && !t) return null;
+                const pin = pinned.includes(id);
+                const close = () => (isSn ? closeSnippets() : closeTabs([id]));
+                return (
+                  <div key={id} data-tabid={id} onPointerDown={(e) => startDrag(e, id)}
+                    onClick={() => { if (!suppressClick.current) (isSn ? setActiveId(SNIPPETS_TAB) : activate(id)); }}
+                    onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
+                    onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (!pin) close(); } }}
+                    onContextMenu={(e) => openMenu(e, isSn ? snippetsMenu() : tabMenu(t!))}
+                    className={`flex items-center gap-2 pl-3 ${pin ? "pr-2" : "pr-1.5"} h-7 rounded-md text-xs cursor-pointer border shrink-0 select-none ${dragId === id ? "opacity-60 ring-1 ring-amberwarm-500/60" : ""} ${id === activeId ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
+                    {isSn ? <Zap size={12} className="text-amberwarm-400" /> : <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[id] ?? "connecting")}`} />}
+                    <span className="whitespace-nowrap">{isSn ? "Snippetler" : t!.host.name}</span>
+                    {pin ? (
+                      <button onClick={(e) => { e.stopPropagation(); togglePin(id); }} title="Sabitlemeyi kaldır" className="text-amberwarm-400 hover:text-amberwarm-500 flex items-center"><Pin size={11} /></button>
+                    ) : (
+                      <button onClick={(e) => { e.stopPropagation(); close(); }} className="w-5 h-5 rounded hover:bg-obsidian-600 text-slate-500 flex items-center justify-center"><X size={12} /></button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
             <div className="relative shrink-0">
             <button onClick={() => { setPicker((v) => !v); setPickerQ(""); }} className="h-7 px-1.5 rounded-md hover:bg-obsidian-800 text-slate-400 shrink-0 flex items-center gap-0.5" title="Yeni oturum">
