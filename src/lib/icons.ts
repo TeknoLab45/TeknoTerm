@@ -54,4 +54,6 @@ export {
   IconLock as Lock,
   IconAlertCircle as AlertCircle,
   IconCircleCheck as CircleCheck,
+  IconLayoutSidebarLeftCollapse as PanelLeftClose,
+  IconLayoutSidebarLeftExpand as PanelLeftOpen,
 } from "@tabler/icons-react";
