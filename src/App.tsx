@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
-  AlertTriangle, ChevronDown, Check, Copy, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
+  AlertTriangle, PanelLeftClose, PanelLeftOpen, ChevronDown, Check, Copy, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
 } from "./lib/icons";
 import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
@@ -41,6 +41,8 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [hostForm, setHostForm] = useState<{ host: Host | null } | null>(null);
   const [pwPrompt, setPwPrompt] = useState<Host | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem("teknoterm.sidebar") !== "closed");
+  useEffect(() => { localStorage.setItem("teknoterm.sidebar", sidebarOpen ? "open" : "closed"); }, [sidebarOpen]);
   const [snippetsOpen, setSnippetsOpen] = useState(false);
   const lastSessionId = useRef<string | null>(null);
   const [order, setOrder] = useState<string[]>([]);
@@ -304,6 +306,10 @@ export default function App() {
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amberwarm-500 to-amberwarm-600 flex items-center justify-center text-[#090A0D] font-bold text-xs">&gt;_</div>
           <span data-tauri-drag-region className="font-semibold text-[13px] text-slate-100">TeknoTerm</span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-accent border border-obsidian-700">beta</span>
+          <button onClick={() => setSidebarOpen((v) => !v)} title={sidebarOpen ? "Sunucu listesini gizle" : "Sunucu listesini göster"}
+            className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:bg-obsidian-800 hover:text-slate-200">
+            {sidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+          </button>
         </div>
         <button onClick={() => setShowPalette(true)} className="hidden sm:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-7 w-[28rem] max-w-[40vw] items-center gap-2.5 px-3 rounded-md bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700/90 text-xs text-slate-400">
           <Search size={13} className="shrink-0" />
@@ -323,7 +329,7 @@ export default function App() {
       </header>
 
       <div className="flex-1 flex overflow-hidden">
-        <aside className="w-72 bg-obsidian-850 border-r border-obsidian-700/80 flex flex-col shrink-0">
+        <aside className={`${sidebarOpen ? "flex" : "hidden"} w-72 bg-obsidian-850 border-r border-obsidian-700/80 flex-col shrink-0`}>
           <div className="p-3 border-b border-obsidian-700/70">
             <div className="relative">
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
