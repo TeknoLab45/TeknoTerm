@@ -27,6 +27,7 @@ export interface SftpEntry {
   isDir: boolean;
   size: number;
   perm: string;
+  mode: number;
   mtime: number;
 }
 
@@ -34,4 +35,18 @@ export interface Tab {
   id: string;
   host: Host;
   secret?: string;
+  lastActiveAt: number;
+}
+
+export type Layout = "split" | "terminal" | "files";
+
+export interface Stats {
+  cpu: number | null;
+  load: string;
+  ram: string;
+  ramPct: number;
+  disk: string;
+  os: string;
+  uptime: string;
+  ping: number;
 }

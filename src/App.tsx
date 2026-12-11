@@ -1,26 +1,41 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { Host, Store, Tab } from "./types";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import {
+  ChevronDown, Copy, Minus, Pencil, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Trash2, X, Zap,
+} from "lucide-react";
+import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
+import { bestStatus, statusColor, type SessionStatus } from "./lib/status";
 import SessionView from "./components/SessionView";
-import type { SessionStatus } from "./components/TerminalView";
 import { HostForm, Palette, PasswordPrompt, SnippetsModal, type PaletteItem } from "./components/Modals";
+import { useDialogs } from "./components/Dialogs";
+import { useMenu, type MenuItem } from "./components/ContextMenu";
 
 const win = getCurrentWindow();
+const LAYOUT_KEY = "teknoterm.layout";
 
 export default function App() {
+  const { confirm } = useDialogs();
+  const openMenu = useMenu();
   const [store, setStore] = useState<Store>({ hosts: [], snippets: [] });
   const [loaded, setLoaded] = useState(false);
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sids, setSids] = useState<Record<string, string>>({});
   const [statuses, setStatuses] = useState<Record<string, SessionStatus>>({});
+  const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [reconnect, setReconnect] = useState<Record<string, number>>({});
+  const [refresh, setRefresh] = useState<Record<string, number>>({});
+  const [stats, setStats] = useState<Record<string, Stats>>({});
+  const [layout, setLayoutState] = useState<Layout>(() => (localStorage.getItem(LAYOUT_KEY) as Layout) || "split");
   const [search, setSearch] = useState("");
   const [hostForm, setHostForm] = useState<{ host: Host | null } | null>(null);
   const [pwPrompt, setPwPrompt] = useState<Host | null>(null);
   const [showSnippets, setShowSnippets] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const [pickerQ, setPickerQ] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number>();
 
@@ -29,6 +44,11 @@ export default function App() {
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 3500);
   }, []);
+
+  const setLayout = (l: Layout) => {
+    setLayoutState(l);
+    localStorage.setItem(LAYOUT_KEY, l);
+  };
 
   useEffect(() => {
     loadStore().then((s) => { setStore(s); setLoaded(true); }).catch((e) => { notify(String(e)); setLoaded(true); });
@@ -39,31 +59,64 @@ export default function App() {
     saveStore(s).catch((e) => notify(String(e)));
   };
 
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setShowPalette(true); }
+      const k = e.key.toLowerCase();
+      const inTerm = !!(e.target as HTMLElement | null)?.closest?.(".xterm");
+      if ((e.ctrlKey || e.metaKey) && k === "k") { e.preventDefault(); setShowPalette(true); }
+      // Ctrl+B: dosya panelini aç/kapat (terminal odaktayken tmux/readline'a bırakılır)
+      if ((e.ctrlKey || e.metaKey) && k === "b" && !inTerm) {
+        e.preventDefault();
+        setLayout(layoutRef.current === "split" ? "terminal" : "split");
+      }
+      // Üretimde tarayıcı kısayollarını engelle (olay xterm'e gitmeye devam eder)
+      if (import.meta.env.PROD) {
+        if (e.key === "F5" || e.key === "F12" || ((e.ctrlKey || e.metaKey) && ["r", "p", "s", "u"].includes(k)) ||
+            ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(k) && !inTerm)) e.preventDefault();
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
+  const bump = (id: string) => setRefresh((r) => ({ ...r, [id]: (r[id] ?? 0) + 1 }));
+
+  const activate = (id: string) => {
+    setActiveId(id);
+    setTabs((x) => x.map((t) => (t.id === id ? { ...t, lastActiveAt: Date.now() } : t)));
+    bump(id); // telemetri hemen yenilensin
+  };
+
   const openTab = (host: Host, secret?: string) => {
-    const t: Tab = { id: uid(), host, secret };
+    const t: Tab = { id: uid(), host, secret, lastActiveAt: Date.now() };
     setTabs((x) => [...x, t]);
     setActiveId(t.id);
   };
 
-  const connect = async (host: Host) => {
+  /** forceNew=false: açık sekme varsa ona geç. */
+  const connect = async (host: Host, forceNew = false) => {
+    if (!forceNew) {
+      const existing = tabs.filter((t) => t.host.id === host.id).sort((a, b) => b.lastActiveAt - a.lastActiveAt)[0];
+      if (existing) return activate(existing.id);
+    }
     if (host.auth === "password" && !(await secretHas(host.id))) setPwPrompt(host);
     else openTab(host);
   };
 
-  const closeTab = (id: string) => {
+  const closeTabs = (ids: string[]) => {
     setTabs((x) => {
-      const rest = x.filter((t) => t.id !== id);
-      if (activeId === id) setActiveId(rest.length ? rest[rest.length - 1].id : null);
+      const rest = x.filter((t) => !ids.includes(t.id));
+      if (activeId && ids.includes(activeId)) setActiveId(rest.length ? rest[rest.length - 1].id : null);
       return rest;
     });
+  };
+
+  const reconnectTab = (id: string) => {
+    setSids((s) => { const n = { ...s }; delete n[id]; return n; });
+    setReconnect((r) => ({ ...r, [id]: (r[id] ?? 0) + 1 }));
   };
 
   const saveHost = async (h: Host, secret: string) => {
@@ -74,7 +127,13 @@ export default function App() {
   };
 
   const deleteHost = async (h: Host) => {
-    if (!confirm(`${h.name} silinsin mi?`)) return;
+    const ok = await confirm({
+      title: "Sunucuyu sil",
+      message: <><b className="text-slate-100">{h.name}</b> sunucusu ve kayıtlı parolası silinecek. Açık sekmeleri kapatılır.</>,
+      danger: true,
+    });
+    if (!ok) return;
+    closeTabs(tabs.filter((t) => t.host.id === h.id).map((t) => t.id));
     persist({ ...store, hosts: store.hosts.filter((x) => x.id !== h.id) });
     secretDelete(h.id).catch(() => {});
   };
@@ -83,28 +142,67 @@ export default function App() {
   const activeSid = active ? sids[active.id] : undefined;
   const canRun = !!activeSid && statuses[active!.id] === "online";
 
-  const runSnippet = (command: string) => {
-    if (activeSid) sshWrite(activeSid, command + "\r");
+  const runSnippet = async (command: string) => {
+    if (!activeSid) return;
+    const lines = command.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
+    if (lines.length > 1) {
+      const ok = await confirm({
+        title: `${lines.length} satırlı komut çalıştırılsın mı?`,
+        message: <pre className="font-mono text-[11px] bg-obsidian-900 border border-obsidian-700 rounded p-2 max-h-48 overflow-auto whitespace-pre-wrap">{command}</pre>,
+        confirmLabel: "Çalıştır",
+      });
+      if (!ok) return;
+    }
+    sshWrite(activeSid, lines.join("\r") + "\r");
   };
 
-  const groups = useMemo(() => {
-    const q = search.toLowerCase();
+  const hostTabs = (h: Host) => tabs.filter((t) => t.host.id === h.id);
+  const hostStatus = (h: Host) => bestStatus(hostTabs(h).map((t) => statuses[t.id] ?? "connecting"));
+  const hostStats = (h: Host): Stats | null => {
+    const t = hostTabs(h).filter((x) => statuses[x.id] === "online" && stats[x.id]).sort((a, b) => b.lastActiveAt - a.lastActiveAt)[0];
+    return t ? stats[t.id] : null;
+  };
+
+  const groupHosts = (q: string) => {
     const map = new Map<string, Host[]>();
     store.hosts
-      .filter((h) => !q || `${h.name} ${h.host} ${h.group}`.toLowerCase().includes(q))
+      .filter((h) => !q || `${h.name} ${h.host} ${h.group}`.toLowerCase().includes(q.toLowerCase()))
       .forEach((h) => map.set(h.group, [...(map.get(h.group) ?? []), h]));
     return [...map.entries()];
-  }, [store.hosts, search]);
+  };
+  const groups = useMemo(() => groupHosts(search), [store.hosts, search]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const hostMenu = (h: Host): MenuItem[] => {
+    const has = hostTabs(h).length > 0;
+    return [
+      { label: has ? "Sekmeye geç" : "Bağlan", icon: <Plug size={13} />, onClick: () => connect(h) },
+      { label: "Yeni sekmede aç", icon: <SquareStack size={13} />, onClick: () => connect(h, true) },
+      { label: "Yeniden bağlan", icon: <RotateCw size={13} />, disabled: !has, onClick: () => { const t = hostTabs(h).sort((a, b) => b.lastActiveAt - a.lastActiveAt)[0]; if (t) { activate(t.id); reconnectTab(t.id); } } },
+      "sep",
+      { label: "Düzenle", icon: <Pencil size={13} />, onClick: () => setHostForm({ host: h }) },
+      { label: "user@host kopyala", icon: <Copy size={13} />, onClick: () => writeText(`${h.user}@${h.host}`).then(() => notify("Kopyalandı")).catch(() => {}) },
+      "sep",
+      { label: "Sil", icon: <Trash2 size={13} />, danger: true, onClick: () => deleteHost(h) },
+    ];
+  };
+
+  const tabMenu = (t: Tab): MenuItem[] => [
+    { label: "Yeniden bağlan", icon: <RotateCw size={13} />, onClick: () => { activate(t.id); reconnectTab(t.id); } },
+    { label: "Çoğalt", icon: <SquareStack size={13} />, onClick: () => openTab(t.host, t.secret) },
+    "sep",
+    { label: "Kapat", icon: <X size={13} />, onClick: () => closeTabs([t.id]) },
+    { label: "Diğerlerini kapat", icon: <X size={13} />, disabled: tabs.length < 2, onClick: () => { closeTabs(tabs.filter((x) => x.id !== t.id).map((x) => x.id)); setActiveId(t.id); } },
+  ];
 
   const paletteItems: PaletteItem[] = [
     ...store.hosts.map((h) => ({ label: `Bağlan: ${h.name}`, hint: `${h.user}@${h.host}`, run: () => connect(h) })),
-    ...(canRun ? store.snippets.map((s) => ({ label: `Snippet: ${s.name}`, hint: s.command, run: () => runSnippet(s.command) })) : []),
+    ...(canRun ? store.snippets.map((s) => ({ label: `Snippet: ${s.name}`, hint: s.command.split("\n")[0], run: () => runSnippet(s.command) })) : []),
+    { label: "Görünüm: Terminal + Dosyalar", hint: "", run: () => setLayout("split") },
+    { label: "Görünüm: Yalnız terminal", hint: "", run: () => setLayout("terminal") },
+    { label: "Görünüm: Yalnız dosyalar", hint: "", run: () => setLayout("files") },
     { label: "Yeni sunucu ekle", hint: "", run: () => setHostForm({ host: null }) },
     { label: "Snippetleri yönet", hint: "", run: () => setShowSnippets(true) },
   ];
-
-  const dot = (s?: SessionStatus) =>
-    ({ online: "bg-emerald-400", connecting: "bg-amberwarm-400", closed: "bg-slate-500", error: "bg-rose-500" })[s ?? "closed"];
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-obsidian-950 text-slate-200 font-sans antialiased">
@@ -114,76 +212,139 @@ export default function App() {
           <span data-tauri-drag-region className="font-semibold text-[13px] text-slate-100">TeknoTerm</span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-amberwarm-400 border border-obsidian-700">beta</span>
           <button onClick={() => setShowPalette(true)} className="hidden sm:flex items-center gap-2.5 px-2.5 py-1 rounded-md bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700/90 text-xs text-slate-400">
+            <Search size={13} />
             <span>Komut paleti veya sunucu atla...</span>
             <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700">Ctrl+K</kbd>
           </button>
         </div>
         <div className="flex items-center h-10">
-          <button onClick={() => setShowSnippets(true)} className="btn-s mr-2">⚡ Snippetler</button>
-          <button onClick={() => win.minimize()} className="w-11 h-10 text-slate-400 hover:bg-obsidian-800" title="Küçült">—</button>
-          <button onClick={() => win.toggleMaximize()} className="w-11 h-10 text-slate-400 hover:bg-obsidian-800" title="Büyüt">▢</button>
-          <button onClick={() => win.close()} className="w-11 h-10 text-slate-400 hover:bg-rose-600 hover:text-white" title="Kapat">✕</button>
+          <button onClick={() => setShowSnippets(true)} className="btn-s mr-2 flex items-center gap-1"><Zap size={12} className="text-amberwarm-400" /> Snippetler</button>
+          <button onClick={() => win.minimize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Küçült"><Minus size={14} /></button>
+          <button onClick={() => win.toggleMaximize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Büyüt"><Square size={11} /></button>
+          <button onClick={() => win.close()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-rose-600 hover:text-white" title="Kapat"><X size={14} /></button>
         </div>
       </header>
 
       <div className="flex-1 flex overflow-hidden">
         <aside className="w-72 bg-obsidian-850 border-r border-obsidian-700/80 flex flex-col shrink-0">
           <div className="p-3 border-b border-obsidian-700/70">
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Sunucu, IP veya grup ara..." className="inp" />
+            <div className="relative">
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Sunucu, IP veya grup ara..." className="inp !pl-8" />
+            </div>
           </div>
           <div className="flex-1 overflow-y-auto px-2.5 py-2 space-y-4">
             {loaded && store.hosts.length === 0 && <p className="text-xs text-slate-500 p-2">Henüz sunucu yok. Aşağıdan ekleyin.</p>}
             {groups.map(([g, hs]) => (
               <div key={g}>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1 mb-1">{g}</div>
-                {hs.map((h) => (
-                  <div key={h.id} onDoubleClick={() => connect(h)} className="group flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-obsidian-800 cursor-pointer">
-                    <span className={`w-1.5 h-1.5 rounded-full ${tabs.some((t) => t.host.id === h.id) ? "bg-emerald-400" : "bg-slate-600"}`} />
-                    <div className="flex-1 min-w-0" onClick={() => connect(h)}>
-                      <div className="text-xs text-slate-200 truncate">{h.name}</div>
-                      <div className="text-[10px] font-mono text-slate-500 truncate">{h.user}@{h.host}:{h.port}</div>
+                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1 mb-1">
+                  <span>{g}</span><span className="font-mono">{hs.length}</span>
+                </div>
+                {hs.map((h) => {
+                  const st = hostStats(h);
+                  const isSel = active?.host.id === h.id;
+                  return (
+                    <div
+                      key={h.id}
+                      onClick={() => connect(h)}
+                      onContextMenu={(e) => openMenu(e, hostMenu(h))}
+                      className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer border ${isSel ? "bg-obsidian-800 border-amberwarm-500/60" : "border-transparent hover:bg-obsidian-800"}`}
+                    >
+                      <Server size={14} className={isSel ? "text-amberwarm-400" : "text-slate-500"} />
+                      <div className="flex-1 min-w-0">
+                        <div className={`text-xs truncate ${isSel ? "text-amberwarm-400 font-semibold" : "text-slate-200"}`}>{h.name}</div>
+                        <div className="text-[10px] font-mono text-slate-500 truncate">{h.user}@{h.host}:{h.port}</div>
+                      </div>
+                      {st && (
+                        <div className="text-[10px] font-mono text-slate-500 text-right leading-tight">
+                          <div>{st.ping}ms</div>
+                          {st.cpu !== null && <div>%{st.cpu}</div>}
+                        </div>
+                      )}
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${statusColor(hostStatus(h))}`} />
                     </div>
-                    <button onClick={() => setHostForm({ host: h })} className="ico opacity-0 group-hover:opacity-100" title="Düzenle">✎</button>
-                    <button onClick={() => deleteHost(h)} className="ico opacity-0 group-hover:opacity-100 hover:text-rose-400" title="Sil">✕</button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ))}
           </div>
           <div className="p-3 bg-obsidian-900/70 border-t border-obsidian-700/80">
-            <button onClick={() => setHostForm({ host: null })} className="w-full py-2 rounded-lg bg-gradient-to-r from-amberwarm-500 to-amberwarm-600 hover:from-amberwarm-400 hover:to-amberwarm-500 text-obsidian-950 font-semibold text-xs">
-              + Yeni Sunucu Ekle
+            <button onClick={() => setHostForm({ host: null })} className="w-full py-2 rounded-lg bg-gradient-to-r from-amberwarm-500 to-amberwarm-600 hover:from-amberwarm-400 hover:to-amberwarm-500 text-obsidian-950 font-semibold text-xs flex items-center justify-center gap-1.5">
+              <Plus size={14} /> Yeni Sunucu Ekle
             </button>
           </div>
         </aside>
 
         <main className="flex-1 flex flex-col bg-obsidian-900 noise-bg overflow-hidden min-w-0">
-          <div className="h-10 bg-obsidian-850/90 border-b border-obsidian-700/80 flex items-center px-2 gap-1 overflow-x-auto shrink-0">
-            {tabs.map((t) => (
-              <div key={t.id} onClick={() => setActiveId(t.id)}
-                className={`flex items-center gap-2 pl-3 pr-1.5 h-7 rounded-md text-xs cursor-pointer border ${t.id === activeId ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${dot(statuses[t.id])}`} />
-                <span className="whitespace-nowrap">{t.host.name}</span>
-                <button onClick={(e) => { e.stopPropagation(); closeTab(t.id); }} className="w-5 h-5 rounded hover:bg-obsidian-600 text-slate-500">✕</button>
-              </div>
-            ))}
-            <button onClick={() => setShowPalette(true)} className="w-7 h-7 rounded-md hover:bg-obsidian-800 text-slate-400 shrink-0" title="Yeni oturum (Ctrl+K)">+</button>
+          <div className="h-10 bg-obsidian-850/90 border-b border-obsidian-700/80 flex items-center px-2 gap-1 shrink-0 relative">
+            <div className="flex items-center gap-1 overflow-x-auto min-w-0">
+              {tabs.map((t) => (
+                <div key={t.id} onClick={() => activate(t.id)} onContextMenu={(e) => openMenu(e, tabMenu(t))}
+                  className={`flex items-center gap-2 pl-3 pr-1.5 h-7 rounded-md text-xs cursor-pointer border shrink-0 ${t.id === activeId ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[t.id] ?? "connecting")}`} />
+                  <span className="whitespace-nowrap">{t.host.name}</span>
+                  <button onClick={(e) => { e.stopPropagation(); closeTabs([t.id]); }} className="w-5 h-5 rounded hover:bg-obsidian-600 text-slate-500 flex items-center justify-center"><X size={12} /></button>
+                </div>
+              ))}
+            </div>
+            <button onClick={() => { setPicker((v) => !v); setPickerQ(""); }} className="h-7 px-1.5 rounded-md hover:bg-obsidian-800 text-slate-400 shrink-0 flex items-center gap-0.5" title="Yeni oturum">
+              <Plus size={14} /><ChevronDown size={11} />
+            </button>
+            {picker && (
+              <>
+                <div className="fixed inset-0 z-40" onMouseDown={() => setPicker(false)} />
+                <div className="absolute top-10 right-2 z-50 w-72 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-2xl animate-panel">
+                  <div className="p-2 border-b border-obsidian-700">
+                    <input autoFocus value={pickerQ} onChange={(e) => setPickerQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setPicker(false)} placeholder="Sunucu ara..." className="inp !py-1.5" />
+                  </div>
+                  <div className="max-h-72 overflow-y-auto p-1">
+                    {groupHosts(pickerQ).map(([g, hs]) => (
+                      <div key={g}>
+                        <div className="px-2 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-slate-500">{g}</div>
+                        {hs.map((h) => (
+                          <button key={h.id} onClick={() => { setPicker(false); connect(h, true); }} className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 text-left">
+                            <span className={`w-2 h-2 rounded-full ${statusColor(hostStatus(h))}`} />
+                            <span className="text-xs text-slate-200 flex-1 truncate">{h.name}</span>
+                            <span className="text-[10px] font-mono text-slate-500">{h.user}@{h.host}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                    {store.hosts.length === 0 && <p className="p-3 text-xs text-slate-500">Kayıtlı sunucu yok</p>}
+                  </div>
+                  <button onClick={() => { setPicker(false); setHostForm({ host: null }); }} className="w-full flex items-center gap-2 px-3 py-2 border-t border-obsidian-700 text-xs text-amberwarm-400 hover:bg-obsidian-700 rounded-b-lg">
+                    <Plus size={13} /> Yeni sunucu ekle
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           {tabs.length === 0 && (
-            <div className="flex-1 flex items-center justify-center text-sm text-slate-500">Soldan bir sunucuya çift tıklayın ya da Ctrl+K kullanın.</div>
+            <div className="flex-1 flex items-center justify-center text-sm text-slate-500">Soldan bir sunucuya tıklayın ya da Ctrl+K kullanın.</div>
           )}
           {tabs.map((t) => (
             <SessionView
               key={t.id}
               tab={t}
               active={t.id === activeId}
+              layout={layout}
+              onLayout={setLayout}
               sid={sids[t.id] ?? null}
               status={statuses[t.id] ?? "connecting"}
+              errorMsg={errors[t.id] ?? null}
               reconnectKey={reconnect[t.id] ?? 0}
+              refreshKey={refresh[t.id] ?? 0}
+              snippets={store.snippets}
+              stats={stats[t.id] ?? null}
+              onStats={(s) => setStats((x) => ({ ...x, [t.id]: s }))}
+              onRunSnippet={runSnippet}
               onSid={(sid) => setSids((s) => ({ ...s, [t.id]: sid }))}
-              onStatus={(st, msg) => { setStatuses((s) => ({ ...s, [t.id]: st })); if (msg) notify(msg); }}
-              onReconnect={() => { setSids((s) => { const n = { ...s }; delete n[t.id]; return n; }); setReconnect((r) => ({ ...r, [t.id]: (r[t.id] ?? 0) + 1 })); }}
+              onStatus={(st, msg) => {
+                setStatuses((s) => ({ ...s, [t.id]: st }));
+                setErrors((e) => ({ ...e, [t.id]: st === "error" ? msg ?? null : null }));
+              }}
+              onReconnect={() => reconnectTab(t.id)}
               notify={notify}
             />
           ))}
@@ -201,7 +362,7 @@ export default function App() {
       )}
       {showSnippets && <SnippetsModal snippets={store.snippets} canRun={canRun} onChange={(s) => persist({ ...store, snippets: s })} onRun={(s) => runSnippet(s.command)} onClose={() => setShowSnippets(false)} />}
       {showPalette && <Palette items={paletteItems} onClose={() => setShowPalette(false)} />}
-      {toast && <div className="fixed bottom-4 right-4 bg-obsidian-800 border border-amberwarm-500/40 text-slate-100 px-3.5 py-2.5 rounded-lg shadow-xl text-xs z-[60] max-w-md">{toast}</div>}
+      {toast && <div className="fixed bottom-4 right-4 bg-obsidian-800 border border-amberwarm-500/40 text-slate-100 px-3.5 py-2.5 rounded-lg shadow-xl text-xs z-[80] max-w-md">{toast}</div>}
     </div>
   );
 }
