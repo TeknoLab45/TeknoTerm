@@ -124,6 +124,7 @@ pub async fn ssh_connect(
         }
     };
 
+    let mut hint = String::new();
     let ok = if host.auth == "key" {
         let path = host.key_path.clone().ok_or("anahtar yolu boş")?;
         let key = load_secret_key(&path, secret.as_deref()).map_err(|e| format!("Anahtar okunamadı: {e}"))?;
@@ -134,14 +135,46 @@ pub async fn ssh_connect(
             .map_err(err)?
             .success()
     } else {
-        handle
-            .authenticate_password(&host.user, secret.unwrap_or_default())
+        let pw = secret.unwrap_or_default();
+        let r = handle
+            .authenticate_password(&host.user, pw.clone())
             .await
-            .map_err(err)?
-            .success()
+            .map_err(err)?;
+        if r.success() {
+            true
+        } else {
+            hint = format!("{r:?}");
+            // Birçok sunucu (PAM) parolayı yalnız keyboard-interactive ile kabul eder; terminaldeki ssh bunu otomatik dener.
+            let mut resp = handle
+                .authenticate_keyboard_interactive_start(&host.user, None::<String>)
+                .await
+                .map_err(err)?;
+            let mut ok = false;
+            for _ in 0..5 {
+                match resp {
+                    client::KeyboardInteractiveAuthResponse::Success => {
+                        ok = true;
+                        break;
+                    }
+                    client::KeyboardInteractiveAuthResponse::Failure { .. } => break,
+                    client::KeyboardInteractiveAuthResponse::InfoRequest { prompts, .. } => {
+                        let answers = prompts.iter().map(|_| pw.clone()).collect::<Vec<_>>();
+                        resp = handle
+                            .authenticate_keyboard_interactive_respond(answers)
+                            .await
+                            .map_err(err)?;
+                    }
+                }
+            }
+            ok
+        }
     };
     if !ok {
-        return Err("Kimlik doğrulama başarısız".into());
+        return Err(format!(
+            "Kimlik doğrulama başarısız (kullanıcı '{}'). Sunucu yanıtı: {}",
+            host.user,
+            if hint.is_empty() { "-".to_string() } else { hint }
+        ));
     }
 
     let mut channel = handle.channel_open_session().await.map_err(err)?;
