@@ -139,7 +139,7 @@ pub async fn ssh_connect(
         let r = handle
             .authenticate_password(&host.user, pw.clone())
             .await
-            .map_err(err)?;
+            .map_err(|e| format!("Parola gönderilirken hata: {e}"))?;
         if r.success() {
             true
         } else {
@@ -148,7 +148,7 @@ pub async fn ssh_connect(
             let mut resp = handle
                 .authenticate_keyboard_interactive_start(&host.user, None::<String>)
                 .await
-                .map_err(err)?;
+                .map_err(|e| format!("keyboard-interactive hatası: {e}"))?;
             let mut ok = false;
             for _ in 0..5 {
                 match resp {
@@ -177,12 +177,12 @@ pub async fn ssh_connect(
         ));
     }
 
-    let mut channel = handle.channel_open_session().await.map_err(err)?;
+    let mut channel = handle.channel_open_session().await.map_err(|e| format!("Kanal açılamadı: {e}"))?;
     channel
         .request_pty(true, "xterm-256color", cols, rows, 0, 0, &[])
         .await
-        .map_err(err)?;
-    channel.request_shell(true).await.map_err(err)?;
+        .map_err(|e| format!("PTY istenemedi: {e}"))?;
+    channel.request_shell(true).await.map_err(|e| format!("Kabuk başlatılamadı: {e}"))?;
 
     let sid = uuid::Uuid::new_v4().simple().to_string();
     let (tx, mut rx) = mpsc::unbounded_channel::<ShellMsg>();

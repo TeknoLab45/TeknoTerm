@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-778 — Coder — v0.2.1
+- Parola girişinde keyboard-interactive (PAM) yedeği; bağlantı aşamalarına göre ayrıntılı hata mesajları (kimlik doğrulama yanıtı, PTY, kanal).
+
 ## 2026-12-11 — TEK-778 — Coder — v0.2.0
 - Ortak parçalar: düzeltilmiş `Modal` (dışarı sürükle-bırak kapatmaz, Esc yalnız üstteki modalı kapatır), uygulama stilinde `ConfirmDialog`/`PromptDialog`, kendi sağ tık menüsü (`ContextMenu`), tarayıcı sağ tık menüsü ve (üretimde) tarayıcı kısayolları kapalı, ikonlar `lucide-react` SVG.
 - Sidebar: tıklama açık sekmeye geçer (çift tık bağlantısı kalktı), gerçek durum noktası (yeşil/amber/kırmızı/gri), seçili sunucu amber, grup adedi, bağlıyken ping ve CPU, sağ tık menüsü (Bağlan, Yeni sekmede aç, Yeniden bağlan, Düzenle, Kopyala, Sil+onay). Sekme sağ tık menüsü (yeniden bağlan, çoğalt, kapat, diğerlerini/sağdakileri/tümünü kapat) ve `+` ile arama kutulu sunucu listesi.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TeknoTerm",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "identifier": "dev.teknolab.teknoterm",
   "build": {
     "beforeDevCommand": "npm run dev",
