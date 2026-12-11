@@ -46,6 +46,7 @@ export interface Stats {
   ram: string;
   ramPct: number;
   disk: string;
+  diskPct: number;
   os: string;
   uptime: string;
   ping: number;

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Columns2, FolderOpen, RefreshCw, SquareTerminal, Zap } from "lucide-react";
 import TerminalView from "./TerminalView";
 import SftpPanel from "./SftpPanel";
 import { sshExec } from "../lib/api";
-import { statusColor, type SessionStatus } from "../lib/status";
+import { type SessionStatus } from "../lib/status";
 import type { Layout, Snippet, Stats, Tab } from "../types";
 
 interface Props {
@@ -27,17 +28,24 @@ interface Props {
 }
 
 const STATS_CMD =
-  `cat /proc/loadavg | cut -d' ' -f1; free -m | awk 'NR==2{print $3" "$2}'; df -h / | awk 'NR==2{print $3" "$2}'; . /etc/os-release 2>/dev/null; echo "$PRETTY_NAME"; uptime -p 2>/dev/null; head -1 /proc/stat`;
+  `cat /proc/loadavg | cut -d' ' -f1; free -m | awk 'NR==2{print $3" "$2}'; df -h / | awk 'NR==2{print $3" "$2" "$5}'; . /etc/os-release 2>/dev/null; echo "$PRETTY_NAME"; uptime -p 2>/dev/null; head -1 /proc/stat`;
 
-function Bar({ label, pct, text }: { label: string; pct: number | null; text: string }) {
-  const v = pct ?? 0;
+/** Kaynak hücresi: üstte ad + metin, altta ilerleme çubuğu ve yüzde. Sol/sağ kenarlıkla ayrılır. */
+function Metric({ label, text, pct }: { label: string; text: string; pct: number | null }) {
+  const v = Math.min(100, Math.max(0, pct ?? 0));
+  const color = v >= 85 ? "bg-rose-500" : v >= 65 ? "bg-amberwarm-500" : "bg-emerald-500";
   return (
-    <div className="flex items-center gap-2 min-w-[130px]">
-      <span className="text-slate-500 w-7">{label}</span>
-      <div className="flex-1 h-1.5 rounded-full bg-obsidian-700 overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${v > 80 ? "bg-amberwarm-500" : "bg-emerald-400"}`} style={{ width: `${Math.min(100, v)}%` }} />
+    <div className="w-[150px] px-3 border-x border-obsidian-700/80 -mx-px flex flex-col gap-1">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-slate-500">{label}</span>
+        <span className="text-slate-200 truncate">{text}</span>
       </div>
-      <span className="text-slate-200 w-[64px] text-right">{text}</span>
+      <div className="flex items-center gap-1.5">
+        <div className="flex-1 h-1.5 rounded-full bg-obsidian-700 overflow-hidden">
+          <div className={`h-full rounded-full transition-all duration-500 ${color}`} style={{ width: `${v}%` }} />
+        </div>
+        <span className="w-8 text-right text-slate-400">{pct === null ? "–" : `%${Math.round(v)}`}</span>
+      </div>
     </div>
   );
 }
@@ -58,7 +66,7 @@ export default function SessionView(p: Props) {
       try {
         const out = (await sshExec(p.sid!, STATS_CMD)).trim().split("\n");
         const [used, total] = (out[1] ?? "0 1").split(" ").map(Number);
-        const [dUsed, dTotal] = (out[2] ?? "- -").split(" ");
+        const [dUsed, dTotal, dPct] = (out[2] ?? "- - 0%").split(" ");
         let cpu: number | null = null;
         const nums = (out[5] ?? "").split(/\s+/).slice(1).map(Number);
         if (nums.length >= 5) {
@@ -75,6 +83,7 @@ export default function SessionView(p: Props) {
             ram: `${(used / 1024).toFixed(1)}/${(total / 1024).toFixed(1)}G`,
             ramPct: total ? Math.round((used / total) * 100) : 0,
             disk: `${dUsed} / ${dTotal}`,
+            diskPct: parseInt(dPct) || 0,
             os: out[3] || "Linux",
             uptime: (out[4] ?? "").replace(/^up /, ""),
             ping: Math.round(performance.now() - t0),
@@ -112,20 +121,23 @@ export default function SessionView(p: Props) {
     <div className={`${p.active ? "flex" : "hidden"} flex-1 flex-col min-h-0`}>
       <div className="bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 shrink-0 text-xs">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-obsidian-800 border border-obsidian-700 font-mono text-slate-200">
-            <span className={`w-1.5 h-1.5 rounded-full ${statusColor(p.status)}`} />
+          <button
+            onClick={() => writeText(h.host).then(() => p.notify("IP adresi kopyalandı")).catch(() => {})}
+            title={`IP adresini kopyala (${h.host})`}
+            className="px-2.5 py-1 rounded-full bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-slate-200"
+          >
             {h.user}@{h.host}<span className="text-slate-500">:{h.port}</span>
-          </span>
+          </button>
           {s && <span className="px-2 py-0.5 rounded bg-obsidian-800 border border-obsidian-700 text-slate-400 truncate">{s.os}</span>}
           {s?.uptime && <span className="text-slate-500 whitespace-nowrap">↑ {s.uptime}</span>}
         </div>
-        <div className="flex items-center gap-4 font-mono text-[11px]">
+        <div className="flex items-center gap-3 font-mono text-[11px]">
           {s && p.status === "online" && (
             <>
-              <Bar label="CPU" pct={s.cpu} text={s.cpu === null ? "–" : `%${s.cpu}`} />
-              <Bar label="RAM" pct={s.ramPct} text={s.ram} />
-              <span className="text-slate-500">Disk <b className="text-slate-200 font-medium">{s.disk}</b></span>
-              <span className="text-slate-500">Ping <b className="text-slate-200 font-medium">{s.ping}ms</b></span>
+              <Metric label="CPU" text={s.cpu === null ? "–" : `%${s.cpu}`} pct={s.cpu} />
+              <Metric label="RAM" text={s.ram} pct={s.ramPct} />
+              <Metric label="Disk" text={s.disk} pct={s.diskPct} />
+              <span className="text-slate-500 pl-3">Ping <b className="text-slate-200 font-medium">{s.ping}ms</b></span>
             </>
           )}
           <button onClick={() => setManual((m) => m + 1)} disabled={p.status !== "online"} title="Yenile" className="ico disabled:opacity-30">
