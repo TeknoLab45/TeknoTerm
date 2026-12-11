@@ -2,8 +2,6 @@
 
 Hafif, hızlı Windows SSH & SFTP istemcisi. Tauri 2 (Rust) + React + Tailwind + xterm.js.
 
-**Durum: beta.** Önce kendi kullanımımız için; isteyen de kullanabilir.
-
 ## Özellikler
 - Sekmeli SSH terminali (xterm.js, tam PTY, yeniden boyutlandırma)
 - Sunucu listesi, gruplar, arama, Ctrl+K komut paleti
