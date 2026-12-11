@@ -90,19 +90,11 @@ impl client::Handler for Client {
     }
 }
 
-#[tauri::command]
-pub async fn ssh_connect(
-    app: AppHandle,
-    state: State<'_, Sessions>,
-    host: HostArg,
-    secret: Option<String>,
-    cols: u32,
-    rows: u32,
-) -> Result<String, String> {
-    let secret = secret.or_else(|| secret_get(&host.id));
+/// Sunucuya bağlanıp kimlik doğrular (terminal ve toplu çalıştırma ortak kullanır).
+async fn open_handle(app: &AppHandle, host: &HostArg, secret: Option<String>) -> Result<Handle, String> {
     let mismatch = Arc::new(StdMutex::new(false));
     let client = Client {
-        known_hosts: data_dir(&app)?.join("known_hosts.json"),
+        known_hosts: data_dir(app)?.join("known_hosts.json"),
         id: format!("{}:{}", host.host, host.port),
         mismatch: mismatch.clone(),
     };
@@ -176,6 +168,20 @@ pub async fn ssh_connect(
             if hint.is_empty() { "-".to_string() } else { hint }
         ));
     }
+    Ok(handle)
+}
+
+#[tauri::command]
+pub async fn ssh_connect(
+    app: AppHandle,
+    state: State<'_, Sessions>,
+    host: HostArg,
+    secret: Option<String>,
+    cols: u32,
+    rows: u32,
+) -> Result<String, String> {
+    let secret = secret.or_else(|| secret_get(&host.id));
+    let handle = open_handle(&app, &host, secret).await?;
 
     let mut channel = handle.channel_open_session().await.map_err(|e| format!("Kanal açılamadı: {e}"))?;
     channel
@@ -260,4 +266,76 @@ pub async fn ssh_exec(state: State<'_, Sessions>, sid: String, command: String) 
     };
     tokio::time::timeout(Duration::from_secs(10), read).await.map_err(|_| "zaman aşımı".to_string())?;
     Ok(String::from_utf8_lossy(&out).into_owned())
+}
+
+// ---- Toplu komut çalıştırma (snippet'leri birden çok sunucuda, terminalden bağımsız) ----
+
+#[derive(Default)]
+pub struct Runs(pub StdMutex<HashMap<String, Arc<tokio::sync::Notify>>>);
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecResult {
+    /// "done" | "timeout" | "cancelled"
+    pub status: String,
+    pub exit_code: Option<u32>,
+}
+
+async fn run_inner(app: &AppHandle, key: &str, host: HostArg, command: String, timeout_secs: u64) -> Result<ExecResult, String> {
+    let secret = secret_get(&host.id);
+    if host.auth != "key" && secret.is_none() {
+        return Err("Parola kayıtlı değil".into());
+    }
+    let handle = tokio::time::timeout(Duration::from_secs(15), open_handle(app, &host, secret))
+        .await
+        .map_err(|_| "Bağlantı zaman aşımı (15 sn)".to_string())??;
+    let mut ch = handle.channel_open_session().await.map_err(|e| format!("Kanal açılamadı: {e}"))?;
+    ch.exec(true, command).await.map_err(|e| format!("Komut başlatılamadı: {e}"))?;
+    let ev = format!("exec-data-{key}");
+    let mut code = None;
+    let mut status = "done";
+    let sleep = tokio::time::sleep(Duration::from_secs(timeout_secs.max(1)));
+    tokio::pin!(sleep);
+    loop {
+        tokio::select! {
+            _ = &mut sleep => { status = "timeout"; break; }
+            msg = ch.wait() => match msg {
+                Some(ChannelMsg::Data { data }) => { let _ = app.emit(&ev, B64.encode(&data[..])); }
+                Some(ChannelMsg::ExtendedData { data, .. }) => { let _ = app.emit(&ev, B64.encode(&data[..])); }
+                Some(ChannelMsg::ExitStatus { exit_status }) => { code = Some(exit_status); }
+                Some(ChannelMsg::Eof) | Some(ChannelMsg::Close) | None => break,
+                _ => {}
+            }
+        }
+    }
+    let _ = ch.close().await;
+    let _ = handle.disconnect(russh::Disconnect::ByApplication, "", "en").await;
+    Ok(ExecResult { status: status.into(), exit_code: code })
+}
+
+/// Komutu ayrı bir SSH bağlantısında (PTY'siz) çalıştırır; çıktıyı `exec-data-<key>` olayıyla (base64) akıtır.
+#[tauri::command]
+pub async fn ssh_run(
+    app: AppHandle,
+    runs: State<'_, Runs>,
+    key: String,
+    host: HostArg,
+    command: String,
+    timeout_secs: u64,
+) -> Result<ExecResult, String> {
+    let notify = Arc::new(tokio::sync::Notify::new());
+    runs.0.lock().unwrap().insert(key.clone(), notify.clone());
+    let res = tokio::select! {
+        r = run_inner(&app, &key, host, command, timeout_secs) => r,
+        _ = notify.notified() => Ok(ExecResult { status: "cancelled".into(), exit_code: None }),
+    };
+    runs.0.lock().unwrap().remove(&key);
+    res
+}
+
+#[tauri::command]
+pub fn ssh_run_cancel(runs: State<'_, Runs>, key: String) {
+    if let Some(n) = runs.0.lock().unwrap().get(&key) {
+        n.notify_one();
+    }
 }

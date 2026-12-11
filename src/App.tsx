@@ -428,8 +428,8 @@ export default function App() {
           )}
           {snippetsOpen && (
             <div className={activeId === SNIPPETS_TAB ? "flex-1 flex min-h-0" : "hidden"}>
-              <SnippetsPage snippets={store.snippets} canRun={canRun} targetName={target?.host.name ?? null}
-                onChange={(sn) => persist({ ...store, snippets: sn })} onRun={runSnippet} />
+              <SnippetsPage snippets={store.snippets} hosts={store.hosts}
+                onChange={(sn) => persist({ ...store, snippets: sn })} />
             </div>
           )}
           {tabs.map((t) => (

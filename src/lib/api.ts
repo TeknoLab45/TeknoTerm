@@ -59,3 +59,16 @@ export function fmtSize(n: number) {
   if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
   return `${(n / 1024 ** 3).toFixed(2)} GB`;
 }
+
+export interface ExecResult { status: "done" | "timeout" | "cancelled"; exitCode: number | null }
+export const sshRun = (key: string, host: Host, command: string, timeoutSecs: number) =>
+  invoke<ExecResult>("ssh_run", { key, host, command, timeoutSecs });
+export const sshRunCancel = (key: string) => invoke<void>("ssh_run_cancel", { key });
+export function onExecData(key: string, cb: (bytes: Uint8Array) => void): Promise<UnlistenFn> {
+  return listen<string>(`exec-data-${key}`, (e) => {
+    const bin = atob(e.payload);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    cb(out);
+  });
+}
