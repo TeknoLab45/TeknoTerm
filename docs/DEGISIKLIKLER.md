@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-778 — GLMHomePi — oturum üst başlığında iki sütun (dal `agent/tek-778-header-2col`)
+- `SessionView` üst başlığı sabit iki sütun: solda sunucu bilgileri (adres, OS, WAN/TS IP, uptime) ve pencere daralınca **kendi içinde** alt satıra kırılır; sağda kaynaklar (CPU/RAM/Disk/Ping) ve Yenile + Terminal/Dosyalar görünüm düğmeleri, **hiçbir zaman alt satıra inmez**, tek satırda kalır.
+
 ## 2026-12-12 — TEK-778 — BatuPC — sunucu formu ve ortak form denetimleri (dal `agent/tek-778-sunucu-formu`)
 - `src/components/form/`: uygulamaya ait `Checkbox` (kısmi seçim destekli), `Switch`, `Segmented`, `Select`, `Combobox`, `Field`, `PasswordInput` (göster/gizle, Caps Lock uyarısı). Uygulamadaki tüm yerel onay kutusu, radyo, `<select>` ve `<datalist>` bunlarla değişti; açılır listeler portal ile gövdeye çizilir ve Esc yalnız en üstteki katmanı kapatır.
 - Sunucu ekle/düzenle penceresi (`HostForm.tsx`) yeniden tasarlandı: Bağlantı / Kimlik doğrulama / Düzen bölümleri, adres ilk alanda odaklı, `user@host:port` yapıştırınca alanlara bölünür, Türkçe alan altı doğrulama (port 1–65535), anahtar dosyası gösterimi, "Parolayı sakla" anahtarı, grup combobox'ı, "Kaydet" ve "Kaydet ve bağlan".

@@ -139,12 +139,12 @@ export default function SessionView(p: Props) {
   const showFiles = p.layout !== "terminal";
   return (
     <div className={`${p.active ? "flex" : "hidden"} flex-1 flex-col min-h-0`}>
-      <div className="bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 shrink-0 text-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2 flex flex-nowrap items-center justify-between gap-x-5 shrink-0 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <button
             onClick={() => writeText(h.host).then(() => p.notify("IP adresi kopyalandı")).catch(() => {})}
             title={`IP adresini kopyala (${h.host})`}
-            className="px-2.5 py-1 rounded-full bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-slate-200"
+            className="px-2.5 py-1 rounded-full bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-slate-200 truncate"
           >
             {h.user}@{h.host}<span className="text-slate-500">:{h.port}</span>
           </button>
@@ -159,7 +159,8 @@ export default function SessionView(p: Props) {
           )}
           {s?.uptime && <span className="text-slate-500 whitespace-nowrap">↑ {s.uptime}</span>}
         </div>
-        <div className="flex items-center gap-3 font-mono text-[11px]">
+        <div className="flex items-center gap-3 font-mono text-[11px] shrink-0 whitespace-nowrap">
+          {/* Sağ sütun: kaynaklar + görünüm düğmeleri; pencere daralınca alt satıra inmez */}
           {s && p.status === "online" && (
             <>
               <Metric label="CPU" text={s.cpu === null ? "–" : `%${s.cpu}`} pct={s.cpu} />
