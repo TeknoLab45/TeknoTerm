@@ -192,6 +192,8 @@ export default function App() {
     "sep",
     { label: "Kapat", icon: <X size={13} />, onClick: () => closeTabs([t.id]) },
     { label: "Diğerlerini kapat", icon: <X size={13} />, disabled: tabs.length < 2, onClick: () => { closeTabs(tabs.filter((x) => x.id !== t.id).map((x) => x.id)); setActiveId(t.id); } },
+    { label: "Sağdakileri kapat", icon: <X size={13} />, disabled: tabs.indexOf(t) === tabs.length - 1, onClick: () => { closeTabs(tabs.slice(tabs.indexOf(t) + 1).map((x) => x.id)); } },
+    { label: "Tümünü kapat", icon: <X size={13} />, danger: true, onClick: () => closeTabs(tabs.map((x) => x.id)) },
   ];
 
   const paletteItems: PaletteItem[] = [
