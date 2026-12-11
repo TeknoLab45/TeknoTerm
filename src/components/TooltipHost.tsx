@@ -48,7 +48,7 @@ export default function TooltipHost() {
   const left = Math.min(Math.max(tip.x, 90), window.innerWidth - 90);
   return (
     <div
-      className="fixed z-[120] pointer-events-none px-2.5 py-1.5 rounded-lg bg-obsidian-700 border border-obsidian-600 text-[11px] leading-snug text-slate-100 shadow-pop max-w-[280px] animate-panel"
+      className="fixed z-[120] pointer-events-none px-2.5 py-1.5 rounded-lg bg-obsidian-700 border border-obsidian-600 text-[11px] leading-snug text-slate-100 shadow-pop max-w-[280px] whitespace-pre-line animate-panel"
       style={{ left, top: below ? tip.bottom + 8 : undefined, bottom: below ? undefined : window.innerHeight - tip.top + 8, transform: "translateX(-50%)" }}
     >
       {tip.text}

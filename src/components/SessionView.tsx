@@ -53,6 +53,20 @@ function Metric({ label, text, pct }: { label: string; text: string; pct: number
 export default function SessionView(p: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [manual, setManual] = useState(0);
+  // Hızlı çubuk: yanlışlıkla tıklamaya karşı ilk tık "hazırlar", 3 sn içinde ikinci tık çalıştırır.
+  const [armed, setArmed] = useState<string | null>(null);
+  const armTimer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(armTimer.current), []);
+  const quickClick = (sn: Snippet) => {
+    window.clearTimeout(armTimer.current);
+    if (armed === sn.id) {
+      setArmed(null);
+      p.onRunSnippet(sn.command);
+      return;
+    }
+    setArmed(sn.id);
+    armTimer.current = window.setTimeout(() => setArmed(null), 3000);
+  };
   const [ips, setIps] = useState<{ wan: string; ts: string } | null>(null);
   const cpuPrev = useRef<{ total: number; idle: number } | null>(null);
   const onStatsRef = useRef(p.onStats);
@@ -191,10 +205,19 @@ export default function SessionView(p: Props) {
             <div className="px-3 py-1.5 bg-obsidian-850/90 border-t border-obsidian-700/60 flex items-center gap-1.5 overflow-x-auto shrink-0">
               <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mr-1 shrink-0 flex items-center gap-1"><Zap size={11} /> Hızlı:</span>
               {p.snippets.filter((sn) => sn.quick !== false).slice(0, 8).map((sn) => (
-                <button key={sn.id} disabled={p.status !== "online"} title={sn.command} onClick={() => p.onRunSnippet(sn.command)}
-                  className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-[11px] text-slate-300 hover:text-accent shrink-0 disabled:opacity-40">
-                  {sn.name}
-                </button>
+                <div key={sn.id} className="relative shrink-0">
+                  <button disabled={p.status !== "online"} title={armed === sn.id ? "Çalıştırmak için tekrar tıkla" : `${sn.command}
+
+Çalıştırmak için iki kez tıkla`} onClick={() => quickClick(sn)}
+                    className={`px-2 py-0.5 rounded border font-mono text-[11px] disabled:opacity-40 ${armed === sn.id ? "bg-amberwarm-500/10 border-amberwarm-500/70 text-accent" : "bg-obsidian-800 hover:bg-obsidian-700 border-obsidian-700 text-slate-300 hover:text-accent"}`}>
+                    {sn.name}
+                  </button>
+                  {armed === sn.id && (
+                    <div className="absolute left-0 right-0 -bottom-[5px] h-[3px] rounded-full bg-obsidian-700 overflow-hidden">
+                      <div key={armed} className="quick-countdown h-full rounded-full bg-amberwarm-500" />
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           )}
