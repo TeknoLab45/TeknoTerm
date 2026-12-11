@@ -289,13 +289,14 @@ export default function App() {
                 </div>
               ))}
             </div>
+            <div className="relative shrink-0">
             <button onClick={() => { setPicker((v) => !v); setPickerQ(""); }} className="h-7 px-1.5 rounded-md hover:bg-obsidian-800 text-slate-400 shrink-0 flex items-center gap-0.5" title="Yeni oturum">
               <Plus size={14} /><ChevronDown size={11} />
             </button>
             {picker && (
               <>
                 <div className="fixed inset-0 z-40" onMouseDown={() => setPicker(false)} />
-                <div className="absolute top-10 right-2 z-50 w-72 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-2xl animate-panel">
+                <div className="absolute top-8 left-0 z-50 w-72 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-2xl animate-panel">
                   <div className="p-2 border-b border-obsidian-700">
                     <input autoFocus value={pickerQ} onChange={(e) => setPickerQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setPicker(false)} placeholder="Sunucu ara..." className="inp !py-1.5" />
                   </div>
@@ -320,6 +321,7 @@ export default function App() {
                 </div>
               </>
             )}
+            </div>
           </div>
 
           {tabs.length === 0 && (
