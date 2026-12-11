@@ -23,6 +23,13 @@
 - Açılır listeler `createPortal` ile `document.body`'ye çizilir (modal içinde kesilmez); Esc katmanı `useEscLayer` (`Dialogs.tsx`) ile yönetilir.
 - Sunucu gizli bilgisi: keyring kaydı `Host.secretKind` ile (`password` / `passphrase`) etiketlenir; tür değişince eski kayıt silinir. `ssh_test(host, secret, useStored)` bağlantıyı dener, kaydetmez.
 
+## Paketleme
+- Yalnız **NSIS** kurulum dosyası üretilir (`bundle.targets: ["nsis"]`); MSI kaldırıldı.
+- `bundle.windows.nsis`: `installMode: currentUser` (yönetici izni yok, `%LOCALAPPDATA%\TeknoTerm`), `languages: ["Turkish"]` (dil seçici yok), başlık/yan görsel `src-tauri/installer/header.bmp` (150x57) ve `sidebar.bmp` (164x314), `startMenuFolder: TeknoTerm`.
+- Görseller `src-tauri/installer/*.svg` kaynaklarından `build-images.ps1` ile üretilir (Edge headless + PowerShell `System.Drawing`, 24-bit BMP, ek bağımlılık yok). Çalıştırma: `powershell -ExecutionPolicy Bypass -File src-tauri/installer/build-images.ps1`.
+- Yayıncı bilgisi (`publisher: TeknoLAB`, açıklama, ana sayfa) Ayarlar, Uygulamalar'da görünür. Kod imzalama yok (SmartScreen uyarısı beklenir).
+- Kaldırıcıda "uygulama verilerini sil" kapalı gelir; Windows Kimlik Bilgileri'ndeki parolalar silinmez.
+
 ## Veri saklama
 - `%APPDATA%\dev.teknolab.teknoterm\store.json`: sunucu ve snippet listesi (parola YOK).
 - `known_hosts.json`: aynı klasörde, `host:port -> açık anahtar`. TOFU: ilk bağlantıda kaydedilir, değişirse reddedilir. Meşru değişimde ilgili kaydı elle sil.
