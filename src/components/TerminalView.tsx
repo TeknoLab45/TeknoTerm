@@ -40,6 +40,16 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
       scrollback: 5000,
       theme: terminalThemes[resolve(getMode())],
     });
+    // Metin seçiliyken Ctrl+C kopyalar (terminale ^C göndermez); seçim yoksa ^C normal gider.
+    term.attachCustomKeyEventHandler((e) => {
+      if (e.type === "keydown" && e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "c" && term.hasSelection()) {
+        const sel = term.getSelection();
+        writeText(sel).catch(() => {});
+        term.clearSelection();
+        return false;
+      }
+      return true;
+    });
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(el.current!);

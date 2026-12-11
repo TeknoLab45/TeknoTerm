@@ -306,10 +306,10 @@ export default function App() {
         </button>
         <div className="flex items-center h-10">
           <button onClick={() => setActiveId(DASH)} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === DASH ? "!border-amberwarm-500/50 !text-accent" : ""}`} title="Dashboard"><House size={13} /></button>
-          <button onClick={openSnippets} className="btn-s mr-2 !h-7 !px-2.5 flex items-center gap-1"><Zap size={12} className="text-accent" /> Snippetler</button>
           <button onClick={() => setMode(theme === "dark" ? "light" : "dark")} onContextMenu={(e) => openMenu(e, themeMenu())} className="btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
             {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
           </button>
+          <button onClick={openSnippets} className="btn-s mr-2 !h-7 !px-2.5 flex items-center gap-1"><Zap size={12} className="text-accent" /> Snippetler</button>
           <button onClick={() => win.minimize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Küçült"><Minus size={14} /></button>
           <button onClick={() => win.toggleMaximize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Büyüt"><Square size={11} /></button>
           <button onClick={() => win.close()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-rose-600 hover:text-white" title="Kapat"><X size={14} /></button>
