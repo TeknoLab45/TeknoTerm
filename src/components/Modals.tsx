@@ -48,7 +48,7 @@ export function HostForm({ initial, groups, onSave, onClose }: {
           <input type="password" className="inp mt-1" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={initial ? "(değiştirmek için yazın)" : ""} /></label>
         <div className="pt-2 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold">Kaydet</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">Kaydet</button>
         </div>
       </form>
     </Modal>
@@ -65,7 +65,7 @@ export function PasswordPrompt({ host, onSubmit, onClose }: { host: Host; onSubm
         <label className="flex items-center gap-2 text-slate-400"><input type="checkbox" checked={rem} onChange={(e) => setRem(e.target.checked)} /> Hatırla (Windows Kimlik Bilgileri Yöneticisi)</label>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 text-obsidian-950 font-semibold">Bağlan</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 text-[#090A0D] font-semibold">Bağlan</button>
         </div>
       </form>
     </Modal>
@@ -110,7 +110,7 @@ export function SnippetsModal({ snippets, onChange, onRun, onClose, canRun }: {
           <textarea required rows={5} spellCheck={false} className="inp font-mono resize-y" placeholder={"docker ps -a\ndocker logs --tail 50 app"} value={cmd} onChange={(e) => setCmd(e.target.value)} />
           <div className="flex justify-end gap-2">
             {editId && <button type="button" onClick={reset} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">Vazgeç</button>}
-            <button className="px-4 py-2 rounded-lg bg-amberwarm-500 text-obsidian-950 font-semibold">{editId ? "Güncelle" : "Ekle"}</button>
+            <button className="px-4 py-2 rounded-lg bg-amberwarm-500 text-[#090A0D] font-semibold">{editId ? "Güncelle" : "Ekle"}</button>
           </div>
         </form>
       </div>

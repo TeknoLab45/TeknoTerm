@@ -45,7 +45,7 @@ export default function PermsDialog({ name, mode, onApply, onClose }: {
         </label>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold">Uygula</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">Uygula</button>
         </div>
       </form>
     </Modal>

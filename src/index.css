@@ -3,14 +3,28 @@
 @tailwind components;
 @tailwind utilities;
 
+:root, .dark {
+  --o-950: 9 10 13; --o-900: 13 15 18; --o-850: 19 22 27; --o-800: 24 28 35;
+  --o-750: 30 35 44; --o-700: 36 41 51; --o-600: 47 54 68;
+  --s-100: 241 245 249; --s-200: 226 232 240; --s-300: 203 213 225;
+  --s-400: 148 163 184; --s-500: 100 116 139; --s-600: 71 85 105;
+  --scroll: #242933; --scroll-h: #363e4d;
+}
+.light {
+  --o-950: 244 245 247; --o-900: 255 255 255; --o-850: 248 249 251; --o-800: 238 240 244;
+  --o-750: 230 233 239; --o-700: 217 221 229; --o-600: 197 203 214;
+  --s-100: 15 23 42; --s-200: 30 41 59; --s-300: 51 65 85;
+  --s-400: 71 85 105; --s-500: 100 116 139; --s-600: 148 163 184;
+  --scroll: #c5cbd6; --scroll-h: #a9b1c0;
+}
 * { box-sizing: border-box; user-select: none; }
 .selectable, input, textarea, pre, code { user-select: text; }
 html, body, #root { height: 100%; margin: 0; }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #242933; border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: #363e4d; }
+::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-h); }
 
 .noise-bg {
   background-image: radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 0);

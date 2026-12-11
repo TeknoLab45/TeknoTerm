@@ -74,7 +74,7 @@ export default function EditorDialog({ path, content, readOnly: ro, onSave, onCl
           {readOnly ? (
             <button onClick={() => setReadOnly(false)} className="px-4 py-1.5 rounded-lg bg-obsidian-700 hover:bg-obsidian-600 text-xs text-slate-100 flex items-center gap-1.5"><Pencil size={13} /> Düzenle</button>
           ) : (
-            <button onClick={save} disabled={!dirty || saving} className="px-4 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 disabled:opacity-40 text-obsidian-950 font-semibold text-xs flex items-center gap-1.5">
+            <button onClick={save} disabled={!dirty || saving} className="px-4 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 disabled:opacity-40 text-[#090A0D] font-semibold text-xs flex items-center gap-1.5">
               <Save size={13} /> Kaydet & Sunucuya Gönder
             </button>
           )}

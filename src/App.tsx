@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
-  ChevronDown, Copy, Minus, Pencil, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Trash2, X, Zap,
+  ChevronDown, Copy, Minus, Moon, Pencil, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
 } from "lucide-react";
 import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
@@ -14,6 +14,8 @@ import { useMenu, type MenuItem } from "./components/ContextMenu";
 
 const win = getCurrentWindow();
 const LAYOUT_KEY = "teknoterm.layout";
+const THEME_KEY = "teknoterm.theme";
+type Theme = "dark" | "light";
 
 export default function App() {
   const { confirm } = useDialogs();
@@ -29,6 +31,13 @@ export default function App() {
   const [refresh, setRefresh] = useState<Record<string, number>>({});
   const [stats, setStats] = useState<Record<string, Stats>>({});
   const [layout, setLayoutState] = useState<Layout>(() => (localStorage.getItem(LAYOUT_KEY) as Layout) || "split");
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
+  useEffect(() => {
+    const el = document.documentElement;
+    el.classList.remove("dark", "light");
+    el.classList.add(theme);
+    localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
   const [search, setSearch] = useState("");
   const [hostForm, setHostForm] = useState<{ host: Host | null } | null>(null);
   const [pwPrompt, setPwPrompt] = useState<Host | null>(null);
@@ -208,19 +217,22 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-obsidian-950 text-slate-200 font-sans antialiased">
-      <header data-tauri-drag-region className="h-10 bg-obsidian-900/95 border-b border-obsidian-700/80 flex items-center justify-between pl-3 shrink-0">
+      <header data-tauri-drag-region className="relative h-10 bg-obsidian-900/95 border-b border-obsidian-700/80 flex items-center justify-between pl-3 shrink-0">
         <div data-tauri-drag-region className="flex items-center gap-3">
-          <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amberwarm-500 to-amberwarm-600 flex items-center justify-center text-obsidian-950 font-bold text-xs">&gt;_</div>
+          <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amberwarm-500 to-amberwarm-600 flex items-center justify-center text-[#090A0D] font-bold text-xs">&gt;_</div>
           <span data-tauri-drag-region className="font-semibold text-[13px] text-slate-100">TeknoTerm</span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-amberwarm-400 border border-obsidian-700">beta</span>
-          <button onClick={() => setShowPalette(true)} className="hidden sm:flex items-center gap-2.5 px-2.5 py-1 rounded-md bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700/90 text-xs text-slate-400">
-            <Search size={13} />
-            <span>Komut paleti veya sunucu atla...</span>
-            <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700">Ctrl+K</kbd>
-          </button>
         </div>
+        <button onClick={() => setShowPalette(true)} className="hidden sm:flex absolute left-1/2 -translate-x-1/2 top-0 h-10 w-[28rem] max-w-[40vw] items-center gap-2.5 px-3 bg-obsidian-850 hover:bg-obsidian-800 border-x border-obsidian-700/90 text-xs text-slate-400">
+          <Search size={13} className="shrink-0" />
+          <span className="truncate flex-1 text-left">Komut paleti veya sunucu atla...</span>
+          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700">Ctrl+K</kbd>
+        </button>
         <div className="flex items-center h-10">
           <button onClick={() => setShowSnippets(true)} className="btn-s mr-2 flex items-center gap-1"><Zap size={12} className="text-amberwarm-400" /> Snippetler</button>
+          <button onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} className="btn-s mr-2 !px-1.5 flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
+            {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
+          </button>
           <button onClick={() => win.minimize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Küçült"><Minus size={14} /></button>
           <button onClick={() => win.toggleMaximize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Büyüt"><Square size={11} /></button>
           <button onClick={() => win.close()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-rose-600 hover:text-white" title="Kapat"><X size={14} /></button>
@@ -271,7 +283,7 @@ export default function App() {
             ))}
           </div>
           <div className="p-3 bg-obsidian-900/70 border-t border-obsidian-700/80">
-            <button onClick={() => setHostForm({ host: null })} className="w-full py-2 rounded-lg bg-gradient-to-r from-amberwarm-500 to-amberwarm-600 hover:from-amberwarm-400 hover:to-amberwarm-500 text-obsidian-950 font-semibold text-xs flex items-center justify-center gap-1.5">
+            <button onClick={() => setHostForm({ host: null })} className="w-full py-2 rounded-lg bg-gradient-to-r from-amberwarm-500 to-amberwarm-600 hover:from-amberwarm-400 hover:to-amberwarm-500 text-[#090A0D] font-semibold text-xs flex items-center justify-center gap-1.5">
               <Plus size={14} /> Yeni Sunucu Ekle
             </button>
           </div>

@@ -93,7 +93,7 @@ function ConfirmView({ o, onResult }: { o: ConfirmOpts; onResult: (v: boolean) =
         <div className="flex justify-end gap-2">
           <button onClick={() => onResult(false)} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
           <button ref={btn} onClick={() => onResult(true)}
-            className={`px-4 py-2 rounded-lg font-semibold ${o.danger ? "bg-rose-600 hover:bg-rose-500 text-white" : "bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950"}`}>
+            className={`px-4 py-2 rounded-lg font-semibold ${o.danger ? "bg-rose-600 hover:bg-rose-500 text-white" : "bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D]"}`}>
             {o.confirmLabel ?? (o.danger ? "Sil" : "Tamam")}
           </button>
         </div>
@@ -125,7 +125,7 @@ function PromptView({ o, onResult }: { o: PromptOpts; onResult: (v: string | nul
         {error && <p className="text-rose-400">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={() => onResult(null)} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold">{o.confirmLabel ?? "Tamam"}</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">{o.confirmLabel ?? "Tamam"}</button>
         </div>
       </form>
     </Modal>

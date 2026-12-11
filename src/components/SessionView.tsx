@@ -102,7 +102,7 @@ export default function SessionView(p: Props) {
       key={l}
       onClick={() => p.onLayout(l)}
       title={title}
-      className={`px-2 py-1 flex items-center gap-1 ${p.layout === l ? "bg-amberwarm-500 text-obsidian-950" : "text-slate-400 hover:bg-obsidian-700"}`}
+      className={`px-2 py-1 flex items-center gap-1 ${p.layout === l ? "bg-amberwarm-500 text-[#090A0D]" : "text-slate-400 hover:bg-obsidian-700"}`}
     >
       {icon}
     </button>

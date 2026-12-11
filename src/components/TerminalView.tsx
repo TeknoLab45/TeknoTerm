@@ -142,7 +142,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
             ) : (
               <>
                 <span className="text-rose-400 max-w-md text-center px-4">{errorMsg ?? "Bağlantı hatası"}</span>
-                <button onClick={onReconnect} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold">
+                <button onClick={onReconnect} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">
                   <RotateCw size={13} /> Yeniden bağlan
                 </button>
               </>
