@@ -28,6 +28,6 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "TeknoTerm ${{ github.ref_name }}"
-          releaseBody: "Windows kurulum dosyaları (NSIS .exe ve .msi). Beta sürümdür."
+          releaseBody: "Windows kurulum dosyası (TeknoTerm_<sürüm>_x64-setup.exe). Yönetici izni gerekmez. Beta sürümdür."
           releaseDraft: false
           prerelease: true

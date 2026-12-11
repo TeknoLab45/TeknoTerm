@@ -11,13 +11,20 @@ Hafif, hızlı Windows SSH & SFTP istemcisi. Tauri 2 (Rust) + React + Tailwind +
 - Sunucu telemetrisi (yük, RAM, disk, ping, uptime)
 - İlk bağlantıda sunucu anahtarı kaydedilir (TOFU); değişirse bağlantı reddedilir
 
+## Kurulum
+1. [Releases](https://github.com/TeknoLab45/TeknoTerm/releases) sayfasından `TeknoTerm_<sürüm>_x64-setup.exe` dosyasını indirin.
+2. Çalıştırın. **Yönetici izni gerekmez**; program yalnız sizin kullanıcınız için kurulur (`%LOCALAPPDATA%\TeknoTerm`). Kurulum Türkçedir: Hoş geldiniz, Klasör, Başlat menüsü, Kuruluyor, Bitti.
+3. Windows SmartScreen "Bilinmeyen yayıncı" uyarısı verirse **Ek bilgi, ardından Yine de çalıştır** deyin (kurulum dosyası henüz kod imzalı değil).
+
+Kaldırma: Ayarlar, Uygulamalar, TeknoTerm. "Uygulama verilerini sil" işareti varsayılan **kapalıdır**; sunucu listeniz ve snippet'leriniz (`%APPDATA%\dev.teknolab.teknoterm`) korunur. Windows Kimlik Bilgileri'ndeki parolalar kaldırmada silinmez. Eski sürüm (v0.1/v0.2, NSIS ya da MSI) kuruluysa yeni kurulum önce onu kaldırmayı önerir; verileriniz korunur.
+
 ## Geliştirme
 Gereksinimler: Node 20+, Rust (stable), Windows'ta WebView2.
 
 ```
 npm install
 npm run tauri dev      # geliştirme
-npm run tauri build    # kurulum dosyaları (NSIS/MSI)
+npm run tauri build    # kurulum dosyası (NSIS)
 ```
 
 ## Sürüm çıkarma
