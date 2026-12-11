@@ -339,3 +339,75 @@ pub fn ssh_run_cancel(runs: State<'_, Runs>, key: String) {
         n.notify_one();
     }
 }
+
+// ---- Dashboard izleme: sunucu başına tek bağlantı, aralıklı kaynak okuma ----
+
+#[derive(Default)]
+pub struct Monitors(pub StdMutex<HashMap<String, tauri::async_runtime::JoinHandle<()>>>);
+
+const MON_CMD: &str = "head -1 /proc/stat; cat /proc/loadavg; free -m | awk 'NR==2{print $3\" \"$2}'; df -P / | awk 'NR==2{print $3\" \"$2\" \"$5}'; awk 'NR>2{gsub(\":\",\" \");if($1!=\"lo\"){r+=$2;t+=$10}}END{print r+0\" \"t+0}' /proc/net/dev; nproc; uptime -p 2>/dev/null; (. /etc/os-release 2>/dev/null; echo \"$PRETTY_NAME\")";
+
+async fn exec_once(handle: &Handle, command: &str) -> Result<String, String> {
+    let mut ch = handle.channel_open_session().await.map_err(err)?;
+    ch.exec(true, command.to_string()).await.map_err(err)?;
+    let mut out = Vec::new();
+    while let Some(m) = ch.wait().await {
+        match m {
+            ChannelMsg::Data { data } => out.extend_from_slice(&data[..]),
+            ChannelMsg::Eof | ChannelMsg::Close => break,
+            _ => {}
+        }
+    }
+    Ok(String::from_utf8_lossy(&out).into_owned())
+}
+
+/// Sunucuyu aralıklarla okur; sonuçları `mon-data-<key>` (JSON {out, ms}) ve hataları `mon-err-<key>` olayıyla yollar.
+#[tauri::command]
+pub fn monitor_start(app: AppHandle, mons: State<'_, Monitors>, key: String, host: HostArg, interval_ms: u64) -> Result<(), String> {
+    let secret = secret_get(&host.id);
+    if host.auth == "key" {
+        if host.key_path.as_deref().unwrap_or("").is_empty() {
+            return Err("SSH anahtar yolu yok".into());
+        }
+    } else if secret.is_none() {
+        return Err("Parola kayıtlı değil".into());
+    }
+    let ev = format!("mon-data-{key}");
+    let ev_err = format!("mon-err-{key}");
+    let every = Duration::from_millis(interval_ms.clamp(1000, 60000));
+    let h = tauri::async_runtime::spawn(async move {
+        loop {
+            match tokio::time::timeout(Duration::from_secs(15), open_handle(&app, &host, secret.clone())).await {
+                Err(_) => { let _ = app.emit(&ev_err, "Bağlantı zaman aşımı"); }
+                Ok(Err(e)) => { let _ = app.emit(&ev_err, e); }
+                Ok(Ok(handle)) => {
+                    loop {
+                        let t0 = std::time::Instant::now();
+                        match tokio::time::timeout(Duration::from_secs(8), exec_once(&handle, MON_CMD)).await {
+                            Ok(Ok(out)) => {
+                                let ms = t0.elapsed().as_millis() as u64;
+                                let _ = app.emit(&ev, serde_json::json!({ "out": out, "ms": ms }));
+                            }
+                            Ok(Err(e)) => { let _ = app.emit(&ev_err, e); break; }
+                            Err(_) => { let _ = app.emit(&ev_err, "Yanıt zaman aşımı"); break; }
+                        }
+                        tokio::time::sleep(every).await;
+                    }
+                    let _ = handle.disconnect(russh::Disconnect::ByApplication, "", "en").await;
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        }
+    });
+    if let Some(old) = mons.0.lock().unwrap().insert(key, h) {
+        old.abort();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn monitor_stop(mons: State<'_, Monitors>, key: String) {
+    if let Some(h) = mons.0.lock().unwrap().remove(&key) {
+        h.abort();
+    }
+}

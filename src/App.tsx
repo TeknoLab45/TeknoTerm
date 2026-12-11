@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
-  ChevronDown, Copy, Minus, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
+  ChevronDown, Copy, House, Minus, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
 } from "lucide-react";
 import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
 import { bestStatus, statusColor, type SessionStatus } from "./lib/status";
 import SessionView from "./components/SessionView";
 import { HostForm, Palette, PasswordPrompt, type PaletteItem } from "./components/Modals";
+import Dashboard from "./components/Dashboard";
 import SnippetsPage from "./components/SnippetsPage";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
@@ -18,6 +19,7 @@ const LAYOUT_KEY = "teknoterm.layout";
 const THEME_KEY = "teknoterm.theme";
 type Theme = "dark" | "light";
 const SNIPPETS_TAB = "__snippets__";
+const DASH = "__dash__";
 
 export default function App() {
   const { confirm } = useDialogs();
@@ -301,6 +303,7 @@ export default function App() {
           <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700">Ctrl+K</kbd>
         </button>
         <div className="flex items-center h-10">
+          <button onClick={() => setActiveId(DASH)} className={`btn-s mr-2 !px-1.5 flex items-center ${activeId === DASH ? "!border-amberwarm-500/50 !text-amberwarm-400" : ""}`} title="Dashboard"><House size={13} /></button>
           <button onClick={openSnippets} className="btn-s mr-2 flex items-center gap-1"><Zap size={12} className="text-amberwarm-400" /> Snippetler</button>
           <button onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} className="btn-s mr-2 !px-1.5 flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
             {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
@@ -423,9 +426,10 @@ export default function App() {
             </div>
           </div>
 
-          {tabs.length === 0 && !snippetsOpen && (
+          {tabs.length === 0 && !snippetsOpen && activeId !== DASH && (
             <div className="flex-1 flex items-center justify-center text-sm text-slate-500">Soldan bir sunucuya tıklayın ya da Ctrl+K kullanın.</div>
           )}
+          {activeId === DASH && <Dashboard hosts={store.hosts} />}
           {snippetsOpen && (
             <div className={activeId === SNIPPETS_TAB ? "flex-1 flex min-h-0" : "hidden"}>
               <SnippetsPage snippets={store.snippets} hosts={store.hosts}

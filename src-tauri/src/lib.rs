@@ -11,6 +11,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(ssh::Sessions::default())
         .manage(ssh::Runs::default())
+        .manage(ssh::Monitors::default())
         .setup(|app| {
             // Ana pencere etiketi capabilities ile eşleşmeli.
             let _ = app.get_webview_window("main");
@@ -29,6 +30,8 @@ pub fn run() {
             ssh::ssh_exec,
             ssh::ssh_run,
             ssh::ssh_run_cancel,
+            ssh::monitor_start,
+            ssh::monitor_stop,
             sftp::sftp_list,
             sftp::sftp_read_text,
             sftp::sftp_write_text,
