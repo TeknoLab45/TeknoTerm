@@ -223,7 +223,7 @@ export default function App() {
           <span data-tauri-drag-region className="font-semibold text-[13px] text-slate-100">TeknoTerm</span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-amberwarm-400 border border-obsidian-700">beta</span>
         </div>
-        <button onClick={() => setShowPalette(true)} className="hidden sm:flex absolute left-1/2 -translate-x-1/2 top-0 h-10 w-[28rem] max-w-[40vw] items-center gap-2.5 px-3 bg-obsidian-850 hover:bg-obsidian-800 border-x border-obsidian-700/90 text-xs text-slate-400">
+        <button onClick={() => setShowPalette(true)} className="hidden sm:flex absolute left-1/2 -translate-x-1/2 top-0 h-10 w-[28rem] max-w-[40vw] items-center gap-2.5 px-3 bg-obsidian-850 hover:bg-obsidian-800 border-x border-b border-obsidian-700/90 text-xs text-slate-400">
           <Search size={13} className="shrink-0" />
           <span className="truncate flex-1 text-left">Komut paleti veya sunucu atla...</span>
           <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700">Ctrl+K</kbd>
