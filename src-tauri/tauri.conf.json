@@ -15,7 +15,7 @@
         "title": "TeknoTerm",
         "width": 1280,
         "height": 800,
-        "minWidth": 1040,
+        "minWidth": 1100,
         "minHeight": 620,
         "decorations": false,
         "dragDropEnabled": true

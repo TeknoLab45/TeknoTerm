@@ -36,7 +36,7 @@ function Metric({ label, text, pct }: { label: string; text: string; pct: number
   const v = Math.min(100, Math.max(0, pct ?? 0));
   const color = v >= 85 ? "bg-rose-500" : v >= 65 ? "bg-amberwarm-500" : "bg-emerald-500";
   return (
-    <div className="w-[116px] px-2.5 border-x border-obsidian-700/80 -mx-px flex flex-col gap-1">
+    <div className="w-[116px] shrink-0 px-2.5 border-x border-obsidian-700/80 -mx-px flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-slate-500">{label}</span>
         <span className="text-slate-200 truncate">{text}</span>
@@ -169,7 +169,7 @@ export default function SessionView(p: Props) {
           )}
           {s?.uptime && <span className="text-slate-500 whitespace-nowrap shrink-0">↑ {s.uptime}</span>}
         </div>
-        <div className={`flex items-center gap-3 font-mono text-[11px] whitespace-nowrap ${narrow ? "overflow-x-auto justify-between" : "shrink-0"}`}>
+        <div className={`flex flex-nowrap items-center gap-3 font-mono text-[11px] whitespace-nowrap ${narrow ? "overflow-x-auto justify-between" : "shrink-0"}`}>
           {/* Sağ sütun: kaynaklar + görünüm düğmeleri; pencere daralınca alt satıra inmez */}
           {s && p.status === "online" && (
             <>
