@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, LayoutGrid, List, Rows3, Server } from "lucide-react";
+import { ChevronDown, LayoutGrid, List, Rows3, Server } from "../lib/icons";
 import type { Host } from "../types";
 import { monitorStart, monitorStop, onMonData, onMonErr, secretHas, uid } from "../lib/api";
 

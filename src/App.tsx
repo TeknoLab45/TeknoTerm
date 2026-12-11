@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
-  ChevronDown, Copy, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
-} from "lucide-react";
+  AlertTriangle, ChevronDown, Check, Copy, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
+} from "./lib/icons";
 import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
 import { bestStatus, statusColor, type SessionStatus } from "./lib/status";
@@ -11,6 +11,7 @@ import SessionView from "./components/SessionView";
 import { HostForm, Palette, PasswordPrompt, type PaletteItem } from "./components/Modals";
 import Dashboard from "./components/Dashboard";
 import { setMode, useMode, useTheme } from "./lib/theme";
+import TooltipHost from "./components/TooltipHost";
 import SnippetsPage from "./components/SnippetsPage";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
@@ -476,7 +477,18 @@ export default function App() {
           }} />
       )}
       {showPalette && <Palette items={paletteItems} onClose={() => setShowPalette(false)} />}
-      {toast && <div className="fixed bottom-4 right-4 bg-obsidian-800 border border-amberwarm-500/40 text-slate-100 px-3.5 py-2.5 rounded-lg shadow-xl text-xs z-[80] max-w-md">{toast}</div>}
+      {toast && (() => {
+        const bad = /hata|başarısız|bulunamad|error|failed|zaman aşımı|açılamad/i.test(toast);
+        return (
+          <div key={toast} className="fixed bottom-5 right-5 z-[80] max-w-md flex items-center gap-3 pl-3 pr-4 py-2.5 rounded-xl bg-obsidian-850 border border-obsidian-600 shadow-pop text-xs text-slate-100 animate-panel">
+            <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${bad ? "bg-danger/15 text-danger" : "bg-success/15 text-success"}`}>
+              {bad ? <AlertTriangle size={14} stroke={2.4} /> : <Check size={14} stroke={2.8} />}
+            </span>
+            <span className="leading-snug">{toast}</span>
+          </div>
+        );
+      })()}
+      <TooltipHost />
     </div>
   );
 }

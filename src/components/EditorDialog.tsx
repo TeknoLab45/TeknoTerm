@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FileText, Pencil, Save } from "lucide-react";
+import { FileText, Pencil, Save } from "../lib/icons";
 import { Modal, useDialogs } from "./Dialogs";
 
 interface Props {

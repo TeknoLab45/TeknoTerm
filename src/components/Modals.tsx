@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Pencil, Play, Trash2 } from "lucide-react";
+import { Pencil, Play, Trash2 } from "../lib/icons";
 import type { Host, Snippet } from "../types";
 import { uid } from "../lib/api";
 import { Modal } from "./Dialogs";

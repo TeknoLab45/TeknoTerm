@@ -5,7 +5,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { Copy, Eraser, ExternalLink, Link2, Loader2, RotateCw, TextSelect, ClipboardPaste } from "lucide-react";
+import { Copy, Eraser, ExternalLink, Link2, Loader2, RotateCw, TextSelect, ClipboardPaste } from "../lib/icons";
 import { openUrl, onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
 import { statusColor, type SessionStatus } from "../lib/status";
 import { useMenu, type MenuItem } from "./ContextMenu";
@@ -47,13 +47,14 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
       // Ctrl+V / Ctrl+Shift+V: panodan yapıştır (WebView'da yerel paste olayına güvenme)
       if (e.type === "keydown" && e.ctrlKey && !e.altKey && e.key.toLowerCase() === "v") {
         e.preventDefault();
-        readText().then((t) => { if (t) term.paste(t); }).catch(() => {});
+        readText().then((t) => { if (t) { term.clearSelection(); term.paste(t); term.refresh(0, term.rows - 1); } }).catch(() => {});
         return false;
       }
       if (e.type === "keydown" && e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "c" && term.hasSelection()) {
         const sel = term.getSelection();
         writeText(sel).catch(() => {});
         term.clearSelection();
+        term.refresh(0, term.rows - 1);
         return false;
       }
       return true;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Copy, Play, Plus, Save, Search, Square, Trash2, X, Zap } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Play, Plus, Save, Search, Square, Trash2, X, Zap } from "../lib/icons";
 import type { Host, Snippet } from "../types";
 import { onExecData, secretHas, sshRun, sshRunCancel, uid } from "../lib/api";
 import { useDialogs } from "./Dialogs";
@@ -30,6 +30,7 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
   const [selId, setSelId] = useState<string | null>(snippets[0]?.id ?? null);
   const [name, setName] = useState("");
   const [cmd, setCmd] = useState("");
+  const [quick, setQuick] = useState(true);
   const [q, setQ] = useState("");
   const [runOpen, setRunOpen] = useState(false);
   const [hq, setHq] = useState("");
@@ -45,12 +46,13 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
   const [draft, setDraft] = useState<Snippet | null>(null);
   const sel = (draft && draft.id === selId ? draft : null) ?? snippets.find((s) => s.id === selId) ?? null;
   const isDraft = !!sel && draft?.id === sel.id;
-  const dirty = !!sel && (isDraft || sel.name !== name || sel.command !== cmd);
+  const dirty = !!sel && (isDraft || sel.name !== name || sel.command !== cmd || (sel.quick !== false) !== quick);
   const draftTouched = isDraft && (cmd.trim() !== "" || (name.trim() !== "" && name !== "Yeni snippet"));
 
   useEffect(() => {
     setName(sel?.name ?? "");
     setCmd(sel?.command ?? "");
+    setQuick(sel ? sel.quick !== false : true);
     // yalnız seçim değişince yükle
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selId]);
@@ -70,15 +72,16 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
   const add = async () => {
     if (isDraft) return;
     if (!(await leave())) return;
-    const s: Snippet = { id: uid(), name: "Yeni snippet", command: "" };
+    const s: Snippet = { id: uid(), name: "Yeni snippet", command: "", quick: false };
     setDraft(s);
     setSelId(s.id);
     setName(s.name);
     setCmd("");
+    setQuick(false);
   };
   const save = () => {
     if (!sel) return;
-    const fixed = { ...sel, name: name.trim() || "Adsız", command: cmd };
+    const fixed = { ...sel, name: name.trim() || "Adsız", command: cmd, quick };
     if (isDraft) { onChange([...snippets, fixed]); setDraft(null); }
     else onChange(snippets.map((s) => (s.id === sel.id ? fixed : s)));
   };
@@ -245,6 +248,11 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
             <button onClick={save} disabled={!dirty} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5 disabled:!text-slate-500 disabled:!border-obsidian-700 !border-amberwarm-500/60 !text-accent"><Save size={12} /> Kaydet</button>
             <button onClick={remove} className="btn-s !px-2 !py-1.5 hover:!text-danger" title="Sil"><Trash2 size={13} /></button>
           </div>
+          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none w-fit">
+            <input type="checkbox" className="accent-amber-500" checked={quick} onChange={(e) => setQuick(e.target.checked)} />
+            Terminal altındaki hızlı çubukta göster
+            <span className="text-[10px] text-slate-500">(Kaydet ile geçerli olur; çubuk en çok 8 snippet gösterir)</span>
+          </label>
           <BashEditor value={cmd} onChange={setCmd} onSave={save} />
           <div className="text-[10px] text-slate-500">Ctrl+S kaydeder · Tab iki boşluk ekler · Çalıştır: seçili sunucularda ayrı bağlantıyla, terminal sekmelerinden bağımsız çalışır</div>
           {cards.length > 0 && (

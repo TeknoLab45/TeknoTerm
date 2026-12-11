@@ -15,6 +15,8 @@ export interface Snippet {
   id: string;
   name: string;
   command: string;
+  /** Terminal altındaki hızlı çubukta göster (yoksa eski kayıtlar için açık sayılır). */
+  quick?: boolean;
 }
 
 export interface Store {

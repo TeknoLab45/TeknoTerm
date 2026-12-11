@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { X } from "../lib/icons";
 
 // Esc yalnızca en üstteki modalı kapatır.
 const stack: symbol[] = [];

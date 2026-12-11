@@ -5,7 +5,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
   Download, Eye, File as FileIcon, FilePlus, Folder, FolderOpen, FolderPlus, Link2, Loader2, Pencil, RefreshCw,
   Shield, Trash2, Type, Upload,
-} from "lucide-react";
+} from "../lib/icons";
 import type { SftpEntry } from "../types";
 import {
   fmtSize, joinPath, parentPath, sftpChmod, sftpDownload, sftpList, sftpMkdir, sftpReadText,
