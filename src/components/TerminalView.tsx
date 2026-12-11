@@ -1,11 +1,14 @@
 import { useEffect, useRef } from "react";
+import { terminalThemes } from "../lib/terminalThemes";
+import { getMode, resolve, useTheme } from "../lib/theme";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { WebLinksAddon } from "@xterm/addon-web-links";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { Copy, Eraser, Loader2, RotateCw, TextSelect, ClipboardPaste } from "lucide-react";
-import { onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
+import { Copy, Eraser, ExternalLink, Link2, Loader2, RotateCw, TextSelect, ClipboardPaste } from "../lib/icons";
+import { openUrl, onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
 import { statusColor, type SessionStatus } from "../lib/status";
-import { useMenu } from "./ContextMenu";
+import { useMenu, type MenuItem } from "./ContextMenu";
 import type { Tab } from "../types";
 
 interface Props {
@@ -27,16 +30,41 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
   const sidRef = useRef<string | null>(null);
   const openMenu = useMenu();
 
+  const hoverUrl = useRef<string | null>(null);
+  const theme = useTheme();
+  useEffect(() => { if (termRef.current) termRef.current.options.theme = terminalThemes[theme]; }, [theme]);
+
   useEffect(() => {
     const term = new Terminal({
       fontFamily: '"JetBrains Mono", monospace',
       fontSize: 13,
       cursorBlink: true,
       scrollback: 5000,
-      theme: { background: "#0a0c0f", foreground: "#e2e8f0", cursor: "#fbbf24", selectionBackground: "#2f3644" },
+      theme: terminalThemes[resolve(getMode())],
+    });
+    // Metin seçiliyken Ctrl+C kopyalar (terminale ^C göndermez); seçim yoksa ^C normal gider.
+    term.attachCustomKeyEventHandler((e) => {
+      // Ctrl+V / Ctrl+Shift+V: panodan yapıştır (WebView'da yerel paste olayına güvenme)
+      if (e.type === "keydown" && e.ctrlKey && !e.altKey && e.key.toLowerCase() === "v") {
+        e.preventDefault();
+        readText().then((t) => { if (t) { term.clearSelection(); term.paste(t); term.refresh(0, term.rows - 1); } }).catch(() => {});
+        return false;
+      }
+      if (e.type === "keydown" && e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "c" && term.hasSelection()) {
+        const sel = term.getSelection();
+        writeText(sel).catch(() => {});
+        term.clearSelection();
+        term.refresh(0, term.rows - 1);
+        return false;
+      }
+      return true;
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
+    term.loadAddon(new WebLinksAddon(
+      (e, uri) => { if (e.button === 0) openUrl(uri).catch(() => {}); }, // yalnız sol tık açar; sağ tık menü içindir
+      { hover: (_e, text) => { hoverUrl.current = text; }, leave: () => { hoverUrl.current = null; } },
+    ));
     term.open(el.current!);
     fit.fit();
     termRef.current = term;
@@ -120,9 +148,14 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
         </button>
       </div>
       <div
-        className="flex-1 min-h-0 relative bg-[#0a0c0f]"
+        className="flex-1 min-h-0 relative bg-term-bg"
         onContextMenu={(e) =>
           openMenu(e, [
+            ...(hoverUrl.current ? ((u: string): MenuItem[] => [
+              { label: "Bağlantıyı tarayıcıda aç", icon: <ExternalLink size={13} />, onClick: () => { openUrl(u).catch(() => {}); } },
+              { label: "Bağlantıyı kopyala", icon: <Link2 size={13} />, onClick: () => { writeText(u).catch(() => {}); } },
+              "sep" as const,
+            ])(hoverUrl.current) : []),
             { label: "Kopyala", icon: <Copy size={13} />, disabled: !termRef.current?.hasSelection(), onClick: copy },
             { label: "Yapıştır", icon: <ClipboardPaste size={13} />, disabled: status !== "online", onClick: paste },
             { label: "Tümünü seç", icon: <TextSelect size={13} />, onClick: () => termRef.current?.selectAll() },
@@ -133,16 +166,16 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
       >
         <div ref={el} className="absolute inset-0" />
         {(status === "connecting" || status === "error") && (
-          <div className="absolute inset-0 bg-[#0a0c0f]/90 flex flex-col items-center justify-center gap-3 text-xs z-10">
+          <div className="absolute inset-0 bg-term-bg/90 flex flex-col items-center justify-center gap-3 text-xs z-10">
             {status === "connecting" ? (
               <>
-                <Loader2 size={22} className="animate-spin text-amberwarm-400" />
+                <Loader2 size={22} className="animate-spin text-accent" />
                 <span className="text-slate-300 font-mono">{h.user}@{h.host}:{h.port} bağlanılıyor...</span>
               </>
             ) : (
               <>
-                <span className="text-rose-400 max-w-md text-center px-4">{errorMsg ?? "Bağlantı hatası"}</span>
-                <button onClick={onReconnect} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold">
+                <span className="text-danger max-w-md text-center px-4">{errorMsg ?? "Bağlantı hatası"}</span>
+                <button onClick={onReconnect} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">
                   <RotateCw size={13} /> Yeniden bağlan
                 </button>
               </>

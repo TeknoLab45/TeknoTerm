@@ -4,15 +4,23 @@ export default {
   darkMode: "class",
   theme: {
     extend: {
+      boxShadow: { pop: "var(--shadow-pop)" },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', "monospace"],
       },
       colors: {
-        obsidian: {
-          950: "#090A0D", 900: "#0D0F12", 850: "#13161B", 800: "#181C23",
-          750: "#1E232C", 700: "#242933", 600: "#2F3644",
-        },
+        obsidian: Object.fromEntries(
+          [950, 900, 850, 800, 750, 700, 600].map((k) => [k, `rgb(var(--o-${k}) / <alpha-value>)`])
+        ),
+        slate: Object.fromEntries(
+          [100, 200, 300, 400, 500, 600].map((k) => [k, `rgb(var(--s-${k}) / <alpha-value>)`])
+        ),
+        ...Object.fromEntries(
+          ["accent", "accent-strong", "danger", "success", "info", "warn", "term-bg", "editor-bg", "chart-cpu", "chart-ram", "chart-rx", "chart-tx"]
+            .map((k) => [k, `rgb(var(--${k}) / <alpha-value>)`])
+        ),
+        overlay: "var(--overlay)",
         amberwarm: { 400: "#FBBF24", 500: "#F59E0B", 600: "#E86F3A" },
       },
     },

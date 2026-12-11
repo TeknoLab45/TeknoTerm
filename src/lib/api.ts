@@ -59,3 +59,28 @@ export function fmtSize(n: number) {
   if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
   return `${(n / 1024 ** 3).toFixed(2)} GB`;
 }
+
+export interface ExecResult { status: "done" | "timeout" | "cancelled"; exitCode: number | null }
+export const sshRun = (key: string, host: Host, command: string, timeoutSecs: number) =>
+  invoke<ExecResult>("ssh_run", { key, host, command, timeoutSecs });
+export const sshRunCancel = (key: string) => invoke<void>("ssh_run_cancel", { key });
+export function onExecData(key: string, cb: (bytes: Uint8Array) => void): Promise<UnlistenFn> {
+  return listen<string>(`exec-data-${key}`, (e) => {
+    const bin = atob(e.payload);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    cb(out);
+  });
+}
+
+export const monitorStart = (key: string, host: Host, intervalMs: number) =>
+  invoke<void>("monitor_start", { key, host, intervalMs });
+export const monitorStop = (key: string) => invoke<void>("monitor_stop", { key });
+export const onMonData = (key: string, cb: (p: { out: string; ms: number }) => void) =>
+  listen<{ out: string; ms: number }>(`mon-data-${key}`, (e) => cb(e.payload));
+export const onMonErr = (key: string, cb: (msg: string) => void) => listen<string>(`mon-err-${key}`, (e) => cb(String(e.payload)));
+
+export const openUrl = (url: string) => invoke<void>("open_url", { url });
+
+export const sshTest = (host: Host, secret: string | null, useStored: boolean) =>
+  invoke<number>("ssh_test", { host, secret, useStored });

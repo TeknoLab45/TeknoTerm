@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Columns2, FolderOpen, RefreshCw, SquareTerminal, Zap } from "lucide-react";
+import { Segmented } from "./form";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { Columns2, Globe, FolderOpen, RefreshCw, SquareTerminal, Zap } from "../lib/icons";
 import TerminalView from "./TerminalView";
 import SftpPanel from "./SftpPanel";
 import { sshExec } from "../lib/api";
-import { statusColor, type SessionStatus } from "../lib/status";
+import { type SessionStatus } from "../lib/status";
 import type { Layout, Snippet, Stats, Tab } from "../types";
 
 interface Props {
@@ -27,17 +29,24 @@ interface Props {
 }
 
 const STATS_CMD =
-  `cat /proc/loadavg | cut -d' ' -f1; free -m | awk 'NR==2{print $3" "$2}'; df -h / | awk 'NR==2{print $3" "$2}'; . /etc/os-release 2>/dev/null; echo "$PRETTY_NAME"; uptime -p 2>/dev/null; head -1 /proc/stat`;
+  `cat /proc/loadavg | cut -d' ' -f1; free -m | awk 'NR==2{print $3" "$2}'; df -h / | awk 'NR==2{print $3" "$2" "$5}'; . /etc/os-release 2>/dev/null; echo "$PRETTY_NAME"; uptime -p 2>/dev/null; head -1 /proc/stat`;
 
-function Bar({ label, pct, text }: { label: string; pct: number | null; text: string }) {
-  const v = pct ?? 0;
+/** Kaynak hücresi: üstte ad + metin, altta ilerleme çubuğu ve yüzde. Sol/sağ kenarlıkla ayrılır. */
+function Metric({ label, text, pct }: { label: string; text: string; pct: number | null }) {
+  const v = Math.min(100, Math.max(0, pct ?? 0));
+  const color = v >= 85 ? "bg-rose-500" : v >= 65 ? "bg-amberwarm-500" : "bg-emerald-500";
   return (
-    <div className="flex items-center gap-2 min-w-[130px]">
-      <span className="text-slate-500 w-7">{label}</span>
-      <div className="flex-1 h-1.5 rounded-full bg-obsidian-700 overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${v > 80 ? "bg-amberwarm-500" : "bg-emerald-400"}`} style={{ width: `${Math.min(100, v)}%` }} />
+    <div className="w-[150px] px-3 border-x border-obsidian-700/80 -mx-px flex flex-col gap-1">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-slate-500">{label}</span>
+        <span className="text-slate-200 truncate">{text}</span>
       </div>
-      <span className="text-slate-200 w-[64px] text-right">{text}</span>
+      <div className="flex items-center gap-1.5">
+        <div className="flex-1 h-1.5 rounded-full bg-obsidian-700 overflow-hidden">
+          <div className={`h-full rounded-full transition-all duration-500 ${color}`} style={{ width: `${v}%` }} />
+        </div>
+        <span className="w-8 text-right text-slate-400">{pct === null ? "–" : `%${Math.round(v)}`}</span>
+      </div>
     </div>
   );
 }
@@ -45,9 +54,39 @@ function Bar({ label, pct, text }: { label: string; pct: number | null; text: st
 export default function SessionView(p: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [manual, setManual] = useState(0);
+  // Hızlı çubuk: yanlışlıkla tıklamaya karşı ilk tık "hazırlar", 3 sn içinde ikinci tık çalıştırır.
+  const [armed, setArmed] = useState<string | null>(null);
+  const armTimer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(armTimer.current), []);
+  const quickClick = (sn: Snippet) => {
+    window.clearTimeout(armTimer.current);
+    if (armed === sn.id) {
+      setArmed(null);
+      p.onRunSnippet(sn.command);
+      return;
+    }
+    setArmed(sn.id);
+    armTimer.current = window.setTimeout(() => setArmed(null), 3000);
+  };
+  const [ips, setIps] = useState<{ wan: string; ts: string } | null>(null);
   const cpuPrev = useRef<{ total: number; idle: number } | null>(null);
   const onStatsRef = useRef(p.onStats);
   onStatsRef.current = p.onStats;
+
+  // Genel (WAN) IP ve Tailscale IP: bağlantı başına bir kez, sunucunun kendi gözünden sorulur.
+  useEffect(() => {
+    setIps(null);
+    if (!p.sid || p.status !== "online") return;
+    let stop = false;
+    const cmd = `(curl -fsS --max-time 4 https://api.ipify.org 2>/dev/null || wget -qO- -T4 https://api.ipify.org 2>/dev/null); echo; tailscale ip -4 2>/dev/null | head -1`;
+    sshExec(p.sid, cmd).then((o) => {
+      if (stop) return;
+      const [wan = "", ts = ""] = o.trim().split("\n").map((x) => x.trim());
+      const ok = (v: string) => /^[0-9a-fA-F:.]{3,45}$/.test(v) ? v : "";
+      setIps({ wan: ok(wan), ts: ok(ts) });
+    }).catch(() => {});
+    return () => { stop = true; };
+  }, [p.sid, p.status]);
 
   useEffect(() => {
     if (!p.sid || !p.active || p.status !== "online") return;
@@ -58,7 +97,7 @@ export default function SessionView(p: Props) {
       try {
         const out = (await sshExec(p.sid!, STATS_CMD)).trim().split("\n");
         const [used, total] = (out[1] ?? "0 1").split(" ").map(Number);
-        const [dUsed, dTotal] = (out[2] ?? "- -").split(" ");
+        const [dUsed, dTotal, dPct] = (out[2] ?? "- - 0%").split(" ");
         let cpu: number | null = null;
         const nums = (out[5] ?? "").split(/\s+/).slice(1).map(Number);
         if (nums.length >= 5) {
@@ -75,6 +114,7 @@ export default function SessionView(p: Props) {
             ram: `${(used / 1024).toFixed(1)}/${(total / 1024).toFixed(1)}G`,
             ramPct: total ? Math.round((used / total) * 100) : 0,
             disk: `${dUsed} / ${dTotal}`,
+            diskPct: parseInt(dPct) || 0,
             os: out[3] || "Linux",
             uptime: (out[4] ?? "").replace(/^up /, ""),
             ping: Math.round(performance.now() - t0),
@@ -97,49 +137,49 @@ export default function SessionView(p: Props) {
   const s = p.stats;
   const showTerm = p.layout !== "files";
   const showFiles = p.layout !== "terminal";
-  const seg = (l: Layout, icon: JSX.Element, title: string) => (
-    <button
-      key={l}
-      onClick={() => p.onLayout(l)}
-      title={title}
-      className={`px-2 py-1 flex items-center gap-1 ${p.layout === l ? "bg-amberwarm-500 text-obsidian-950" : "text-slate-400 hover:bg-obsidian-700"}`}
-    >
-      {icon}
-    </button>
-  );
-
   return (
     <div className={`${p.active ? "flex" : "hidden"} flex-1 flex-col min-h-0`}>
       <div className="bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 shrink-0 text-xs">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-obsidian-800 border border-obsidian-700 font-mono text-slate-200">
-            <span className={`w-1.5 h-1.5 rounded-full ${statusColor(p.status)}`} />
+          <button
+            onClick={() => writeText(h.host).then(() => p.notify("IP adresi kopyalandı")).catch(() => {})}
+            title={`IP adresini kopyala (${h.host})`}
+            className="px-2.5 py-1 rounded-full bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-slate-200"
+          >
             {h.user}@{h.host}<span className="text-slate-500">:{h.port}</span>
-          </span>
+          </button>
           {s && <span className="px-2 py-0.5 rounded bg-obsidian-800 border border-obsidian-700 text-slate-400 truncate">{s.os}</span>}
+          {ips?.wan && (
+            <button onClick={() => writeText(ips.wan).then(() => p.notify("WAN IP kopyalandı")).catch(() => {})} title="Genel (WAN) IP adresi. Kopyalamak için tıkla"
+              className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-slate-400 font-mono whitespace-nowrap flex items-center gap-1.5"><Globe size={12} className="text-info shrink-0" />{ips.wan}</button>
+          )}
+          {ips?.ts && (
+            <button onClick={() => writeText(ips.ts).then(() => p.notify("Tailscale IP kopyalandı")).catch(() => {})} title="Tailscale IP adresi; kopyalamak için tıkla"
+              className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-slate-400 font-mono whitespace-nowrap">TS {ips.ts}</button>
+          )}
           {s?.uptime && <span className="text-slate-500 whitespace-nowrap">↑ {s.uptime}</span>}
         </div>
-        <div className="flex items-center gap-4 font-mono text-[11px]">
+        <div className="flex items-center gap-3 font-mono text-[11px]">
           {s && p.status === "online" && (
             <>
-              <Bar label="CPU" pct={s.cpu} text={s.cpu === null ? "–" : `%${s.cpu}`} />
-              <Bar label="RAM" pct={s.ramPct} text={s.ram} />
-              <span className="text-slate-500">Disk <b className="text-slate-200 font-medium">{s.disk}</b></span>
-              <span className="text-slate-500">Ping <b className="text-slate-200 font-medium">{s.ping}ms</b></span>
+              <Metric label="CPU" text={s.cpu === null ? "–" : `%${s.cpu}`} pct={s.cpu} />
+              <Metric label="RAM" text={s.ram} pct={s.ramPct} />
+              <Metric label="Disk" text={s.disk} pct={s.diskPct} />
+              <span className="text-slate-500 pl-3">Ping <b className="text-slate-200 font-medium">{s.ping}ms</b></span>
             </>
           )}
           <button onClick={() => setManual((m) => m + 1)} disabled={p.status !== "online"} title="Yenile" className="ico disabled:opacity-30">
             <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
           </button>
-          <div className="flex rounded-md overflow-hidden border border-obsidian-700">
-            {seg("split", <Columns2 size={13} />, "Terminal + Dosyalar")}
-            {seg("terminal", <SquareTerminal size={13} />, "Yalnız terminal")}
-            {seg("files", <FolderOpen size={13} />, "Yalnız dosyalar")}
-          </div>
+          <Segmented size="sm" value={p.layout} onChange={p.onLayout} options={[
+            { value: "split", icon: <Columns2 size={13} />, title: "Terminal + Dosyalar" },
+            { value: "terminal", icon: <SquareTerminal size={13} />, title: "Yalnız terminal" },
+            { value: "files", icon: <FolderOpen size={13} />, title: "Yalnız dosyalar" },
+          ]} />
         </div>
       </div>
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        <section className={`${showTerm ? "flex" : "hidden"} flex-1 flex-col bg-[#0a0c0f] lg:border-r border-obsidian-700/80 min-w-0 min-h-[220px]`}>
+        <section className={`${showTerm ? "flex" : "hidden"} flex-1 flex-col bg-term-bg lg:border-r border-obsidian-700/80 min-w-0 min-h-[220px]`}>
           <TerminalView
             tab={p.tab}
             active={p.active}
@@ -151,14 +191,23 @@ export default function SessionView(p: Props) {
             onStatus={p.onStatus}
             onReconnect={p.onReconnect}
           />
-          {p.snippets.length > 0 && (
+          {p.snippets.some((sn) => sn.quick !== false) && (
             <div className="px-3 py-1.5 bg-obsidian-850/90 border-t border-obsidian-700/60 flex items-center gap-1.5 overflow-x-auto shrink-0">
               <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mr-1 shrink-0 flex items-center gap-1"><Zap size={11} /> Hızlı:</span>
-              {p.snippets.slice(0, 8).map((sn) => (
-                <button key={sn.id} disabled={p.status !== "online"} title={sn.command} onClick={() => p.onRunSnippet(sn.command)}
-                  className="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 font-mono text-[11px] text-slate-300 hover:text-amberwarm-400 shrink-0 disabled:opacity-40">
-                  {sn.name}
-                </button>
+              {p.snippets.filter((sn) => sn.quick !== false).slice(0, 8).map((sn) => (
+                <div key={sn.id} className="relative shrink-0">
+                  <button disabled={p.status !== "online"} title={armed === sn.id ? "Çalıştırmak için tekrar tıkla" : `${sn.command}
+
+Çalıştırmak için iki kez tıkla`} onClick={() => quickClick(sn)}
+                    className={`px-2 py-0.5 rounded border font-mono text-[11px] disabled:opacity-40 ${armed === sn.id ? "bg-amberwarm-500/10 border-amberwarm-500/70 text-accent" : "bg-obsidian-800 hover:bg-obsidian-700 border-obsidian-700 text-slate-300 hover:text-accent"}`}>
+                    {sn.name}
+                  </button>
+                  {armed === sn.id && (
+                    <div className="absolute left-0 right-0 -bottom-[5px] h-[3px] rounded-full bg-obsidian-700 overflow-hidden">
+                      <div key={armed} className="quick-countdown h-full rounded-full bg-amberwarm-500" />
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           )}

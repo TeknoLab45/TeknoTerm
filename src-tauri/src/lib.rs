@@ -4,18 +4,36 @@ mod store;
 
 use tauri::Manager;
 
+/// Yalnız http/https bağlantıları varsayılan tarayıcıda açar (kabuk yorumlamasına girmeden).
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err("yalnız http/https bağlantıları açılır".into());
+    }
+    #[cfg(windows)]
+    let r = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn();
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(&url).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(&url).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(ssh::Sessions::default())
+        .manage(ssh::Runs::default())
+        .manage(ssh::Monitors::default())
         .setup(|app| {
             // Ana pencere etiketi capabilities ile eşleşmeli.
             let _ = app.get_webview_window("main");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            open_url,
             store::store_load,
             store::store_save,
             store::secret_set,
@@ -26,6 +44,11 @@ pub fn run() {
             ssh::ssh_resize,
             ssh::ssh_disconnect,
             ssh::ssh_exec,
+            ssh::ssh_run,
+            ssh::ssh_run_cancel,
+            ssh::ssh_test,
+            ssh::monitor_start,
+            ssh::monitor_stop,
             sftp::sftp_list,
             sftp::sftp_read_text,
             sftp::sftp_write_text,

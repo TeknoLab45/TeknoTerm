@@ -1,41 +1,65 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { X } from "../lib/icons";
 
-// Esc yalnızca en üstteki modalı kapatır.
-const stack: symbol[] = [];
+// Esc yalnızca en üstteki katmanı (modal ya da açık açılır liste) kapatır.
+const stack: Array<{ id: symbol; onEsc: () => void }> = [];
+let escBound = false;
+function bindEsc() {
+  if (escBound) return;
+  escBound = true;
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || stack.length === 0) return;
+    e.stopPropagation();
+    stack[stack.length - 1].onEsc();
+  }, true);
+}
+/** Açık bir açılır liste vb. için Esc katmanı: modalın üstünde yer alır. */
+export function useEscLayer(active: boolean, onEsc: () => void) {
+  const fn = useRef(onEsc);
+  fn.current = onEsc;
+  useEffect(() => {
+    if (!active) return;
+    bindEsc();
+    const entry = { id: Symbol("esc"), onEsc: () => fn.current() };
+    stack.push(entry);
+    return () => { const i = stack.indexOf(entry); if (i >= 0) stack.splice(i, 1); };
+  }, [active]);
+}
 
 export function Modal({ title, onClose, children, size = "md" }: {
-  title: ReactNode; onClose: () => void; children: ReactNode; size?: "sm" | "md" | "lg";
+  title: ReactNode; onClose: () => void; children: ReactNode; size?: "sm" | "md" | "lg" | "form";
 }) {
   const downOnBackdrop = useRef(false);
-  const id = useRef(Symbol("modal"));
+  const panel = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
+  useEscLayer(true, () => closeRef.current());
   useEffect(() => {
-    const me = id.current;
-    stack.push(me);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && stack[stack.length - 1] === me) {
-        e.stopPropagation();
-        closeRef.current();
-      }
+      if (e.key !== "Tab" || !panel.current) return;
+      // Yalnız en üstteki modal odağı döndürür (açılır liste açıkken değil)
+      const modals = document.querySelectorAll("[data-modal-panel]");
+      if (modals[modals.length - 1] !== panel.current) return;
+      const f = [...panel.current.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+        .filter((x) => !(x as HTMLButtonElement).disabled && x.offsetParent !== null && x.tabIndex >= 0);
+      if (f.length === 0) return;
+      const i = f.indexOf(document.activeElement as HTMLElement);
+      e.preventDefault();
+      f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
     };
     window.addEventListener("keydown", onKey, true);
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      stack.splice(stack.indexOf(me), 1);
-    };
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  const width = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-3xl" }[size];
+  const width = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-3xl", form: "max-w-lg" }[size];
   return (
     <div
       onMouseDown={(e) => { downOnBackdrop.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (downOnBackdrop.current && e.target === e.currentTarget) onClose(); downOnBackdrop.current = false; }}
-      className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-4"
     >
-      <div className={`bg-obsidian-850 border border-obsidian-700 rounded-xl w-full ${width} shadow-2xl animate-panel max-h-[90vh] flex flex-col`}>
+      <div ref={panel} data-modal-panel className={`bg-obsidian-850 border border-obsidian-700 rounded-xl w-full ${width} shadow-pop animate-panel max-h-[90vh] flex flex-col`}>
         <div className="px-4 py-3 border-b border-obsidian-700 flex items-center justify-between shrink-0 min-w-0">
           <h3 className="text-sm font-semibold text-slate-100 truncate min-w-0">{title}</h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-200 ml-3" title="Kapat"><X size={16} /></button>
@@ -93,7 +117,7 @@ function ConfirmView({ o, onResult }: { o: ConfirmOpts; onResult: (v: boolean) =
         <div className="flex justify-end gap-2">
           <button onClick={() => onResult(false)} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
           <button ref={btn} onClick={() => onResult(true)}
-            className={`px-4 py-2 rounded-lg font-semibold ${o.danger ? "bg-rose-600 hover:bg-rose-500 text-white" : "bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950"}`}>
+            className={`px-4 py-2 rounded-lg font-semibold ${o.danger ? "bg-rose-600 hover:bg-rose-500 text-white" : "bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D]"}`}>
             {o.confirmLabel ?? (o.danger ? "Sil" : "Tamam")}
           </button>
         </div>
@@ -122,10 +146,10 @@ function PromptView({ o, onResult }: { o: PromptOpts; onResult: (v: string | nul
       >
         {o.label && <span className="text-slate-400">{o.label}</span>}
         <input ref={ref} className="inp font-mono" value={v} onChange={(e) => { setV(e.target.value); setError(null); }} />
-        {error && <p className="text-rose-400">{error}</p>}
+        {error && <p className="text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={() => onResult(null)} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-obsidian-950 font-semibold">{o.confirmLabel ?? "Tamam"}</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">{o.confirmLabel ?? "Tamam"}</button>
         </div>
       </form>
     </Modal>

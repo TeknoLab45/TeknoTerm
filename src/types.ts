@@ -9,12 +9,16 @@ export interface Host {
   user: string;
   auth: AuthKind;
   keyPath?: string;
+  /** Keyring kaydının türü: sunucu parolası mı, anahtar parolası mı (yoksa auth'tan türetilir). */
+  secretKind?: "password" | "passphrase";
 }
 
 export interface Snippet {
   id: string;
   name: string;
   command: string;
+  /** Terminal altındaki hızlı çubukta göster (yoksa eski kayıtlar için açık sayılır). */
+  quick?: boolean;
 }
 
 export interface Store {
@@ -46,6 +50,7 @@ export interface Stats {
   ram: string;
   ramPct: number;
   disk: string;
+  diskPct: number;
   os: string;
   uptime: string;
   ping: number;
