@@ -8,7 +8,8 @@ import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
 import { bestStatus, statusColor, type SessionStatus } from "./lib/status";
 import SessionView from "./components/SessionView";
-import { HostForm, Palette, PasswordPrompt, SnippetsModal, type PaletteItem } from "./components/Modals";
+import { HostForm, Palette, PasswordPrompt, type PaletteItem } from "./components/Modals";
+import SnippetsPage from "./components/SnippetsPage";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
 
@@ -16,6 +17,7 @@ const win = getCurrentWindow();
 const LAYOUT_KEY = "teknoterm.layout";
 const THEME_KEY = "teknoterm.theme";
 type Theme = "dark" | "light";
+const SNIPPETS_TAB = "__snippets__";
 
 export default function App() {
   const { confirm } = useDialogs();
@@ -41,7 +43,13 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [hostForm, setHostForm] = useState<{ host: Host | null } | null>(null);
   const [pwPrompt, setPwPrompt] = useState<Host | null>(null);
-  const [showSnippets, setShowSnippets] = useState(false);
+  const [snippetsOpen, setSnippetsOpen] = useState(false);
+  const lastSessionId = useRef<string | null>(null);
+  const openSnippets = () => { setSnippetsOpen(true); setActiveId(SNIPPETS_TAB); };
+  const closeSnippets = () => {
+    setSnippetsOpen(false);
+    if (activeId === SNIPPETS_TAB) setActiveId(tabs.find((t) => t.id === lastSessionId.current)?.id ?? tabs[tabs.length - 1]?.id ?? null);
+  };
   const [showPalette, setShowPalette] = useState(false);
   const [picker, setPicker] = useState(false);
   const [pickerQ, setPickerQ] = useState("");
@@ -118,7 +126,7 @@ export default function App() {
   const closeTabs = (ids: string[]) => {
     setTabs((x) => {
       const rest = x.filter((t) => !ids.includes(t.id));
-      if (activeId && ids.includes(activeId)) setActiveId(rest.length ? rest[rest.length - 1].id : null);
+      if (activeId && ids.includes(activeId)) setActiveId(rest.length ? rest[rest.length - 1].id : snippetsOpen ? SNIPPETS_TAB : null);
       return rest;
     });
   };
@@ -148,11 +156,13 @@ export default function App() {
   };
 
   const active = tabs.find((t) => t.id === activeId) ?? null;
-  const activeSid = active ? sids[active.id] : undefined;
-  const canRun = !!activeSid && statuses[active!.id] === "online";
+  if (active) lastSessionId.current = active.id;
+  const target = active ?? tabs.find((t) => t.id === lastSessionId.current) ?? null;
+  const targetSid = target ? sids[target.id] : undefined;
+  const canRun = !!targetSid && statuses[target!.id] === "online";
 
   const runSnippet = async (command: string) => {
-    if (!activeSid) return;
+    if (!targetSid) return;
     const lines = command.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
     if (lines.length > 1) {
       const ok = await confirm({
@@ -162,7 +172,7 @@ export default function App() {
       });
       if (!ok) return;
     }
-    sshWrite(activeSid, lines.join("\r") + "\r");
+    sshWrite(targetSid, lines.join("\r") + "\r");
   };
 
   const hostTabs = (h: Host) => tabs.filter((t) => t.host.id === h.id);
@@ -212,7 +222,7 @@ export default function App() {
     { label: "Görünüm: Yalnız terminal", hint: "", run: () => setLayout("terminal") },
     { label: "Görünüm: Yalnız dosyalar", hint: "", run: () => setLayout("files") },
     { label: "Yeni sunucu ekle", hint: "", run: () => setHostForm({ host: null }) },
-    { label: "Snippetleri yönet", hint: "", run: () => setShowSnippets(true) },
+    { label: "Snippetleri yönet", hint: "", run: openSnippets },
   ];
 
   return (
@@ -229,7 +239,7 @@ export default function App() {
           <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700">Ctrl+K</kbd>
         </button>
         <div className="flex items-center h-10">
-          <button onClick={() => setShowSnippets(true)} className="btn-s mr-2 flex items-center gap-1"><Zap size={12} className="text-amberwarm-400" /> Snippetler</button>
+          <button onClick={openSnippets} className="btn-s mr-2 flex items-center gap-1"><Zap size={12} className="text-amberwarm-400" /> Snippetler</button>
           <button onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} className="btn-s mr-2 !px-1.5 flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
             {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
           </button>
@@ -300,6 +310,14 @@ export default function App() {
                   <button onClick={(e) => { e.stopPropagation(); closeTabs([t.id]); }} className="w-5 h-5 rounded hover:bg-obsidian-600 text-slate-500 flex items-center justify-center"><X size={12} /></button>
                 </div>
               ))}
+              {snippetsOpen && (
+                <div onClick={() => setActiveId(SNIPPETS_TAB)} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); closeSnippets(); } }}
+                  className={`flex items-center gap-2 pl-3 pr-1.5 h-7 rounded-md text-xs cursor-pointer border shrink-0 ${activeId === SNIPPETS_TAB ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
+                  <Zap size={12} className="text-amberwarm-400" />
+                  <span className="whitespace-nowrap">Snippetler</span>
+                  <button onClick={(e) => { e.stopPropagation(); closeSnippets(); }} className="w-5 h-5 rounded hover:bg-obsidian-600 text-slate-500 flex items-center justify-center"><X size={12} /></button>
+                </div>
+              )}
             </div>
             <div className="relative shrink-0">
             <button onClick={() => { setPicker((v) => !v); setPickerQ(""); }} className="h-7 px-1.5 rounded-md hover:bg-obsidian-800 text-slate-400 shrink-0 flex items-center gap-0.5" title="Yeni oturum">
@@ -336,8 +354,14 @@ export default function App() {
             </div>
           </div>
 
-          {tabs.length === 0 && (
+          {tabs.length === 0 && !snippetsOpen && (
             <div className="flex-1 flex items-center justify-center text-sm text-slate-500">Soldan bir sunucuya tıklayın ya da Ctrl+K kullanın.</div>
+          )}
+          {snippetsOpen && (
+            <div className={activeId === SNIPPETS_TAB ? "flex-1 flex min-h-0" : "hidden"}>
+              <SnippetsPage snippets={store.snippets} canRun={canRun} targetName={target?.host.name ?? null}
+                onChange={(sn) => persist({ ...store, snippets: sn })} onRun={runSnippet} />
+            </div>
           )}
           {tabs.map((t) => (
             <SessionView
@@ -376,7 +400,6 @@ export default function App() {
             setPwPrompt(null);
           }} />
       )}
-      {showSnippets && <SnippetsModal snippets={store.snippets} canRun={canRun} onChange={(s) => persist({ ...store, snippets: s })} onRun={(s) => runSnippet(s.command)} onClose={() => setShowSnippets(false)} />}
       {showPalette && <Palette items={paletteItems} onClose={() => setShowPalette(false)} />}
       {toast && <div className="fixed bottom-4 right-4 bg-obsidian-800 border border-amberwarm-500/40 text-slate-100 px-3.5 py-2.5 rounded-lg shadow-xl text-xs z-[80] max-w-md">{toast}</div>}
     </div>
