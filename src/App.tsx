@@ -293,7 +293,7 @@ export default function App() {
           <div className="h-10 bg-obsidian-850/90 border-b border-obsidian-700/80 flex items-center px-2 gap-1 shrink-0 relative">
             <div className="flex items-center gap-1 overflow-x-auto min-w-0">
               {tabs.map((t) => (
-                <div key={t.id} onClick={() => activate(t.id)} onContextMenu={(e) => openMenu(e, tabMenu(t))}
+                <div key={t.id} onClick={() => activate(t.id)} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); closeTabs([t.id]); } }} onContextMenu={(e) => openMenu(e, tabMenu(t))}
                   className={`flex items-center gap-2 pl-3 pr-1.5 h-7 rounded-md text-xs cursor-pointer border shrink-0 ${t.id === activeId ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[t.id] ?? "connecting")}`} />
                   <span className="whitespace-nowrap">{t.host.name}</span>
@@ -317,7 +317,7 @@ export default function App() {
                       <div key={g}>
                         <div className="px-2 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-slate-500">{g}</div>
                         {hs.map((h) => (
-                          <button key={h.id} onClick={() => { setPicker(false); connect(h, true); }} className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 text-left">
+                          <button key={h.id} disabled={tabs.some((t) => t.host.id === h.id)} onClick={() => { setPicker(false); connect(h, true); }} className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 text-left disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent" title={tabs.some((t) => t.host.id === h.id) ? "Zaten açık" : undefined}>
                             <span className={`w-2 h-2 rounded-full ${statusColor(hostStatus(h))}`} />
                             <span className="text-xs text-slate-200 flex-1 truncate">{h.name}</span>
                             <span className="text-[10px] font-mono text-slate-500">{h.user}@{h.host}</span>
