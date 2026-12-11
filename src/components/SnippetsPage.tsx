@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Checkbox, Select } from "./form";
 import { ChevronDown, ChevronRight, Copy, Play, Plus, Save, Search, Square, Trash2, X, Zap } from "../lib/icons";
 import type { Host, Snippet } from "../types";
 import { onExecData, secretHas, sshRun, sshRunCancel, uid } from "../lib/api";
@@ -221,21 +222,19 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
                         <div key={g}>
                           <div className="px-2 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-slate-500">{g}</div>
                           {hs.map((h) => (
-                            <label key={h.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 cursor-pointer">
-                              <input type="checkbox" className="accent-amber-500" checked={selHosts.includes(h.id)} onChange={() => toggleHost(h.id)} />
+                            <div key={h.id} onClick={() => toggleHost(h.id)} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 cursor-pointer">
+                              <span onClick={(e) => e.stopPropagation()}><Checkbox checked={selHosts.includes(h.id)} onChange={() => toggleHost(h.id)} /></span>
                               <span className="text-xs text-slate-200 flex-1 truncate">{h.name}</span>
                               <span className="text-[10px] font-mono text-slate-500">{h.user}@{h.host}</span>
-                            </label>
+                            </div>
                           ))}
                         </div>
                       ))}
                     </div>
                     <div className="p-2 border-t border-obsidian-700 flex items-center gap-2">
-                      <label className="text-[11px] text-slate-400 flex items-center gap-1.5">Zaman aşımı
-                        <select value={timeoutSecs} onChange={(e) => setTimeoutSecs(Number(e.target.value))} className="bg-obsidian-900 border border-obsidian-700 rounded px-1 py-0.5 text-slate-200">
-                          {[10, 20, 30, 60, 120].map((n) => <option key={n} value={n}>{n} sn</option>)}
-                        </select>
-                      </label>
+                      <div className="text-[11px] text-slate-400 flex items-center gap-1.5">Zaman aşımı
+                        <Select compact value={timeoutSecs} onChange={setTimeoutSecs} options={[10, 20, 30, 60, 120].map((n) => ({ value: n, label: `${n} sn` }))} />
+                      </div>
                       <div className="flex-1" />
                       <button onClick={start} disabled={validSel.length === 0 || running} className="px-3 py-1.5 rounded-md bg-amberwarm-500 text-[#090A0D] text-xs font-semibold disabled:opacity-40">
                         {running ? "Çalışıyor..." : `Başlat (${validSel.length})`}
@@ -248,11 +247,10 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
             <button onClick={save} disabled={!dirty} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5 disabled:!text-slate-500 disabled:!border-obsidian-700 !border-amberwarm-500/60 !text-accent"><Save size={12} /> Kaydet</button>
             <button onClick={remove} className="btn-s !px-2 !py-1.5 hover:!text-danger" title="Sil"><Trash2 size={13} /></button>
           </div>
-          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none w-fit">
-            <input type="checkbox" className="accent-amber-500" checked={quick} onChange={(e) => setQuick(e.target.checked)} />
+          <Checkbox checked={quick} onChange={setQuick} className="text-xs text-slate-300 w-fit">
             Terminal altındaki hızlı çubukta göster
             <span className="text-[10px] text-slate-500">(Kaydet ile geçerli olur; çubuk en çok 8 snippet gösterir)</span>
-          </label>
+          </Checkbox>
           <BashEditor value={cmd} onChange={setCmd} onSave={save} />
           <div className="text-[10px] text-slate-500">Ctrl+S kaydeder · Tab iki boşluk ekler · Çalıştır: seçili sunucularda ayrı bağlantıyla, terminal sekmelerinden bağımsız çalışır</div>
           {cards.length > 0 && (

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Segmented } from "./form";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Columns2, Globe, FolderOpen, RefreshCw, SquareTerminal, Zap } from "../lib/icons";
 import TerminalView from "./TerminalView";
@@ -136,17 +137,6 @@ export default function SessionView(p: Props) {
   const s = p.stats;
   const showTerm = p.layout !== "files";
   const showFiles = p.layout !== "terminal";
-  const seg = (l: Layout, icon: JSX.Element, title: string) => (
-    <button
-      key={l}
-      onClick={() => p.onLayout(l)}
-      title={title}
-      className={`px-2 py-1 flex items-center gap-1 ${p.layout === l ? "bg-amberwarm-500 text-[#090A0D]" : "text-slate-400 hover:bg-obsidian-700"}`}
-    >
-      {icon}
-    </button>
-  );
-
   return (
     <div className={`${p.active ? "flex" : "hidden"} flex-1 flex-col min-h-0`}>
       <div className="bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 shrink-0 text-xs">
@@ -181,11 +171,11 @@ export default function SessionView(p: Props) {
           <button onClick={() => setManual((m) => m + 1)} disabled={p.status !== "online"} title="Yenile" className="ico disabled:opacity-30">
             <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
           </button>
-          <div className="flex rounded-md overflow-hidden border border-obsidian-700">
-            {seg("split", <Columns2 size={13} />, "Terminal + Dosyalar")}
-            {seg("terminal", <SquareTerminal size={13} />, "Yalnız terminal")}
-            {seg("files", <FolderOpen size={13} />, "Yalnız dosyalar")}
-          </div>
+          <Segmented size="sm" value={p.layout} onChange={p.onLayout} options={[
+            { value: "split", icon: <Columns2 size={13} />, title: "Terminal + Dosyalar" },
+            { value: "terminal", icon: <SquareTerminal size={13} />, title: "Yalnız terminal" },
+            { value: "files", icon: <FolderOpen size={13} />, title: "Yalnız dosyalar" },
+          ]} />
         </div>
       </div>
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">

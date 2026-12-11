@@ -59,6 +59,8 @@ pub struct Client {
     known_hosts: std::path::PathBuf,
     id: String,
     mismatch: Arc<StdMutex<bool>>,
+    /// false: ilk görülen sunucu anahtarı kaydedilmez (bağlantı testi iz bırakmaz)
+    record: bool,
 }
 
 impl client::Handler for Client {
@@ -79,6 +81,7 @@ impl client::Handler for Client {
                 *self.mismatch.lock().unwrap() = true;
                 Ok(false)
             }
+            None if !self.record => Ok(true),
             None => {
                 map.insert(self.id.clone(), fp);
                 if let Ok(s) = serde_json::to_string_pretty(&map) {
@@ -91,12 +94,13 @@ impl client::Handler for Client {
 }
 
 /// Sunucuya bağlanıp kimlik doğrular (terminal ve toplu çalıştırma ortak kullanır).
-async fn open_handle(app: &AppHandle, host: &HostArg, secret: Option<String>) -> Result<Handle, String> {
+async fn open_handle(app: &AppHandle, host: &HostArg, secret: Option<String>, record: bool) -> Result<Handle, String> {
     let mismatch = Arc::new(StdMutex::new(false));
     let client = Client {
         known_hosts: data_dir(app)?.join("known_hosts.json"),
         id: format!("{}:{}", host.host, host.port),
         mismatch: mismatch.clone(),
+        record,
     };
     let config = Arc::new(client::Config {
         keepalive_interval: Some(Duration::from_secs(30)),
@@ -181,7 +185,7 @@ pub async fn ssh_connect(
     rows: u32,
 ) -> Result<String, String> {
     let secret = secret.or_else(|| secret_get(&host.id));
-    let handle = open_handle(&app, &host, secret).await?;
+    let handle = open_handle(&app, &host, secret, true).await?;
 
     let mut channel = handle.channel_open_session().await.map_err(|e| format!("Kanal açılamadı: {e}"))?;
     channel
@@ -286,7 +290,7 @@ async fn run_inner(app: &AppHandle, key: &str, host: HostArg, command: String, t
     if host.auth != "key" && secret.is_none() {
         return Err("Parola kayıtlı değil".into());
     }
-    let handle = tokio::time::timeout(Duration::from_secs(15), open_handle(app, &host, secret))
+    let handle = tokio::time::timeout(Duration::from_secs(15), open_handle(app, &host, secret, true))
         .await
         .map_err(|_| "Bağlantı zaman aşımı (15 sn)".to_string())??;
     let mut ch = handle.channel_open_session().await.map_err(|e| format!("Kanal açılamadı: {e}"))?;
@@ -377,7 +381,7 @@ pub fn monitor_start(app: AppHandle, mons: State<'_, Monitors>, key: String, hos
     let every = Duration::from_millis(interval_ms.clamp(1000, 60000));
     let h = tauri::async_runtime::spawn(async move {
         loop {
-            match tokio::time::timeout(Duration::from_secs(15), open_handle(&app, &host, secret.clone())).await {
+            match tokio::time::timeout(Duration::from_secs(15), open_handle(&app, &host, secret.clone(), true)).await {
                 Err(_) => { let _ = app.emit(&ev_err, "Bağlantı zaman aşımı"); }
                 Ok(Err(e)) => { let _ = app.emit(&ev_err, e); }
                 Ok(Ok(handle)) => {
@@ -410,4 +414,17 @@ pub fn monitor_stop(mons: State<'_, Monitors>, key: String) {
     if let Some(h) = mons.0.lock().unwrap().remove(&key) {
         h.abort();
     }
+}
+
+/// Bağlantıyı dener (bağlan + kimlik doğrula + kapat); hiçbir şey kaydetmez. Dönüş: süre (ms).
+#[tauri::command]
+pub async fn ssh_test(app: AppHandle, host: HostArg, secret: Option<String>, use_stored: bool) -> Result<u64, String> {
+    let secret = if secret.as_deref().unwrap_or("").is_empty() && use_stored { secret_get(&host.id) } else { secret };
+    let t0 = std::time::Instant::now();
+    let handle = tokio::time::timeout(Duration::from_secs(15), open_handle(&app, &host, secret, false))
+        .await
+        .map_err(|_| "Bağlantı zaman aşımı (15 sn)".to_string())??;
+    let ms = t0.elapsed().as_millis() as u64;
+    let _ = handle.disconnect(russh::Disconnect::ByApplication, "", "en").await;
+    Ok(ms)
 }

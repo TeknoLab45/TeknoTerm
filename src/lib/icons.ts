@@ -49,4 +49,9 @@ export {
   IconWorld as Globe,
   IconCheck as Check,
   IconAlertTriangle as AlertTriangle,
+  IconEyeOff as EyeOff,
+  IconKey as Key,
+  IconLock as Lock,
+  IconAlertCircle as AlertCircle,
+  IconCircleCheck as CircleCheck,
 } from "@tabler/icons-react";

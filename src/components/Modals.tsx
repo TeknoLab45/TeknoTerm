@@ -1,59 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
 import { Pencil, Play, Trash2 } from "../lib/icons";
 import type { Host, Snippet } from "../types";
 import { uid } from "../lib/api";
 import { Modal } from "./Dialogs";
-
-export function HostForm({ initial, groups, onSave, onClose }: {
-  initial: Host | null; groups: string[]; onSave: (h: Host, secret: string) => void; onClose: () => void;
-}) {
-  const [h, setH] = useState<Host>(
-    initial ?? { id: uid(), name: "", group: groups[0] ?? "GENEL", host: "", port: 22, user: "root", auth: "password" },
-  );
-  const [secret, setSecret] = useState("");
-  const set = <K extends keyof Host>(k: K, v: Host[K]) => setH({ ...h, [k]: v });
-  return (
-    <Modal title={initial ? "Sunucuyu Düzenle" : "Yeni SSH / SFTP Sunucusu"} onClose={onClose}>
-      <form
-        onSubmit={(e) => { e.preventDefault(); onSave({ ...h, group: h.group.trim() || "GENEL" }, secret); }}
-        className="p-4 space-y-3 text-xs"
-      >
-        <label className="block"><span className="text-slate-400">Etiket</span>
-          <input required className="inp mt-1" value={h.name} onChange={(e) => set("name", e.target.value)} placeholder="hetzner-db-01" /></label>
-        <div className="grid grid-cols-3 gap-2">
-          <label className="col-span-2 block"><span className="text-slate-400">IP / Hostname</span>
-            <input required className="inp mt-1 font-mono" value={h.host} onChange={(e) => set("host", e.target.value)} /></label>
-          <label className="block"><span className="text-slate-400">Port</span>
-            <input type="number" min={1} max={65535} className="inp mt-1 font-mono" value={h.port} onChange={(e) => set("port", Number(e.target.value) || 22)} /></label>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="block"><span className="text-slate-400">Kullanıcı</span>
-            <input required className="inp mt-1 font-mono" value={h.user} onChange={(e) => set("user", e.target.value)} /></label>
-          <label className="block"><span className="text-slate-400">Grup</span>
-            <input list="groups" className="inp mt-1" value={h.group} onChange={(e) => set("group", e.target.value)} />
-            <datalist id="groups">{groups.map((g) => <option key={g} value={g} />)}</datalist></label>
-        </div>
-        <div className="flex gap-4 text-slate-300">
-          <label><input type="radio" checked={h.auth === "password"} onChange={() => set("auth", "password")} /> Parola</label>
-          <label><input type="radio" checked={h.auth === "key"} onChange={() => set("auth", "key")} /> SSH anahtarı</label>
-        </div>
-        {h.auth === "key" && (
-          <div className="flex gap-2">
-            <input required className="inp font-mono" placeholder="C:\Users\...\.ssh\id_ed25519" value={h.keyPath ?? ""} onChange={(e) => set("keyPath", e.target.value)} />
-            <button type="button" className="btn-s" onClick={async () => { const f = await open({ multiple: false }); if (typeof f === "string") set("keyPath", f); }}>Seç</button>
-          </div>
-        )}
-        <label className="block"><span className="text-slate-400">{h.auth === "key" ? "Anahtar parolası (isteğe bağlı)" : "Parola"} — Windows Kimlik Bilgileri Yöneticisi'nde saklanır</span>
-          <input type="password" className="inp mt-1" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={initial ? "(değiştirmek için yazın)" : ""} /></label>
-        <div className="pt-2 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">Kaydet</button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
+import { Checkbox, PasswordInput } from "./form";
 
 export function PasswordPrompt({ host, onSubmit, onClose }: { host: Host; onSubmit: (secret: string, remember: boolean) => void; onClose: () => void }) {
   const [pw, setPw] = useState("");
@@ -61,8 +11,8 @@ export function PasswordPrompt({ host, onSubmit, onClose }: { host: Host; onSubm
   return (
     <Modal title={`${host.user}@${host.host} parolası`} size="sm" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); onSubmit(pw, rem); }} className="p-4 space-y-3 text-xs">
-        <input autoFocus type="password" className="inp" value={pw} onChange={(e) => setPw(e.target.value)} />
-        <label className="flex items-center gap-2 text-slate-400"><input type="checkbox" checked={rem} onChange={(e) => setRem(e.target.checked)} /> Hatırla (Windows Kimlik Bilgileri Yöneticisi)</label>
+        <PasswordInput autoFocus value={pw} onChange={setPw} />
+        <Checkbox checked={rem} onChange={setRem} className="text-slate-400">Hatırla (Windows Kimlik Bilgileri Yöneticisi)</Checkbox>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
           <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 text-[#090A0D] font-semibold">Bağlan</button>

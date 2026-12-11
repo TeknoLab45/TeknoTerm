@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Checkbox } from "./form";
 import { Modal } from "./Dialogs";
 
 const ROWS = ["Sahip", "Grup", "Diğer"];
@@ -33,7 +34,7 @@ export default function PermsDialog({ name, mode, onApply, onClose }: {
               <tr key={r}>
                 <td className="text-left text-slate-300 py-1">{r}</td>
                 {COLS.map((c, ci) => (
-                  <td key={c}><input type="checkbox" checked={(m & bit(ri, ci)) !== 0} onChange={() => toggle(ri, ci)} /></td>
+                  <td key={c}><Checkbox checked={(m & bit(ri, ci)) !== 0} onChange={() => toggle(ri, ci)} /></td>
                 ))}
               </tr>
             ))}

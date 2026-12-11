@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Checkbox, Segmented, Select } from "./form";
 import { ChevronDown, LayoutGrid, List, Rows3, Server } from "../lib/icons";
 import type { Host } from "../types";
 import { monitorStart, monitorStop, onMonData, onMonErr, secretHas, uid } from "../lib/api";
@@ -141,19 +142,14 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
         <h1 className="text-sm font-semibold text-slate-100">Dashboard</h1>
         <span className="text-[11px] text-slate-500">canlı · {interval} sn · yalnız bu sayfa açıkken güncellenir</span>
         <div className="flex-1" />
-        <div className="flex items-center rounded-md border border-obsidian-700 overflow-hidden">
-          {([["cards", "Kartlar", LayoutGrid], ["list", "Liste", List], ["compact", "Kompakt", Rows3]] as const).map(([v, label, Icon]) => (
-            <button key={v} onClick={() => setView(v)} title={label}
-              className={`h-7 px-2.5 flex items-center gap-1.5 text-[11px] ${view === v ? "bg-obsidian-700 text-accent" : "bg-obsidian-850 text-slate-400 hover:bg-obsidian-800"}`}>
-              <Icon size={13} /> {label}
-            </button>
-          ))}
+        <Segmented size="sm" value={view} onChange={setView} options={[
+          { value: "cards", label: "Kartlar", icon: <LayoutGrid size={13} /> },
+          { value: "list", label: "Liste", icon: <List size={13} /> },
+          { value: "compact", label: "Kompakt", icon: <Rows3 size={13} /> },
+        ]} />
+        <div className="text-[11px] text-slate-400 flex items-center gap-1.5">Yenileme
+          <Select compact value={interval} onChange={setIntervalSec} options={[2, 3, 5, 10, 30].map((n) => ({ value: n, label: `${n} sn` }))} />
         </div>
-        <label className="text-[11px] text-slate-400 flex items-center gap-1.5">Yenileme
-          <select value={interval} onChange={(e) => setIntervalSec(Number(e.target.value))} className="bg-obsidian-900 border border-obsidian-700 rounded px-1 py-0.5 text-slate-200">
-            {[2, 3, 5, 10, 30].map((n) => <option key={n} value={n}>{n} sn</option>)}
-          </select>
-        </label>
         <div className="relative">
           <button onClick={() => setMenu((v) => !v)} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5"><Server size={12} /> Sunucular ({selected.length}/{hosts.length}) <ChevronDown size={11} /></button>
           {menu && (
@@ -172,11 +168,11 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
                     <div key={g}>
                       <div className="px-2 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-slate-500">{g}</div>
                       {hs.map((h) => (
-                        <label key={h.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 cursor-pointer">
-                          <input type="checkbox" className="accent-amber-500" checked={selected.some((x) => x.id === h.id)} onChange={() => toggle(h.id)} />
+                        <div key={h.id} onClick={() => toggle(h.id)} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 cursor-pointer">
+                          <span onClick={(e) => e.stopPropagation()}><Checkbox checked={selected.some((x) => x.id === h.id)} onChange={() => toggle(h.id)} /></span>
                           <span className="text-xs text-slate-200 flex-1 truncate">{h.name}</span>
                           <span className="text-[10px] font-mono text-slate-500">{h.user}@{h.host}</span>
-                        </label>
+                        </div>
                       ))}
                     </div>
                   ))}

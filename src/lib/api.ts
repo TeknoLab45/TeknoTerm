@@ -81,3 +81,6 @@ export const onMonData = (key: string, cb: (p: { out: string; ms: number }) => v
 export const onMonErr = (key: string, cb: (msg: string) => void) => listen<string>(`mon-err-${key}`, (e) => cb(String(e.payload)));
 
 export const openUrl = (url: string) => invoke<void>("open_url", { url });
+
+export const sshTest = (host: Host, secret: string | null, useStored: boolean) =>
+  invoke<number>("ssh_test", { host, secret, useStored });

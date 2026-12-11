@@ -9,6 +9,8 @@ export interface Host {
   user: string;
   auth: AuthKind;
   keyPath?: string;
+  /** Keyring kaydının türü: sunucu parolası mı, anahtar parolası mı (yoksa auth'tan türetilir). */
+  secretKind?: "password" | "passphrase";
 }
 
 export interface Snippet {

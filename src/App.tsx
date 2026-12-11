@@ -8,7 +8,8 @@ import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
 import { bestStatus, statusColor, type SessionStatus } from "./lib/status";
 import SessionView from "./components/SessionView";
-import { HostForm, Palette, PasswordPrompt, type PaletteItem } from "./components/Modals";
+import { HostForm, type SaveOpts } from "./components/HostForm";
+import { Palette, PasswordPrompt, type PaletteItem } from "./components/Modals";
 import Dashboard from "./components/Dashboard";
 import { setMode, useMode, useTheme } from "./lib/theme";
 import TooltipHost from "./components/TooltipHost";
@@ -139,11 +140,15 @@ export default function App() {
     setReconnect((r) => ({ ...r, [id]: (r[id] ?? 0) + 1 }));
   };
 
-  const saveHost = async (h: Host, secret: string) => {
+  const saveHost = async (h: Host, o: SaveOpts, connectAfter: boolean) => {
     const exists = store.hosts.some((x) => x.id === h.id);
     persist({ ...store, hosts: exists ? store.hosts.map((x) => (x.id === h.id ? h : x)) : [...store.hosts, h] });
-    if (secret) await secretSet(h.id, secret).catch((e) => notify(String(e)));
+    if (o.deleteSecret) await secretDelete(h.id).catch(() => {});
+    if (o.secret && o.remember) await secretSet(h.id, o.secret).catch((e) => notify(String(e)));
     setHostForm(null);
+    if (!connectAfter) return;
+    if (o.secret && !o.remember) openTab(h, o.secret);
+    else await connect(h);
   };
 
   const deleteHost = async (h: Host) => {

@@ -18,6 +18,11 @@
 - Yüzey (`obsidian-*`) ve metin (`slate-*`) tonları CSS değişkenidir (`src/index.css`, `:root`/`.dark` ve `.light`). Vurgu ve durum **metinleri** için belirteç kullanılır: `text-accent`, `text-accent-strong`, `text-danger`, `text-success`, `text-info`, `text-warn`. Amber **dolgu** (butonlar, noktalar) `amberwarm-*` kalır ve iki temada aynıdır.
 - Yeni renk eklerken: metin için belirteç, açık temada beyaz zemine karşı en az 4.5:1. Terminal şemaları `src/lib/terminalThemes.ts`.
 
+## Form denetimleri
+- `src/components/form/index.tsx`: `Checkbox`, `Switch`, `Segmented`, `Select`, `Combobox`, `Field`, `PasswordInput`. Yeni formlarda yerel `<input type="checkbox|radio">`, `<select>`, `<datalist>` kullanılmaz (gizli `sr-only` input'lar yalnız bu dosyada).
+- Açılır listeler `createPortal` ile `document.body`'ye çizilir (modal içinde kesilmez); Esc katmanı `useEscLayer` (`Dialogs.tsx`) ile yönetilir.
+- Sunucu gizli bilgisi: keyring kaydı `Host.secretKind` ile (`password` / `passphrase`) etiketlenir; tür değişince eski kayıt silinir. `ssh_test(host, secret, useStored)` bağlantıyı dener, kaydetmez.
+
 ## Veri saklama
 - `%APPDATA%\dev.teknolab.teknoterm\store.json`: sunucu ve snippet listesi (parola YOK).
 - `known_hosts.json`: aynı klasörde, `host:port -> açık anahtar`. TOFU: ilk bağlantıda kaydedilir, değişirse reddedilir. Meşru değişimde ilgili kaydı elle sil.

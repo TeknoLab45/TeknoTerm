@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-778 — BatuPC — sunucu formu ve ortak form denetimleri (dal `agent/tek-778-sunucu-formu`)
+- `src/components/form/`: uygulamaya ait `Checkbox` (kısmi seçim destekli), `Switch`, `Segmented`, `Select`, `Combobox`, `Field`, `PasswordInput` (göster/gizle, Caps Lock uyarısı). Uygulamadaki tüm yerel onay kutusu, radyo, `<select>` ve `<datalist>` bunlarla değişti; açılır listeler portal ile gövdeye çizilir ve Esc yalnız en üstteki katmanı kapatır.
+- Sunucu ekle/düzenle penceresi (`HostForm.tsx`) yeniden tasarlandı: Bağlantı / Kimlik doğrulama / Düzen bölümleri, adres ilk alanda odaklı, `user@host:port` yapıştırınca alanlara bölünür, Türkçe alan altı doğrulama (port 1–65535), anahtar dosyası gösterimi, "Parolayı sakla" anahtarı, grup combobox'ı, "Kaydet" ve "Kaydet ve bağlan".
+- Gizli bilgi düzeltmesi: keyring kaydının türü (`secretKind`: parola / anahtar parolası) tutulur; kimlik doğrulama türü değişirse ya da "sakla" kapatılırsa eski kayıt silinir; düzenlemede "Kayıtlı" rozeti ve "Kaldır".
+- Yeni Rust komutu `ssh_test`: bağlan + kimlik doğrula + kapat, hiçbir şey kaydetmez (ilk görülen sunucu anahtarı da yazılmaz). Formdaki "Bağlantıyı test et" kullanır.
+
 ## 2026-12-12 — TEK-778 — BatuPC — açık tema (dal `agent/tek-778-acik-tema`)
 - Tema altyapısı `src/lib/theme.ts`: Koyu / Açık / Sistem; düğme tek tıkla Koyu↔Açık, sağ tık menüsünden ya da paletten Sistem. `index.html` içindeki satır içi betik temayı React'ten önce uygular (açılışta koyu yanıp sönme yok), `color-scheme` ve Tauri `setTheme` ayarlanır.
 - Renk belirteçleri (`accent`, `accent-strong`, `danger`, `success`, `info`, `warn`, `term-bg`, `editor-bg`, `chart-*`, `overlay`, `shadow-pop`): metin renkleri açık temada beyaz zeminde en az 4.5:1 kontrastla ayrıldı; koyu tema değerleri değişmedi.

@@ -7,3 +7,4 @@
 - [PLAN_SUNUCU_FORMU.md](PLAN_SUNUCU_FORMU.md): sunucu ekle/düzenle penceresi ve ortak form denetimleri planı
 - `../design/nexusterm-referans.html`: ilk tasarım taslağı (Gemini); arayüzün çıkış noktası
 - [PLAN_V0_2_ARAYUZ.md](PLAN_V0_2_ARAYUZ.md): v0.2 planı (Lead)
+- [PLAN_SUNUCU_FORMU.md](PLAN_SUNUCU_FORMU.md): sunucu formu ve ortak form denetimleri planı (Lead)

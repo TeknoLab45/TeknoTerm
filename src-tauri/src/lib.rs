@@ -46,6 +46,7 @@ pub fn run() {
             ssh::ssh_exec,
             ssh::ssh_run,
             ssh::ssh_run_cancel,
+            ssh::ssh_test,
             ssh::monitor_start,
             ssh::monitor_stop,
             sftp::sftp_list,
