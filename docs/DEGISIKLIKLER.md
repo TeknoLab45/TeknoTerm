@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-778 — KimiK3HomePi — oturum başlığı responsive önizlemesi (dal `agent/tek-778-kimi-header-responsive`)
+- Geniş görünümde sunucu rozetleri kendi sütununda satır kırabilir; kaynaklar ve görünüm denetimleri tek satırda kalır. Başlık 760 px altına inince yerleşim tek sütun / iki satıra geçer: üstte rozetler, altta kaynaklar ve denetimler.
+- Kaynak hücrelerinin flex ile büzülmesi engellendi; ikinci satır/sütun açıkça `flex-nowrap` yapıldı.
+- Pencere minimum genişliği 1040 → 1100 px. Minimum yükseklik 620 px olarak korundu.
+- `.multica/environments.toml` ile Vite hot-reload önizleme ortamı tanımlandı.
+
 ## 2026-12-12 — TEK-778 — GLMHomePi — oturum üst başlığında iki sütun (dal `agent/tek-778-header-2col`)
 - `SessionView` üst başlığı sabit iki sütun: solda sunucu bilgileri (adres, OS, WAN/TS IP, uptime) ve pencere daralınca **kendi içinde** alt satıra kırılır; sağda kaynaklar (CPU/RAM/Disk/Ping) ve Yenile + Terminal/Dosyalar görünüm düğmeleri, **hiçbir zaman alt satıra inmez**, tek satırda kalır.
 

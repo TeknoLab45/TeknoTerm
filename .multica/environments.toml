@@ -1,0 +1,6 @@
+[environments.web]
+label = "TeknoTerm arayüz önizlemesi (hot reload)"
+start = "npm ci && npm run dev -- --host 0.0.0.0 --port $MULTICA_PORT --strictPort"
+url = "http://teknoserver:$MULTICA_PORT"
+ready = "http://localhost:$MULTICA_PORT"
+ttl = "8h"
