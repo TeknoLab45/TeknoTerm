@@ -303,9 +303,9 @@ export default function App() {
           <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700">Ctrl+K</kbd>
         </button>
         <div className="flex items-center h-10">
-          <button onClick={() => setActiveId(DASH)} className={`btn-s mr-2 !px-1.5 flex items-center ${activeId === DASH ? "!border-amberwarm-500/50 !text-amberwarm-400" : ""}`} title="Dashboard"><House size={13} /></button>
-          <button onClick={openSnippets} className="btn-s mr-2 flex items-center gap-1"><Zap size={12} className="text-amberwarm-400" /> Snippetler</button>
-          <button onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} className="btn-s mr-2 !px-1.5 flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
+          <button onClick={() => setActiveId(DASH)} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === DASH ? "!border-amberwarm-500/50 !text-amberwarm-400" : ""}`} title="Dashboard"><House size={13} /></button>
+          <button onClick={openSnippets} className="btn-s mr-2 !h-7 !px-2.5 flex items-center gap-1"><Zap size={12} className="text-amberwarm-400" /> Snippetler</button>
+          <button onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} className="btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
             {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
           </button>
           <button onClick={() => win.minimize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Küçült"><Minus size={14} /></button>
