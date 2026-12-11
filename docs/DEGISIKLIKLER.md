@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-778 — BatuPC — v0.3.0
+- Sürüm 0.3.0: Dashboard (canlı kaynak izleme, kartlar/liste/kompakt), Snippetler sayfası (bash editörü, toplu çalıştırma, hızlı çubuk iki tık onayı), açık/koyu/sistem teması, Tabler ikonları, sunucu formu ve ortak form denetimleri, `ssh_test`, terminalde tıklanabilir bağlantılar, sekme sürükle-sabitle, kenar çubuğu gizle/göster, dar pencerede iki satırlı oturum başlığı. Ayrıntılar aşağıdaki girişlerde.
+
 ## 2026-12-12 — TEK-778 — KimiK3HomePi — oturum başlığı responsive önizlemesi (dal `agent/tek-778-kimi-header-responsive`)
 - Geniş görünümde sunucu rozetleri kendi sütununda satır kırabilir; kaynaklar ve görünüm denetimleri tek satırda kalır. Başlık 760 px altına inince yerleşim tek sütun / iki satıra geçer: üstte rozetler, altta kaynaklar ve denetimler.
 - Kaynak hücrelerinin flex ile büzülmesi engellendi; ikinci satır/sütun açıkça `flex-nowrap` yapıldı.
