@@ -89,6 +89,10 @@ export const knownHostsList = () => invoke<KnownHostInfo[]>("known_hosts_list");
 export const knownHostsDelete = (key: string) => invoke<void>("known_hosts_delete", { key });
 export const openDataDir = () => invoke<void>("open_data_dir");
 
+export interface UpdateInfo { version: string; tag: string; notes: string; page: string; assetUrl: string | null; assetName: string | null }
+export const updateCheck = () => invoke<UpdateInfo>("update_check");
+export const updateInstall = (url: string) => invoke<void>("update_install", { url });
+
 /* ------------------------------------------------------------------ Yedekleme */
 export interface BackupInfo {
   payload: Record<string, unknown>;

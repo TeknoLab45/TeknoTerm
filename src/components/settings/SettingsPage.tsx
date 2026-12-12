@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Info, Eye, Globe, Server, Shield, SquareTerminal, Folder, Save } from "../../lib/icons";
+import { Info, Eye, Globe, Server, Shield, SquareTerminal, Folder, Save, Download } from "../../lib/icons";
 import type { Store } from "../../types";
 import Backup from "./Backup";
 import General from "./General";
@@ -8,10 +8,11 @@ import TerminalSection from "./TerminalSection";
 import Connection from "./Connection";
 import Files from "./Files";
 import Security from "./Security";
+import Update from "./Update";
 import About from "./About";
 import { useT, type TKey } from "../../lib/i18n";
 
-type Sec = "general" | "appearance" | "terminal" | "connection" | "files" | "security" | "backup" | "about";
+type Sec = "general" | "appearance" | "terminal" | "connection" | "files" | "security" | "backup" | "update" | "about";
 const NAV: Array<{ id: Sec; label: TKey; icon: ReactNode }> = [
   { id: "general", label: "set.general", icon: <Globe size={14} /> },
   { id: "appearance", label: "set.appearance", icon: <Eye size={14} /> },
@@ -20,6 +21,7 @@ const NAV: Array<{ id: Sec; label: TKey; icon: ReactNode }> = [
   { id: "files", label: "set.files", icon: <Folder size={14} /> },
   { id: "security", label: "set.security", icon: <Shield size={14} /> },
   { id: "backup", label: "set.backup", icon: <Save size={14} /> },
+  { id: "update", label: "upd.title", icon: <Download size={14} /> },
   { id: "about", label: "about.title", icon: <Info size={14} /> },
 ];
 
@@ -47,6 +49,7 @@ export default function SettingsPage({ store, onStore, notify }: { store: Store;
         {sec === "files" && <Files />}
         {sec === "security" && <Security hosts={hosts} notify={notify} />}
         {sec === "backup" && <Backup store={store} onStore={onStore} notify={notify} />}
+        {sec === "update" && <Update notify={notify} />}
         {sec === "about" && <About notify={notify} />}
       </div>
     </>

@@ -2,6 +2,7 @@ mod backup;
 mod sftp;
 mod ssh;
 mod store;
+mod update;
 
 use tauri::Manager;
 
@@ -64,6 +65,8 @@ pub fn run() {
             ssh::known_hosts_list,
             ssh::known_hosts_delete,
             open_data_dir,
+            update::update_check,
+            update::update_install,
             ssh::known_hosts_import,
             backup::backup_export,
             backup::backup_read,
