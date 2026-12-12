@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-787 — WinVMAgent — v0.4.0 (terminal teması)
+- Terminal başlığında, Temizle butonunun yanında bağımsız açık/koyu düğmesi: terminal alanı (xterm renkleri, zemin, bağlanıyor/hata katmanı) uygulama temasından ayrı seçilir; seçim `teknoterm.termTheme` anahtarıyla saklanır. Düğmeye sağ tık "Uygulama temasını izle" ile seçimi sıfırlar (seçim yokken uygulama temasını izler). Yeni dosya `src/lib/termTheme.ts`. Sürüm 0.4.0.
+
 ## 2026-12-12 — TEK-778 — BatuPC — v0.3.1 (kurulum)
 - Kurulum yalnız NSIS: yönetici izni yok (`currentUser`), Türkçe, uygulama tasarımına uygun yan/başlık görselleri (`src-tauri/installer/`), yayıncı TeknoLAB. MSI kaldırıldı; release açıklaması güncellendi. Sürüm 0.3.1. Ayrıntı: `docs/PLAN_KURULUM.md`, README "Kurulum".
 

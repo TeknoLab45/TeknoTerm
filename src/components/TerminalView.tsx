@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import { terminalThemes } from "../lib/terminalThemes";
-import { getMode, resolve, useTheme } from "../lib/theme";
+import { resolveTerm, setTermTheme, useTermTheme } from "../lib/termTheme";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { Copy, Eraser, ExternalLink, Link2, Loader2, RotateCw, TextSelect, ClipboardPaste } from "../lib/icons";
+import { Copy, Eraser, ExternalLink, Link2, Loader2, Moon, Sun, RotateCw, TextSelect, ClipboardPaste } from "../lib/icons";
 import { openUrl, onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
 import { statusColor, type SessionStatus } from "../lib/status";
 import { useMenu, type MenuItem } from "./ContextMenu";
@@ -31,7 +31,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
   const openMenu = useMenu();
 
   const hoverUrl = useRef<string | null>(null);
-  const theme = useTheme();
+  const theme = useTermTheme();
   useEffect(() => { if (termRef.current) termRef.current.options.theme = terminalThemes[theme]; }, [theme]);
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
       fontSize: 13,
       cursorBlink: true,
       scrollback: 5000,
-      theme: terminalThemes[resolve(getMode())],
+      theme: terminalThemes[resolveTerm()],
     });
     // Metin seçiliyken Ctrl+C kopyalar (terminale ^C göndermez); seçim yoksa ^C normal gider.
     term.attachCustomKeyEventHandler((e) => {
@@ -143,12 +143,22 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
           <span className="text-slate-600">|</span>
           <span className="text-slate-500 whitespace-nowrap">UTF-8 • xterm-256color</span>
         </div>
-        <button onClick={clear} className="flex items-center gap-1 text-slate-400 hover:text-slate-200 px-1.5 py-0.5 rounded hover:bg-obsidian-800">
-          <Eraser size={12} /> Temizle
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => { setTermTheme(theme === "dark" ? "light" : "dark"); termRef.current?.focus(); }}
+            onContextMenu={(e) => openMenu(e, [{ label: "Uygulama temasını izle", onClick: () => setTermTheme(null) }])}
+            className="flex items-center gap-1 text-slate-400 hover:text-slate-200 px-1.5 py-0.5 rounded hover:bg-obsidian-800"
+            title={theme === "dark" ? "Terminali açık yap" : "Terminali koyu yap"}
+          >
+            {theme === "dark" ? <Sun size={12} /> : <Moon size={12} />} {theme === "dark" ? "Açık" : "Koyu"}
+          </button>
+          <button onClick={clear} className="flex items-center gap-1 text-slate-400 hover:text-slate-200 px-1.5 py-0.5 rounded hover:bg-obsidian-800">
+            <Eraser size={12} /> Temizle
+          </button>
+        </div>
       </div>
       <div
-        className="flex-1 min-h-0 relative bg-term-bg"
+        className={`flex-1 min-h-0 relative bg-term-bg ${theme}`}
         onContextMenu={(e) =>
           openMenu(e, [
             ...(hoverUrl.current ? ((u: string): MenuItem[] => [
