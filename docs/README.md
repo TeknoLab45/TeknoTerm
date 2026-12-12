@@ -8,3 +8,4 @@
 - `../design/nexusterm-referans.html`: ilk tasarım taslağı (Gemini); arayüzün çıkış noktası
 - [PLAN_V0_2_ARAYUZ.md](PLAN_V0_2_ARAYUZ.md): v0.2 planı (Lead)
 - [PLAN_KURULUM.md](PLAN_KURULUM.md): kurulum (NSIS setup) planı
+- [PLAN_AYARLAR.md](PLAN_AYARLAR.md): ayarlar sayfası, TR/EN, dışa/içe aktarma planı (TEK-782)
