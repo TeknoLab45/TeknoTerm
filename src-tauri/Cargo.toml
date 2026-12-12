@@ -1,6 +1,6 @@
 [package]
 name = "teknoterm"
-version = "0.6.1"
+version = "0.6.2"
 description = "TeknoTerm - hafif SSH & SFTP istemcisi"
 edition = "2021"
 
@@ -15,6 +15,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
+tauri-plugin-window-state = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "io-util", "fs", "macros"] }
