@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-791 — WinVMAgent — Ayarlar > Güncelleme (GitHub, tek tık)
+- Ayarlar'a **Güncelleme** bölümü: yüklü sürüm, "Denetle" (GitHub Releases'teki son sürüm), yeni sürümde notlar + **"İndir ve güncelle"**: `*-setup.exe` indirilir, uygulama kapanır, kurulum sessiz (`/S`) çalışır, yeni sürüm otomatik açılır. Dosyalar: `src-tauri/src/update.rs` (`update_check`, `update_install`), `src/components/settings/Update.tsx`, TR/EN metinler.
+- Ek crate yok: HTTP için Windows'un yerleşik `curl.exe` aracı. İndirme adresi yalnız `https://github.com/TeknoLab45/TeknoTerm/releases/download/...-setup.exe` olabilir.
+- Bilinen kısıtlar: depo **private** olduğu için anonim sorgu 404 verir; çalışması için depo public olmalı ya da `TEKNOTERM_GITHUB_TOKEN` ortam değişkeni (okuma yetkili) verilmeli (private asset indirmesi bu token ile de çalışmaz; public gerekir). Kurulum paketi imzasız (SmartScreen). İndirme ilerleme çubuğu yok. Rust tarafı bu makinede derlenmedi (cargo yok); CI `cargo check` doğrular. Sürüm artırılmadı.
+
 ## 2026-12-12 — TEK-789 (ana: TEK-782) — Coder — v0.5.0 (ayarlar sayfası)
 - Sürüm 0.4.0 → 0.5.0 (`package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`).
 - Bu sürümde: Ayarlar sayfası (TEK-784), Türkçe/İngilizce arayüz (TEK-785), şifreli dışa/içe aktarma ve yedekleme (TEK-786). Ayrıntı aşağıdaki girdilerde.
