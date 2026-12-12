@@ -112,7 +112,7 @@ async fn open_handle(app: &AppHandle, host: &HostArg, secret: Option<String>, re
         Err(e) => {
             if *mismatch.lock().unwrap() {
                 return Err(format!(
-                    "Sunucu anahtarı değişti ({}:{}). Olası MITM; known_hosts.json içindeki kaydı silmeden bağlanılmaz.",
+                    "[HOSTKEY_CHANGED] Sunucu anahtarı değişti ({}:{}). Olası MITM; kayıtlı anahtarı silmeden bağlanılmaz.",
                     host.host, host.port
                 ));
             }

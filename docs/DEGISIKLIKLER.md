@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-805 — WinVMAgent — v0.6.3 sunucu anahtarı değişti hatasında tek tıkla temizleme
+- Sunucu anahtarı değiştiğinde terminaldeki hata ekranına "Eski anahtarı sil ve yeniden bağlan" butonu eklendi (`src/components/TerminalView.tsx`): kayıtlı `host:port` girdisini `known_hosts.json` içinden siler (`known_hosts_delete`), ardından yeniden bağlanır (TOFU ile yeni anahtar kaydedilir).
+- `src-tauri/src/ssh.rs`: hata metni `[HOSTKEY_CHANGED]` işaretiyle başlar (arayüz işareti tanır, kullanıcıya göstermez). Çeviri: `term.clearHostKey`.
+- Not: Uygulama kendi `known_hosts.json` dosyasını kullanır; sistemin `~/.ssh/known_hosts` dosyasına dokunmaz.
+- Sürüm 0.6.2 → 0.6.3 (PATCH). Test: `npm run build` geçti; arayüz elle denenmedi.
+
 ## 2026-12-12 — TEK-804 (ana: TEK-803) — BatuPC — v0.6.2 kehribar sis arka planlar, kapatma uyarısı düzeltmesi
 - `src/index.css`: CSS değişkenli `amb-*` sınıfları (koyu + açık); boş ekran yeniden tasarlandı (amblem, Ctrl+K, "Komut paleti" / "Sunucu ekle" çipleri), ana alan, kenar çubukları, başlık ve modallar. Terminal, SFTP, editör, inputlar düz.
 - Ayarlar > Görünüm > "Arka plan efektleri" (varsayılan açık, `html.no-ambient`).
