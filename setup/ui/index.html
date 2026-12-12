@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeknoTerm</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="win" id="win">
+    <div class="bar" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region>
+        <span class="mark" data-tauri-drag-region>&gt;_</span>
+        <span class="name" data-tauri-drag-region>TeknoTerm</span>
+        <span class="badge mono" id="ver" data-tauri-drag-region></span>
+      </div>
+      <button class="x" id="btnClose" data-i18n-title="close" aria-label="Kapat">
+        <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>
+      </button>
+    </div>
+
+    <!-- Hazır -->
+    <section id="vReady" class="view">
+      <div class="hero">
+        <div class="logo"><span class="mono">&gt;_</span></div>
+        <h1 id="readyTitle"></h1>
+        <p id="readySub"></p>
+      </div>
+      <div class="card">
+        <label class="row" id="rowDesktop">
+          <span class="rowl"><input type="checkbox" id="optDesktop" checked /><span data-i18n="optDesktop"></span></span>
+        </label>
+        <div class="sep"></div>
+        <label class="row" id="rowLaunch">
+          <span class="rowl"><input type="checkbox" id="optLaunch" checked /><span data-i18n="optLaunch"></span></span>
+        </label>
+        <div class="sep"></div>
+        <div class="dir">
+          <div class="dirline">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+            <input id="dirInput" class="mono" type="text" spellcheck="false" />
+            <button type="button" class="link" id="btnBrowse" data-i18n="browse"></button>
+          </div>
+          <div class="hint" id="dirHint"></div>
+        </div>
+      </div>
+      <div class="note" id="note" hidden></div>
+      <button class="primary" id="btnPrimary"></button>
+      <div class="foot"><span data-i18n="noAdmin"></span><span class="mono">x64 • Windows 10/11</span></div>
+    </section>
+
+    <!-- Kuruluyor -->
+    <section id="vBusy" class="view center" hidden>
+      <div class="logo plain"><span class="mono pulse">&gt;_</span></div>
+      <h2 id="busyTitle"></h2>
+      <p id="busyStep"></p>
+      <div class="pwrap">
+        <div class="pmeta mono"><span id="busyDetail"></span><span id="busyPct">0%</span></div>
+        <div class="ptrack"><div class="pbar" id="pbar"></div></div>
+      </div>
+      <div class="strip mono"><span class="prompt">❯</span><span id="strip"></span></div>
+    </section>
+
+    <!-- Tamamlandı -->
+    <section id="vDone" class="view center" hidden>
+      <div class="logo ok"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+      <h2 id="doneTitle"></h2>
+      <p id="doneSub"></p>
+      <div class="btns">
+        <button class="primary" id="btnOpen"></button>
+        <button class="ghost" id="btnDoneClose"></button>
+      </div>
+    </section>
+
+    <!-- Hata -->
+    <section id="vErr" class="view center" hidden>
+      <div class="logo bad"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg></div>
+      <h2 data-i18n="errTitle"></h2>
+      <p id="errMsg"></p>
+      <div class="btns">
+        <button class="primary" id="btnRetry" data-i18n="retry"></button>
+        <div class="two">
+          <button class="ghost" id="btnLog" data-i18n="openLog"></button>
+          <button class="ghost" id="btnErrClose" data-i18n="close"></button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

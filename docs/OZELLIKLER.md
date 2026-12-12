@@ -2,6 +2,9 @@
 
 Durum: **Var** = main'de (v0.3.1), **Yok** = yapılmadı. Gerçek pencerede/sunucuda elle doğrulama durumu için "Doğrulama notları" bölümüne bak.
 
+## Kurulum (v0.6.0)
+- Tek tıkla kurucu (`setup.exe`): ilk kurulum, güncelleme, yeniden kurma (onar), sürüm düşürme uyarısı ve "TeknoTerm açık" durumlarını tanır; masaüstü kısayolu ve otomatik başlatma seçenekleri; ilk kurulumda klasör seçimi (güncellemede kilitli). TR/EN, çevrimdışı çalışır, yönetici izni istemez. `/S` sessiz, `/P` yalnız ilerleme (uygulama içi güncelleme bunu kullanır). Ayrıntı: MIMARI.md "Paketleme".
+
 ## Pencere ve genel arayüz
 - Üst başlık: uygulama adı + "beta" rozeti, sol sunucu listesini gizle/göster düğmesi (durum hatırlanır), ortada arama kutusu (Ctrl+K komut paleti, 28 px, yuvarlak), sağda sırayla **Dashboard (ev) → Tema (güneş/ay) → Snippetler** düğmeleri (üçü aynı boyda).
 - Pencere minimum boyutu **1100 × 620** (`tauri.conf.json`).

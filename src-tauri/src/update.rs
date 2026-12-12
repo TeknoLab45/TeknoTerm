@@ -74,7 +74,8 @@ pub async fn update_check() -> Result<UpdateInfo, String> {
     .map_err(|e| e.to_string())?
 }
 
-/// Kurulum dosyasını indirir, sessiz kurar ve uygulamayı yeniden açar. Başarıda uygulama kapanır.
+/// Kurucuyu (setup.exe) indirir ve `/P` (yalnız ilerleme penceresi) ile çalıştırır; kurucu yeni sürümü kendisi açar.
+/// Başarıda bu uygulama kapanır.
 #[tauri::command]
 pub async fn update_install(app: tauri::AppHandle, url: String) -> Result<(), String> {
     if !url.starts_with(DL_PREFIX) || !url.ends_with("-setup.exe") || url.contains(['\'', '"', '`', ' ']) {
@@ -102,8 +103,9 @@ pub async fn update_install(app: tauri::AppHandle, url: String) -> Result<(), St
     if d.contains('\'') || e.contains('\'') {
         return Err("yol güvenli değil".into());
     }
-    // Uygulama kapandıktan sonra kurulum sessizce çalışır, bitince yeni sürüm açılır.
-    let script = "& { param($i,$e) Start-Sleep -Seconds 2; Start-Process -FilePath $i -ArgumentList '/S' -Wait; Start-Process -FilePath $e }";
+    // Uygulama kapandıktan sonra kurucu `/P` ile çalışır (ilerleme gösterir, bitince yeni sürümü kendisi açar).
+    // Kurucu hata verirse eski uygulama yeniden açılır.
+    let script = "& { param($i,$e) Start-Sleep -Seconds 2; $p = Start-Process -FilePath $i -ArgumentList '/P' -Wait -PassThru; if ($p.ExitCode -ne 0) { Start-Process -FilePath $e } }";
     let mut p = Command::new("powershell.exe");
     #[cfg(windows)]
     {

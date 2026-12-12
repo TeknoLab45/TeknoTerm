@@ -14,7 +14,7 @@ Hafif, hızlı Windows SSH & SFTP istemcisi. Tauri 2 (Rust) + React + Tailwind +
 
 ## Kurulum
 1. [Releases](https://github.com/TeknoLab45/TeknoTerm/releases) sayfasından `TeknoTerm_<sürüm>_x64-setup.exe` dosyasını indirin.
-2. Çalıştırın. **Yönetici izni gerekmez**; program yalnız sizin kullanıcınız için kurulur (`%LOCALAPPDATA%\TeknoTerm`). Kurulum Türkçedir: Hoş geldiniz, Klasör, Başlat menüsü, Kuruluyor, Bitti.
+2. Çalıştırın. **Yönetici izni gerekmez**; program yalnız sizin kullanıcınız için kurulur (`%LOCALAPPDATA%\TeknoTerm`). Adım adım sihirbaz yok: **Hemen Kur**'a tıklamanız yeter. Aynı dosya durumu kendisi tanır: kurulu değilse kurar, eski sürüm kuruluysa **Güncelle** (ayarlarınız ve sunucularınız korunur), aynı sürüm kuruluysa **Yeniden kur (onar)** der. TeknoTerm açıksa kapatmayı önerir. Arayüz sistem diline göre Türkçe ya da İngilizcedir.
 3. Windows SmartScreen "Bilinmeyen yayıncı" uyarısı verirse **Ek bilgi, ardından Yine de çalıştır** deyin (kurulum dosyası henüz kod imzalı değil).
 
 Kaldırma: Ayarlar, Uygulamalar, TeknoTerm. "Uygulama verilerini sil" işareti varsayılan **kapalıdır**; sunucu listeniz ve snippet'leriniz (`%APPDATA%\dev.teknolab.teknoterm`) korunur. Windows Kimlik Bilgileri'ndeki parolalar kaldırmada silinmez. Eski sürüm (v0.1/v0.2, NSIS ya da MSI) kuruluysa yeni kurulum önce onu kaldırmayı önerir; verileriniz korunur.
@@ -25,11 +25,12 @@ Gereksinimler: Node 20+, Rust (stable), Windows'ta WebView2.
 ```
 npm install
 npm run tauri dev      # geliştirme
-npm run tauri build    # kurulum dosyası (NSIS)
+npm run tauri build    # yalnız iç NSIS paketi
+powershell -File scripts/build-setup.ps1   # kullanıcıya giden kurucu (dist-setup/)
 ```
 
 ## Sürüm çıkarma
-`v*` biçiminde tag atılınca GitHub Actions (`.github/workflows/release.yml`) Windows için derler ve kurulum dosyalarını Release'e ekler:
+`v*` biçiminde tag atılınca GitHub Actions (`.github/workflows/release.yml`) Windows için kurucuyu derler ve Release'e tek dosya (`TeknoTerm_<sürüm>_x64-setup.exe`) olarak ekler:
 
 ```
 git tag v0.1.0 && git push origin v0.1.0

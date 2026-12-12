@@ -54,11 +54,28 @@
 - Denetim: `grep -rnP "[çğıöşüÇĞİÖŞÜ]" src --include=*.tsx` yalnız yorum, dil adları ve yazı tipi örnek metnini göstermelidir.
 
 ## Paketleme
-- Yalnız **NSIS** kurulum dosyası üretilir (`bundle.targets: ["nsis"]`); MSI kaldırıldı.
-- `bundle.windows.nsis`: `installMode: currentUser` (yönetici izni yok, `%LOCALAPPDATA%\TeknoTerm`), `languages: ["Turkish"]` (dil seçici yok), başlık/yan görsel `src-tauri/installer/header.bmp` (150x57) ve `sidebar.bmp` (164x314), `startMenuFolder: TeknoTerm`.
-- Görseller `src-tauri/installer/*.svg` kaynaklarından `build-images.ps1` ile üretilir (Edge headless + PowerShell `System.Drawing`, 24-bit BMP, ek bağımlılık yok). Çalıştırma: `powershell -ExecutionPolicy Bypass -File src-tauri/installer/build-images.ps1`.
-- Yayıncı bilgisi (`publisher: TeknoLAB`, açıklama, ana sayfa) Ayarlar, Uygulamalar'da görünür. Kod imzalama yok (SmartScreen uyarısı beklenir).
-- Kaldırıcıda "uygulama verilerini sil" kapalı gelir; Windows Kimlik Bilgileri'ndeki parolalar silinmez.
+Kullanıcıya **tek dosya** gider: `TeknoTerm_<sürüm>_x64-setup.exe` (~5,9 MB). Bu dosya `setup/` projesidir (ayrı küçük Tauri 2 programı); içine Tauri'nin ürettiği NSIS kurulum dosyası (~2,6 MB) `include_bytes!` ile gömülüdür. İç NSIS ayrıca yayınlanmaz.
+- **Üretim:** `scripts/build-setup.ps1` (yerelde ve CI'da aynı): `npm run tauri build` → iç NSIS (`src-tauri/target/release/bundle/nsis`) → `TEKNOTERM_PAYLOAD=<iç NSIS>` ile `cargo build --release --manifest-path setup/Cargo.toml` → `dist-setup/TeknoTerm_<sürüm>_x64-setup.exe`. Sürümün tek kaynağı `src-tauri/tauri.conf.json` (`setup/build.rs` okur). `TEKNOTERM_PAYLOAD` yoksa derleme açık hata verir.
+- **Setup'ın işi:** arayüzü gösterir (WebView2; `setup/ui/`, çevrimdışı, elle yazılmış CSS, yerel `@fontsource` yazı tipleri), durumu kayıt defterinden bulur, iç NSIS'i `/S` ile çalıştırır, sonucu doğrular (çıkış kodu 0, `teknoterm.exe` var, `DisplayVersion` = yeni sürüm). Kayıt, kısayol, kaldırıcı ve yükseltme mantığı NSIS'te kalır; eski sürümlerle aynı kayıt kullanılır (çift kayıt yok).
+- **Durum tespiti** (`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\TeknoTerm`, `DisplayVersion` + `InstallLocation`; kaldırıcı `HKCU\Software\TeknoLAB\TeknoTerm` anahtarını geride bırakır, tek başına "kurulu" sayılmaz):
+
+| Durum | Ana düğme | Klasör |
+|---|---|---|
+| Kurulu değil | Hemen Kur | Değiştirilebilir (varsayılan `%LOCALAPPDATA%\TeknoTerm`; `Program Files`/`Windows` ve yazılamayan yerler reddedilir) |
+| Eski sürüm | Güncelle (`0.5.1 → 0.6.0`) | Kilitli, mevcut klasör |
+| Aynı sürüm | Yeniden kur (onar) | Kilitli |
+| Daha yeni sürüm | Bu sürümü yine de kur (uyarılı) | Kilitli |
+| Uygulama açık | Kapat ve devam et | `WM_CLOSE`, 5 sn sonra sonlandırma (yalnız kurulum klasöründeki `teknoterm.exe`) |
+
+- **Komut satırı:** (yok) arayüz · `/S` arayüzsüz, iç NSIS `/S`, çıkış kodu aynen (v0.5.1 güncelleyicisi bunu kullanır) · `/P` yalnız ilerleme, tıklamasız, bitince uygulamayı açar (v0.6.0+ güncelleyicisi, `update.rs`) · `/D=<yol>` ilk kurulumda iç NSIS'e (son argüman, tırnaksız). Test kancaları: `TEKNOTERM_SETUP_LANG=tr|en`, `TEKNOTERM_SETUP_DELAY_MS=<ms>` (ilerleme ekranını görmek için).
+- **Yetki:** `setup/windows-manifest.xml` `asInvoker` (adında "setup" geçen manifestsiz exe'ye Windows UAC sorar; bu yüzden manifest şart). Manifest XML'ine yorum satırı koymayın: `tauri-winres` kaçış karakteri ekleyip manifesti bozuyor ("side-by-side yapılandırma hatalı").
+- **Masaüstü kısayolu:** NSIS sessiz modda masaüstü ve Başlat menüsü kısayolunu her zaman oluşturur (`/NS` ikisini de kapatır). Setup, kullanıcının seçimine göre iç kurulumdan sonra masaüstü kısayolunu siler. Güncelleme/onarımda seçenek mevcut kısayol durumundan gelir.
+- **WebView2 yoksa** (ya da arayüz açılamazsa): iç NSIS görünür (klasik sihirbaz) çalıştırılır; o WebView2'yi indirir.
+- **Günlük:** `%TEMP%\TeknoTerm-setup.log` (adım, süre, çıkış kodu). Geçici dosyalar `%TEMP%\TeknoTerm-setup-<id>\` (kurulum sonunda silinir) ve `%TEMP%\TeknoTerm-setup-ui\` (WebView2 verisi, çıkışta silinir).
+- **Veri:** kurulum/güncelleme/onarım/kaldırma `%APPDATA%\dev.teknolab.teknoterm` ve Windows Kimlik Bilgileri'ne dokunmaz.
+- Tauri NSIS ayarları (`bundle.windows.nsis`): `installMode: currentUser`, `languages: ["Turkish"]`, başlık/yan görsel `src-tauri/installer/header.bmp` (150x57) ve `sidebar.bmp` (164x314), `startMenuFolder: TeknoTerm`; görseller `src-tauri/installer/*.svg` kaynaklarından `build-images.ps1` ile üretilir (Edge headless + PowerShell `System.Drawing`).
+- Yayıncı bilgisi (`publisher: TeknoLAB`) Ayarlar, Uygulamalar'da görünür. Kod imzalama yok (SmartScreen uyarısı beklenir). Kaldırıcı klasik NSIS görünümünde kalır; "uygulama verilerini sil" kapalı gelir.
+
 
 ## Veri saklama
 - `%APPDATA%\dev.teknolab.teknoterm\store.json`: sunucu ve snippet listesi (parola YOK).

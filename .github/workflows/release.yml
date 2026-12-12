@@ -1,6 +1,7 @@
 name: Release (Windows)
 
-# Tag (v*) atıldığında Windows için derler ve kurulum dosyalarını Release'e ekler.
+# Tag (v*) atıldığında Windows kurucusunu derler ve Release'e tek dosya olarak ekler.
+# Kurucu = ayrı küçük Tauri programı (setup/) + içine gömülü Tauri NSIS paketi; ayrıntı: docs/MIMARI.md "Paketleme".
 on:
   push:
     tags: ["v*"]
@@ -20,14 +21,20 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: |
+            src-tauri
+            setup
       - run: npm ci
-      - uses: tauri-apps/tauri-action@v0
+      - name: Kurucuyu derle
+        shell: pwsh
+        run: ./scripts/build-setup.ps1
+      - name: Release oluştur
+        shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "TeknoTerm ${{ github.ref_name }}"
-          releaseBody: "Windows kurulum dosyası (TeknoTerm_<sürüm>_x64-setup.exe). Yönetici izni gerekmez. Beta sürümdür."
-          releaseDraft: false
-          prerelease: true
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $file = Get-ChildItem dist-setup -Filter "TeknoTerm_*_x64-setup.exe" | Select-Object -First 1
+          if (-not $file) { throw "kurucu bulunamadi" }
+          $notes = "Windows kurucusu ($($file.Name)): çift tıkla, tek tıkla kurulur; ilk kurulum, güncelleme ve yeniden kurma (onarım) aynı dosyayla yapılır. Yönetici izni gerekmez. Beta sürümdür."
+          gh release create $tag $file.FullName --prerelease --title "TeknoTerm $tag" --notes $notes
