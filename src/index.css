@@ -67,3 +67,8 @@ button:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2p
   .ico { @apply w-6 h-6 rounded text-[11px] text-slate-400 hover:bg-obsidian-700 hover:text-accent; }
   .inp { @apply w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-3 py-2 text-xs text-slate-200 outline-none focus:border-amberwarm-500; }
 }
+
+/* Ayarlar > Görünüm > Animasyonları azalt */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
+}

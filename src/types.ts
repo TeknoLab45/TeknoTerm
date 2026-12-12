@@ -55,3 +55,23 @@ export interface Stats {
   uptime: string;
   ping: number;
 }
+
+/* ------------------------------------------------------------------ Ayarlar */
+export interface Settings {
+  general: { lang: "tr" | "en"; startup: "empty" | "dashboard"; confirmClose: boolean };
+  appearance: { scale: 90 | 100 | 110 | 125; sidebarOpen: boolean; reduceMotion: boolean };
+  terminal: {
+    fontFamily: string; fontSize: number; lineHeight: number; letterSpacing: number;
+    cursorStyle: "block" | "underline" | "bar"; cursorBlink: boolean; scrollback: number;
+    colorScheme: "auto" | "dracula" | "nord" | "solarized"; copyOnSelect: boolean;
+    rightClick: "menu" | "paste"; bell: "off" | "visual";
+  };
+  connection: {
+    refreshSec: 1 | 2 | 3 | 4 | 5 | 10; snippetTimeout: number;
+    newHostUser: string; newHostPort: number; newHostGroup: string; confirmMultiline: boolean;
+  };
+  files: { showHidden: boolean; confirmDelete: boolean };
+}
+export type SettingsSection = keyof Settings;
+
+export interface KnownHostInfo { key: string; fingerprint: string }

@@ -23,6 +23,17 @@
 - Açılır listeler `createPortal` ile `document.body`'ye çizilir (modal içinde kesilmez); Esc katmanı `useEscLayer` (`Dialogs.tsx`) ile yönetilir.
 - Sunucu gizli bilgisi: keyring kaydı `Host.secretKind` ile (`password` / `passphrase`) etiketlenir; tür değişince eski kayıt silinir. `ssh_test(host, secret, useStored)` bağlantıyı dener, kaydetmez.
 
+## Ayarlar
+- Depo: `src/lib/settings.ts` (`getSettings`, `setSettings(bölüm, yama)`, `resetSection`, `replaceSettings`, `useSettings`); `theme.ts` ile aynı `useSyncExternalStore` kalıbı. Tip `Settings` (`src/types.ts`), bölümler: `general`, `appearance`, `terminal`, `connection`, `files`.
+- Kayıt tek `localStorage` anahtarında: `teknoterm.settings` (`{version: 1, settings}`). Okurken `sanitize()` her alanı `RULES` doğrulayıcısından geçirir; bilinmeyen alan atılır, geçersiz değer varsayılana düşer. Yeni ayar eklerken `Settings` tipi + `DEFAULTS` + `RULES` birlikte güncellenir.
+- Tema `teknoterm.theme` anahtarında kalır (`index.html` satır içi betiği React'ten önce okur); ayarlar sayfası `theme.ts`'i kullanır.
+- Göç: `teknoterm.settings` yoksa ilk açılışta eski `teknoterm.sidebar`, `teknoterm.runTimeout`, `teknoterm.dashInterval` değerleri taşınır. Eski anahtarlar silinmez ama artık okunmaz.
+- Uygulama yerleri: `TerminalView` (xterm seçenekleri; değişince `term.options.X` + `fit()`, oturum kopmaz), `SessionView` ve `Dashboard` (aynı `connection.refreshSec`), `SnippetsPage` (`snippetTimeout`), `SftpPanel` (`showHidden`, `confirmDelete`), `HostForm` (yeni sunucu varsayılanları), `App` (açılış sayfası, kenar çubuğu, kapatma onayı, çok satırlı komut onayı).
+- Belge düzeyi: `appearance.reduceMotion` → `<html class="reduce-motion">`; `appearance.scale` → `getCurrentWebview().setZoom()` (yetki `core:webview:allow-set-webview-zoom`; CSS `zoom` xterm ölçülerini bozacağı için kullanılmadı).
+- Sayfa: `src/components/settings/` (`SettingsPage` + bölüm başına dosya). Sekme, `App.tsx` içinde Snippetler ile aynı "özel sayfa sekmesi" mekanizmasıdır (`PAGE_LABEL`, `openPages`); yeni tek örnekli sayfa eklemek için `PAGE_LABEL`'a kimlik eklenir.
+- Rust: `known_hosts_list` / `known_hosts_delete` (Güvenlik bölümü), `open_data_dir` (Hakkında). Parola temizleme mevcut `secret_delete` ile sunucu başına yapılır.
+- Dil seçici bu aşamada yalnız `general.lang` değerini kaydeder (çeviri: sonraki aşama).
+
 ## Paketleme
 - Yalnız **NSIS** kurulum dosyası üretilir (`bundle.targets: ["nsis"]`); MSI kaldırıldı.
 - `bundle.windows.nsis`: `installMode: currentUser` (yönetici izni yok, `%LOCALAPPDATA%\TeknoTerm`), `languages: ["Turkish"]` (dil seçici yok), başlık/yan görsel `src-tauri/installer/header.bmp` (150x57) ve `sidebar.bmp` (164x314), `startMenuFolder: TeknoTerm`.
@@ -36,6 +47,8 @@
 - Parola / anahtar parolası: Windows Kimlik Bilgileri Yöneticisi (servis `teknoterm`, kullanıcı = sunucu id).
 
 ## Bilinen kısıtlar (beta)
+- Derleme: bu makinede NASM yoksa `cargo check`/`tauri dev` için `AWS_LC_SYS_PREBUILT_NASM=1` ortam değişkeni gerekir (aws-lc-sys).
+- Arayüz ölçeği WebView yakınlaştırmasıdır; pencere minimum boyutu (1100 px) ölçekle birlikte etkin alanı küçültür.
 - Büyük dosya aktarımında ilerleme çubuğu yok.
 - Tunnel (port yönlendirme) henüz yok.
 - Metin editörü 1 MB üstü dosyaları açmaz.

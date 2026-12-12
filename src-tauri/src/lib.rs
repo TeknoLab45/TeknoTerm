@@ -19,6 +19,19 @@ fn open_url(url: String) -> Result<(), String> {
     r.map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Uygulama veri klasörünü dosya yöneticisinde açar.
+#[tauri::command]
+fn open_data_dir(app: tauri::AppHandle) -> Result<(), String> {
+    let d = store::data_dir(&app)?;
+    #[cfg(windows)]
+    let r = std::process::Command::new("explorer").arg(&d).spawn();
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(&d).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(&d).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -47,6 +60,9 @@ pub fn run() {
             ssh::ssh_run,
             ssh::ssh_run_cancel,
             ssh::ssh_test,
+            ssh::known_hosts_list,
+            ssh::known_hosts_delete,
+            open_data_dir,
             ssh::monitor_start,
             ssh::monitor_stop,
             sftp::sftp_list,

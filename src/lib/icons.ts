@@ -56,4 +56,6 @@ export {
   IconCircleCheck as CircleCheck,
   IconLayoutSidebarLeftCollapse as PanelLeftClose,
   IconLayoutSidebarLeftExpand as PanelLeftOpen,
+  IconSettings as Settings,
+  IconInfoCircle as Info,
 } from "@tabler/icons-react";

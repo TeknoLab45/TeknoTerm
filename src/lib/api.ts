@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { Host, SftpEntry, Store } from "../types";
+import type { Host, KnownHostInfo, SftpEntry, Store } from "../types";
 
 export const loadStore = () => invoke<Store>("store_load");
 export const saveStore = (store: Store) => invoke<void>("store_save", { store });
@@ -84,3 +84,7 @@ export const openUrl = (url: string) => invoke<void>("open_url", { url });
 
 export const sshTest = (host: Host, secret: string | null, useStored: boolean) =>
   invoke<number>("ssh_test", { host, secret, useStored });
+
+export const knownHostsList = () => invoke<KnownHostInfo[]>("known_hosts_list");
+export const knownHostsDelete = (key: string) => invoke<void>("known_hosts_delete", { key });
+export const openDataDir = () => invoke<void>("open_data_dir");

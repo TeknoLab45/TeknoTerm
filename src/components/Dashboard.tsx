@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Checkbox, Segmented, Select } from "./form";
 import { ChevronDown, LayoutGrid, List, Rows3, Server } from "../lib/icons";
 import type { Host } from "../types";
+import { setSettings, useSettings } from "../lib/settings";
 import { monitorStart, monitorStop, onMonData, onMonErr, secretHas, uid } from "../lib/api";
 
 const SEL_KEY = "teknoterm.dashHosts";
-const INT_KEY = "teknoterm.dashInterval";
 const VIEW_KEY = "teknoterm.dashView";
 type View = "cards" | "list" | "compact";
 const HIST = 60;
@@ -59,7 +59,8 @@ function Bar({ pct }: { pct: number }) {
 /** Tüm (ya da seçili) sunucuların canlı kaynak durumu. Yalnız bu bileşen takılıyken izleme çalışır. */
 export default function Dashboard({ hosts }: { hosts: Host[] }) {
   const [sel, setSel] = useState<string[] | null>(() => { try { const v = localStorage.getItem(SEL_KEY); return v ? JSON.parse(v) : null; } catch { return null; } });
-  const [interval, setIntervalSec] = useState<number>(() => Number(localStorage.getItem(INT_KEY)) || 3);
+  const interval = useSettings().connection.refreshSec;
+  const setIntervalSec = (n: number) => setSettings("connection", { refreshSec: n as 1 | 2 | 3 | 4 | 5 | 10 });
   const [view, setView] = useState<View>(() => (["cards", "list", "compact"].includes(localStorage.getItem(VIEW_KEY) || "") ? (localStorage.getItem(VIEW_KEY) as View) : "cards"));
   useEffect(() => { localStorage.setItem(VIEW_KEY, view); }, [view]);
   const [data, setData] = useState<Record<string, HostState>>({});
@@ -70,7 +71,6 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
   const selected = useMemo(() => hosts.filter((h) => (sel === null ? true : sel.includes(h.id))), [hosts, sel]);
   const selKey = selected.map((h) => h.id).join(",") + "|" + interval;
   useEffect(() => { if (sel) localStorage.setItem(SEL_KEY, JSON.stringify(sel)); }, [sel]);
-  useEffect(() => { localStorage.setItem(INT_KEY, String(interval)); }, [interval]);
 
   useEffect(() => {
     let dead = false;
@@ -148,7 +148,7 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
           { value: "compact", label: "Kompakt", icon: <Rows3 size={13} /> },
         ]} />
         <div className="text-[11px] text-slate-400 flex items-center gap-1.5">Yenileme
-          <Select compact value={interval} onChange={setIntervalSec} options={[2, 3, 5, 10, 30].map((n) => ({ value: n, label: `${n} sn` }))} />
+          <Select compact value={interval} onChange={setIntervalSec} options={[1, 2, 3, 4, 5, 10].map((n) => ({ value: n, label: `${n} sn` }))} />
         </div>
         <div className="relative">
           <button onClick={() => setMenu((v) => !v)} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5"><Server size={12} /> Sunucular ({selected.length}/{hosts.length}) <ChevronDown size={11} /></button>

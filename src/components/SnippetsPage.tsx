@@ -3,6 +3,7 @@ import { Checkbox, Select } from "./form";
 import { ChevronDown, ChevronRight, Copy, Play, Plus, Save, Search, Square, Trash2, X, Zap } from "../lib/icons";
 import type { Host, Snippet } from "../types";
 import { onExecData, secretHas, sshRun, sshRunCancel, uid } from "../lib/api";
+import { setSettings, useSettings } from "../lib/settings";
 import { useDialogs } from "./Dialogs";
 import BashEditor from "./BashEditor";
 
@@ -11,7 +12,6 @@ type RunStatus = "running" | "done" | "timeout" | "cancelled" | "error" | "skipp
 interface RunCard { key: string; hostId: string; name: string; status: RunStatus; code: number | null; msg: string; out: string; t0: number; t1: number | null }
 const OUT_CAP = 500_000;
 const SEL_KEY = "teknoterm.runHosts";
-const TO_KEY = "teknoterm.runTimeout";
 
 const statusInfo: Record<RunStatus, { label: string; dot: string }> = {
   running: { label: "çalışıyor", dot: "bg-amberwarm-400 status-pulse" },
@@ -36,14 +36,14 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
   const [runOpen, setRunOpen] = useState(false);
   const [hq, setHq] = useState("");
   const [selHosts, setSelHosts] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(SEL_KEY) || "[]"); } catch { return []; } });
-  const [timeoutSecs, setTimeoutSecs] = useState<number>(() => Number(localStorage.getItem(TO_KEY)) || 30);
+  const timeoutSecs = useSettings().connection.snippetTimeout;
+  const setTimeoutSecs = (n: number) => setSettings("connection", { snippetTimeout: n });
   const [cards, setCards] = useState<RunCard[]>([]);
   const [panelOpen, setPanelOpen] = useState(true);
   const [closedCards, setClosedCards] = useState<string[]>([]);
   const unlistens = useRef<Record<string, () => void>>({});
   useEffect(() => () => Object.values(unlistens.current).forEach((u) => u()), []);
   useEffect(() => { localStorage.setItem(SEL_KEY, JSON.stringify(selHosts)); }, [selHosts]);
-  useEffect(() => { localStorage.setItem(TO_KEY, String(timeoutSecs)); }, [timeoutSecs]);
   const [draft, setDraft] = useState<Snippet | null>(null);
   const sel = (draft && draft.id === selId ? draft : null) ?? snippets.find((s) => s.id === selId) ?? null;
   const isDraft = !!sel && draft?.id === sel.id;

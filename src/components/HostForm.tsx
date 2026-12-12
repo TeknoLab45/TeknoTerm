@@ -3,6 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { AlertCircle, CircleCheck, Key, Loader2, Lock, Plug, Server, X } from "../lib/icons";
 import type { Host } from "../types";
 import { secretHas, sshTest, uid } from "../lib/api";
+import { getSettings } from "../lib/settings";
 import { Modal } from "./Dialogs";
 import { Combobox, Field, PasswordInput, Segmented, Switch } from "./form";
 
@@ -25,10 +26,10 @@ export function HostForm({ initial, groups, onSave, onClose }: {
 }) {
   const id = useRef(initial?.id ?? uid());
   const [addr, setAddr] = useState(initial?.host ?? "");
-  const [port, setPort] = useState(String(initial?.port ?? 22));
-  const [user, setUser] = useState(initial?.user ?? "root");
+  const [port, setPort] = useState(String(initial?.port ?? getSettings().connection.newHostPort));
+  const [user, setUser] = useState(initial?.user ?? getSettings().connection.newHostUser);
   const [name, setName] = useState(initial?.name ?? "");
-  const [group, setGroup] = useState(initial?.group ?? groups[0] ?? "GENEL");
+  const [group, setGroup] = useState(initial?.group ?? (getSettings().connection.newHostGroup || groups[0] || "GENEL"));
   const [auth, setAuth] = useState<Host["auth"]>(initial?.auth ?? "password");
   const [keyPath, setKeyPath] = useState(initial?.keyPath ?? "");
   const [secret, setSecret] = useState("");

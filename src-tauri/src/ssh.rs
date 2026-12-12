@@ -428,3 +428,39 @@ pub async fn ssh_test(app: AppHandle, host: HostArg, secret: Option<String>, use
     let _ = handle.disconnect(russh::Disconnect::ByApplication, "", "en").await;
     Ok(ms)
 }
+
+#[derive(serde::Serialize)]
+pub struct KnownHostInfo {
+    pub key: String,
+    pub fingerprint: String,
+}
+
+fn read_known(app: &AppHandle) -> Result<HashMap<String, String>, String> {
+    let p = data_dir(app)?.join("known_hosts.json");
+    Ok(std::fs::read_to_string(p).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default())
+}
+
+/// Kayıtlı sunucu anahtarlarını (host:port + kısaltılmış SHA256 parmak izi) listeler.
+#[tauri::command]
+pub fn known_hosts_list(app: AppHandle) -> Result<Vec<KnownHostInfo>, String> {
+    let mut v: Vec<KnownHostInfo> = read_known(&app)?
+        .into_iter()
+        .map(|(key, openssh)| {
+            let fingerprint = russh::keys::PublicKey::from_openssh(&openssh)
+                .map(|k| k.fingerprint(Default::default()).to_string())
+                .unwrap_or_else(|_| "?".into());
+            KnownHostInfo { key, fingerprint }
+        })
+        .collect();
+    v.sort_by(|a, b| a.key.cmp(&b.key));
+    Ok(v)
+}
+
+/// Tek bir kaydı siler; sunucuya sonraki bağlantıda anahtar yeniden güvenilir olarak kaydedilir (TOFU).
+#[tauri::command]
+pub fn known_hosts_delete(app: AppHandle, key: String) -> Result<(), String> {
+    let mut map = read_known(&app)?;
+    map.remove(&key);
+    let s = serde_json::to_string_pretty(&map).map_err(err)?;
+    std::fs::write(data_dir(&app)?.join("known_hosts.json"), s).map_err(err)
+}
