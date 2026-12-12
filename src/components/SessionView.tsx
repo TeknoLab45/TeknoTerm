@@ -5,6 +5,7 @@ import { Columns2, FolderOpen, RefreshCw, SquareTerminal, Zap } from "../lib/ico
 import TerminalView from "./TerminalView";
 import SftpPanel from "./SftpPanel";
 import { sshExec } from "../lib/api";
+import { useSettings } from "../lib/settings";
 import { type SessionStatus } from "../lib/status";
 import type { Layout, Snippet, Stats, Tab } from "../types";
 
@@ -52,6 +53,7 @@ function Metric({ label, text, pct }: { label: string; text: string; pct: number
 }
 
 export default function SessionView(p: Props) {
+  const refreshSec = useSettings().connection.refreshSec;
   const [refreshing, setRefreshing] = useState(false);
   const [manual, setManual] = useState(0);
   // Hızlı çubuk: yanlışlıkla tıklamaya karşı ilk tık "hazırlar", 3 sn içinde ikinci tık çalıştırır.
@@ -137,12 +139,12 @@ export default function SessionView(p: Props) {
       }
     };
     tick();
-    const h = setInterval(tick, 5000);
+    const h = setInterval(tick, refreshSec * 1000);
     return () => {
       stop = true;
       clearInterval(h);
     };
-  }, [p.sid, p.active, p.status, p.refreshKey, manual]);
+  }, [p.sid, p.active, p.status, p.refreshKey, manual, refreshSec]);
 
   const h = p.tab.host;
   const s = p.stats;

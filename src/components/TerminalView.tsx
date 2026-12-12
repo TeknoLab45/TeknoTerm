@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import { terminalThemes } from "../lib/terminalThemes";
+import { useEffect, useRef, useState } from "react";
+import { termTheme } from "../lib/terminalThemes";
+import { getSettings, useSettings } from "../lib/settings";
 import { getMode, resolve, useTheme } from "../lib/theme";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -32,15 +33,46 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
 
   const hoverUrl = useRef<string | null>(null);
   const theme = useTheme();
-  useEffect(() => { if (termRef.current) termRef.current.options.theme = terminalThemes[theme]; }, [theme]);
+  const st = useSettings().terminal;
+  const stRef = useRef(st);
+  stRef.current = st;
+  const [bell, setBell] = useState(false);
+  // Ayarlar/tema değişince açık terminale oturum kopmadan uygulanır
+  useEffect(() => {
+    const t = termRef.current;
+    if (!t) return;
+    t.options.theme = termTheme(st.colorScheme, theme);
+    t.options.fontFamily = `"${st.fontFamily}", monospace`;
+    t.options.fontSize = st.fontSize;
+    t.options.lineHeight = st.lineHeight;
+    t.options.letterSpacing = st.letterSpacing;
+    t.options.cursorStyle = st.cursorStyle;
+    t.options.cursorBlink = st.cursorBlink;
+    t.options.scrollback = st.scrollback;
+    if (el.current && el.current.offsetParent !== null) requestAnimationFrame(() => fitRef.current?.fit());
+  }, [st, theme]);
 
   useEffect(() => {
+    const c = getSettings().terminal;
     const term = new Terminal({
-      fontFamily: '"JetBrains Mono", monospace',
-      fontSize: 13,
-      cursorBlink: true,
-      scrollback: 5000,
-      theme: terminalThemes[resolve(getMode())],
+      fontFamily: `"${c.fontFamily}", monospace`,
+      fontSize: c.fontSize,
+      lineHeight: c.lineHeight,
+      letterSpacing: c.letterSpacing,
+      cursorStyle: c.cursorStyle,
+      cursorBlink: c.cursorBlink,
+      scrollback: c.scrollback,
+      theme: termTheme(c.colorScheme, resolve(getMode())),
+    });
+    term.onSelectionChange(() => {
+      if (stRef.current.copyOnSelect && term.hasSelection()) writeText(term.getSelection()).catch(() => {});
+    });
+    let bellT: number | undefined;
+    term.onBell(() => {
+      if (stRef.current.bell !== "visual") return;
+      setBell(true);
+      window.clearTimeout(bellT);
+      bellT = window.setTimeout(() => setBell(false), 250);
     });
     // Metin seçiliyken Ctrl+C kopyalar (terminale ^C göndermez); seçim yoksa ^C normal gider.
     term.attachCustomKeyEventHandler((e) => {
@@ -149,7 +181,12 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
       </div>
       <div
         className="flex-1 min-h-0 relative bg-term-bg"
-        onContextMenu={(e) =>
+        onContextMenu={(e) => {
+          if (st.rightClick === "paste" && !hoverUrl.current) {
+            e.preventDefault();
+            if (status === "online") paste();
+            return;
+          }
           openMenu(e, [
             ...(hoverUrl.current ? ((u: string): MenuItem[] => [
               { label: "Bağlantıyı tarayıcıda aç", icon: <ExternalLink size={13} />, onClick: () => { openUrl(u).catch(() => {}); } },
@@ -161,9 +198,10 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
             { label: "Tümünü seç", icon: <TextSelect size={13} />, onClick: () => termRef.current?.selectAll() },
             "sep",
             { label: "Temizle", icon: <Eraser size={13} />, onClick: clear },
-          ])
-        }
+          ]);
+        }}
       >
+        {bell && <div className="absolute inset-0 z-10 pointer-events-none ring-2 ring-inset ring-amberwarm-500/70" />}
         <div ref={el} className="absolute inset-0" />
         {(status === "connecting" || status === "error") && (
           <div className="absolute inset-0 bg-term-bg/90 flex flex-col items-center justify-center gap-3 text-xs z-10">

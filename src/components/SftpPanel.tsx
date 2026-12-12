@@ -11,6 +11,7 @@ import {
   fmtSize, joinPath, parentPath, sftpChmod, sftpDownload, sftpList, sftpMkdir, sftpReadText,
   sftpRemove, sftpRename, sftpUpload, sftpWriteText,
 } from "../lib/api";
+import { getSettings, useSettings } from "../lib/settings";
 import { useDialogs } from "./Dialogs";
 import { useMenu, type MenuItem } from "./ContextMenu";
 import EditorDialog from "./EditorDialog";
@@ -118,7 +119,7 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
 
   const remove = async (e: SftpEntry) => {
     if (!sid) return;
-    const ok = await confirm({
+    const ok = !getSettings().files.confirmDelete || await confirm({
       title: e.isDir ? "Klasörü sil" : "Dosyayı sil",
       message: <><b className="font-mono text-slate-100">{e.name}</b> kalıcı olarak silinecek.{e.isDir && " Klasör boş olmalıdır."}</>,
       danger: true,
@@ -192,7 +193,8 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
     { label: "Yolu kopyala", icon: <Link2 size={13} />, onClick: () => copyPath(path) },
   ];
 
-  const sorted = [...entries].sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
+  const showHidden = useSettings().files.showHidden;
+  const sorted = entries.filter((x) => showHidden || !x.name.startsWith(".")).sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
   const sel = sorted.find((x) => x.name === selected) ?? null;
   const crumbs = path.split("/").filter(Boolean);
 

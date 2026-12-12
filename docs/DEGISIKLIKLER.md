@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-784 (ana: TEK-782) — BatuPC — Ayarlar sayfası, aşama 1
+- Üst çubukta Dashboard yanında dişli **Ayarlar** düğmesi, `Ctrl+,` ve komut paleti girişi; Snippetler gibi tek örnekli sekme (sabitle/kapat/sürükle), solda alt kenar çubuğu. Bölümler: Genel, Görünüm, Terminal (canlı uygulama + gerçek xterm önizleme), Bağlantı, Dosyalar, Güvenlik, Hakkında; her bölümde "Varsayılana döndür", değişiklikler anında uygulanır ve kaydedilir.
+- `src/lib/settings.ts`: doğrulamalı tek `localStorage` kaydı (`teknoterm.settings`), eski anahtarların göçü. Veri yenileme süresi (1/2/3/4/5/10 sn) oturum başlığı telemetrisi ile Dashboard için tek değer oldu (eskiden 5 sn / 3 sn).
+- Terminal: yazı tipi/boyutu, satır yüksekliği, harf aralığı, imleç, geri kaydırma, 3 ek renk şeması (Dracula, Nord, Solarized), seçince kopyala, sağ tık yapıştır, görsel zil. Genel: açılış sayfası, kapatırken sor. Görünüm: arayüz ölçeği (WebView zoom), animasyon azaltma, kenar çubuğu. Dosyalar: gizli dosyalar, silme onayı. Bağlantı: yeni sunucu varsayılanları, çok satırlı komut onayı.
+- Güvenlik: bilinen sunucu anahtarlarını listele/sil (yeni Rust komutları `known_hosts_list`, `known_hosts_delete`), kayıtlı parolaları temizle. Hakkında: sürüm, veri klasörünü aç (`open_data_dir`), kısayollar.
+- Dil seçici yalnız kaydeder (çeviri aşama 2). Ayrıntı: `docs/PLAN_AYARLAR.md`, `docs/MIMARI.md` "Ayarlar".
+
 ## 2026-12-12 — TEK-778 — BatuPC — v0.3.1 (kurulum)
 - Kurulum yalnız NSIS: yönetici izni yok (`currentUser`), Türkçe, uygulama tasarımına uygun yan/başlık görselleri (`src-tauri/installer/`), yayıncı TeknoLAB. MSI kaldırıldı; release açıklaması güncellendi. Sürüm 0.3.1. Ayrıntı: `docs/PLAN_KURULUM.md`, README "Kurulum".
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
-  AlertTriangle, PanelLeftClose, PanelLeftOpen, ChevronDown, Check, Copy, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Square, SquareStack, Sun, Trash2, X, Zap,
+  AlertTriangle, PanelLeftClose, PanelLeftOpen, ChevronDown, Check, Copy, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Settings as SettingsIcon, Square, SquareStack, Sun, Trash2, X, Zap,
 } from "./lib/icons";
 import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
@@ -14,13 +14,18 @@ import Dashboard from "./components/Dashboard";
 import { setMode, useMode, useTheme } from "./lib/theme";
 import TooltipHost from "./components/TooltipHost";
 import SnippetsPage from "./components/SnippetsPage";
+import SettingsPage from "./components/settings/SettingsPage";
+import { getSettings, setSettings, useSettings } from "./lib/settings";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
 
 const win = getCurrentWindow();
 const LAYOUT_KEY = "teknoterm.layout";
 const SNIPPETS_TAB = "__snippets__";
+const SETTINGS_TAB = "__settings__";
 const DASH = "__dash__";
+/** Tek örnekli özel sayfa sekmeleri (sunucu oturumu olmayanlar). */
+const PAGE_LABEL: Record<string, string> = { [SNIPPETS_TAB]: "Snippetler", [SETTINGS_TAB]: "Ayarlar" };
 
 export default function App() {
   const { confirm } = useDialogs();
@@ -28,7 +33,8 @@ export default function App() {
   const [store, setStore] = useState<Store>({ hosts: [], snippets: [] });
   const [loaded, setLoaded] = useState(false);
   const [tabs, setTabs] = useState<Tab[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(() => (getSettings().general.startup === "dashboard" ? DASH : null));
+  const settings = useSettings();
   const [sids, setSids] = useState<Record<string, string>>({});
   const [statuses, setStatuses] = useState<Record<string, SessionStatus>>({});
   const [errors, setErrors] = useState<Record<string, string | null>>({});
@@ -41,9 +47,11 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [hostForm, setHostForm] = useState<{ host: Host | null } | null>(null);
   const [pwPrompt, setPwPrompt] = useState<Host | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem("teknoterm.sidebar") !== "closed");
-  useEffect(() => { localStorage.setItem("teknoterm.sidebar", sidebarOpen ? "open" : "closed"); }, [sidebarOpen]);
-  const [snippetsOpen, setSnippetsOpen] = useState(false);
+  const sidebarOpen = settings.appearance.sidebarOpen;
+  const setSidebarOpen = (f: (v: boolean) => boolean) => setSettings("appearance", { sidebarOpen: f(getSettings().appearance.sidebarOpen) });
+  const [openPages, setOpenPages] = useState<string[]>([]);
+  const snippetsOpen = openPages.includes(SNIPPETS_TAB);
+  const settingsOpen = openPages.includes(SETTINGS_TAB);
   const lastSessionId = useRef<string | null>(null);
   const [order, setOrder] = useState<string[]>([]);
   const [pinned, setPinned] = useState<string[]>([]);
@@ -51,10 +59,12 @@ export default function App() {
   const suppressClick = useRef(false);
   const stripRef = useRef<string[]>([]);
   const pinnedRef = useRef<string[]>([]);
-  const openSnippets = () => { setSnippetsOpen(true); setActiveId(SNIPPETS_TAB); };
-  const closeSnippets = () => {
-    setSnippetsOpen(false);
-    if (activeId === SNIPPETS_TAB) setActiveId(tabs.find((t) => t.id === lastSessionId.current)?.id ?? tabs[tabs.length - 1]?.id ?? null);
+  const openPage = (id: string) => { setOpenPages((p) => (p.includes(id) ? p : [...p, id])); setActiveId(id); };
+  const openSnippets = () => openPage(SNIPPETS_TAB);
+  const openSettings = () => openPage(SETTINGS_TAB);
+  const closePage = (id: string) => {
+    setOpenPages((p) => p.filter((x) => x !== id));
+    if (activeId === id) setActiveId(tabs.find((t) => t.id === lastSessionId.current)?.id ?? tabs[tabs.length - 1]?.id ?? null);
   };
   const [showPalette, setShowPalette] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -90,6 +100,7 @@ export default function App() {
       const k = e.key.toLowerCase();
       const inTerm = !!(e.target as HTMLElement | null)?.closest?.(".xterm");
       if ((e.ctrlKey || e.metaKey) && k === "k") { e.preventDefault(); setShowPalette(true); }
+      if ((e.ctrlKey || e.metaKey) && e.key === ",") { e.preventDefault(); openPage(SETTINGS_TAB); }
       // Ctrl+B: dosya panelini aç/kapat (terminal odaktayken tmux/readline'a bırakılır)
       if ((e.ctrlKey || e.metaKey) && k === "b" && !inTerm) {
         e.preventDefault();
@@ -132,7 +143,7 @@ export default function App() {
   const closeTabs = (ids: string[]) => {
     setTabs((x) => {
       const rest = x.filter((t) => !ids.includes(t.id));
-      if (activeId && ids.includes(activeId)) setActiveId(rest.length ? rest[rest.length - 1].id : snippetsOpen ? SNIPPETS_TAB : null);
+      if (activeId && ids.includes(activeId)) setActiveId(rest.length ? rest[rest.length - 1].id : openPages[openPages.length - 1] ?? null);
       return rest;
     });
   };
@@ -174,7 +185,7 @@ export default function App() {
   const runSnippet = async (command: string) => {
     if (!targetSid) return;
     const lines = command.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
-    if (lines.length > 1) {
+    if (lines.length > 1 && settings.connection.confirmMultiline) {
       const ok = await confirm({
         title: `${lines.length} satırlı komut çalıştırılsın mı?`,
         message: <pre className="font-mono text-[11px] bg-obsidian-900 border border-obsidian-700 rounded p-2 max-h-48 overflow-auto whitespace-pre-wrap">{command}</pre>,
@@ -215,7 +226,7 @@ export default function App() {
     ];
   };
 
-  const allIds = [...tabs.map((t) => t.id), ...(snippetsOpen ? [SNIPPETS_TAB] : [])];
+  const allIds = [...tabs.map((t) => t.id), ...openPages];
   const baseOrder = [...order.filter((i) => allIds.includes(i)), ...allIds.filter((i) => !order.includes(i))];
   const strip = [...baseOrder.filter((i) => pinned.includes(i)), ...baseOrder.filter((i) => !pinned.includes(i))];
   stripRef.current = strip;
@@ -225,12 +236,13 @@ export default function App() {
   /** Sabitli sekmeler toplu kapatmadan korunur. */
   const closeMany = (ids: string[]) => {
     ids = ids.filter((i) => !pinned.includes(i));
-    const closeSn = ids.includes(SNIPPETS_TAB);
-    const hostIds = ids.filter((i) => i !== SNIPPETS_TAB);
-    if (closeSn) setSnippetsOpen(false);
+    const closedPages = ids.filter((i) => i in PAGE_LABEL);
+    const hostIds = ids.filter((i) => !(i in PAGE_LABEL));
+    const pagesLeft = openPages.filter((p) => !closedPages.includes(p));
+    setOpenPages(pagesLeft);
     const rest = tabs.filter((t) => !hostIds.includes(t.id));
     setTabs(rest);
-    if (activeId && ids.includes(activeId)) setActiveId(rest.length ? rest[rest.length - 1].id : snippetsOpen && !closeSn ? SNIPPETS_TAB : null);
+    if (activeId && ids.includes(activeId)) setActiveId(rest.length ? rest[rest.length - 1].id : pagesLeft[pagesLeft.length - 1] ?? null);
   };
 
   const startDrag = (e: React.PointerEvent, id: string) => {
@@ -263,10 +275,10 @@ export default function App() {
     window.addEventListener("pointerup", up);
   };
 
-  const snippetsMenu = (): MenuItem[] => [
-    { label: pinned.includes(SNIPPETS_TAB) ? "Sabitlemeyi kaldır" : "Sabitle", icon: pinned.includes(SNIPPETS_TAB) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(SNIPPETS_TAB) },
+  const pageMenu = (id: string): MenuItem[] => [
+    { label: pinned.includes(id) ? "Sabitlemeyi kaldır" : "Sabitle", icon: pinned.includes(id) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(id) },
     "sep",
-    { label: "Kapat", icon: <X size={13} />, disabled: pinned.includes(SNIPPETS_TAB), onClick: closeSnippets },
+    { label: "Kapat", icon: <X size={13} />, disabled: pinned.includes(id), onClick: () => closePage(id) },
   ];
 
   const tabMenu = (t: Tab): MenuItem[] => [
@@ -286,6 +298,15 @@ export default function App() {
       label: `${themeMode === m ? "✓ " : ""}${label}`, icon, onClick: () => setMode(m),
     }));
 
+  const closeWindow = async () => {
+    const online = Object.values(statuses).filter((x) => x === "online").length;
+    if (settings.general.confirmClose && online > 0) {
+      const ok = await confirm({ title: "TeknoTerm kapatılsın mı?", message: <>{online} açık bağlantı var; kapatınca hepsi kesilir.</>, danger: true, confirmLabel: "Kapat" });
+      if (!ok) return;
+    }
+    win.close();
+  };
+
   const paletteItems: PaletteItem[] = [
     ...store.hosts.map((h) => ({ label: `Bağlan: ${h.name}`, hint: `${h.user}@${h.host}`, run: () => connect(h) })),
     ...(canRun ? store.snippets.map((s) => ({ label: `Snippet: ${s.name}`, hint: s.command.split("\n")[0], run: () => runSnippet(s.command) })) : []),
@@ -297,6 +318,7 @@ export default function App() {
     { label: "Tema: Sistem", hint: "", run: () => setMode("system") },
     { label: "Yeni sunucu ekle", hint: "", run: () => setHostForm({ host: null }) },
     { label: "Snippetleri yönet", hint: "", run: openSnippets },
+    { label: "Ayarlar", hint: "Ctrl+,", run: openSettings },
   ];
 
   return (
@@ -321,10 +343,11 @@ export default function App() {
           <button onClick={() => setMode(theme === "dark" ? "light" : "dark")} onContextMenu={(e) => openMenu(e, themeMenu())} className="btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
             {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
           </button>
+          <button onClick={openSettings} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === SETTINGS_TAB ? "!border-amberwarm-500/50 !text-accent" : ""}`} title="Ayarlar (Ctrl+,)"><SettingsIcon size={13} /></button>
           <button onClick={openSnippets} className="btn-s mr-2 !h-7 !px-2.5 flex items-center gap-1"><Zap size={12} className="text-accent" /> Snippetler</button>
           <button onClick={() => win.minimize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Küçült"><Minus size={14} /></button>
           <button onClick={() => win.toggleMaximize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Büyüt"><Square size={11} /></button>
-          <button onClick={() => win.close()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-rose-600 hover:text-white" title="Kapat"><X size={14} /></button>
+          <button onClick={closeWindow} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-rose-600 hover:text-white" title="Kapat"><X size={14} /></button>
         </div>
       </header>
 
@@ -382,20 +405,20 @@ export default function App() {
           <div className="h-10 bg-obsidian-850/90 border-b border-obsidian-700/80 flex items-center px-2 gap-1 shrink-0 relative">
             <div className="flex items-center gap-1 overflow-x-auto min-w-0">
               {strip.map((id) => {
-                const isSn = id === SNIPPETS_TAB;
+                const isSn = id in PAGE_LABEL;
                 const t = isSn ? null : tabs.find((x) => x.id === id);
                 if (!isSn && !t) return null;
                 const pin = pinned.includes(id);
-                const close = () => (isSn ? closeSnippets() : closeTabs([id]));
+                const close = () => (isSn ? closePage(id) : closeTabs([id]));
                 return (
                   <div key={id} data-tabid={id} onPointerDown={(e) => startDrag(e, id)}
-                    onClick={() => { if (!suppressClick.current) (isSn ? setActiveId(SNIPPETS_TAB) : activate(id)); }}
+                    onClick={() => { if (!suppressClick.current) (isSn ? setActiveId(id) : activate(id)); }}
                     onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
                     onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (!pin) close(); } }}
-                    onContextMenu={(e) => openMenu(e, isSn ? snippetsMenu() : tabMenu(t!))}
+                    onContextMenu={(e) => openMenu(e, isSn ? pageMenu(id) : tabMenu(t!))}
                     className={`flex items-center gap-2 pl-3 ${pin ? "pr-2" : "pr-1.5"} h-7 rounded-md text-xs cursor-pointer border shrink-0 select-none ${dragId === id ? "opacity-60 ring-1 ring-amberwarm-500/60" : ""} ${id === activeId ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
-                    {isSn ? <Zap size={12} className="text-accent" /> : <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[id] ?? "connecting")}`} />}
-                    <span className="whitespace-nowrap">{isSn ? "Snippetler" : t!.host.name}</span>
+                    {isSn ? (id === SETTINGS_TAB ? <SettingsIcon size={12} className="text-accent" /> : <Zap size={12} className="text-accent" />) : <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[id] ?? "connecting")}`} />}
+                    <span className="whitespace-nowrap">{isSn ? PAGE_LABEL[id] : t!.host.name}</span>
                     {pin ? (
                       <button onClick={(e) => { e.stopPropagation(); togglePin(id); }} title="Sabitlemeyi kaldır" className="text-accent hover:text-accent-strong flex items-center"><Pin size={11} /></button>
                     ) : (
@@ -440,7 +463,7 @@ export default function App() {
             </div>
           </div>
 
-          {tabs.length === 0 && !snippetsOpen && activeId !== DASH && (
+          {tabs.length === 0 && openPages.length === 0 && activeId !== DASH && (
             <div className="flex-1 flex items-center justify-center text-sm text-slate-500">Soldan bir sunucuya tıklayın ya da Ctrl+K kullanın.</div>
           )}
           {activeId === DASH && <Dashboard hosts={store.hosts} />}
@@ -448,6 +471,11 @@ export default function App() {
             <div className={activeId === SNIPPETS_TAB ? "flex-1 flex min-h-0" : "hidden"}>
               <SnippetsPage snippets={store.snippets} hosts={store.hosts}
                 onChange={(sn) => persist({ ...store, snippets: sn })} />
+            </div>
+          )}
+          {settingsOpen && (
+            <div className={activeId === SETTINGS_TAB ? "flex-1 flex min-h-0" : "hidden"}>
+              <SettingsPage hosts={store.hosts} notify={notify} />
             </div>
           )}
           {tabs.map((t) => (
