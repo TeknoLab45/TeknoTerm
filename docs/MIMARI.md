@@ -3,12 +3,16 @@
 ## Katmanlar
 - **Arayüz** (`src/`): React + TypeScript + Tailwind (Vite). Terminal: xterm.js. Tauri `invoke` ile Rust'a konuşur.
 - **Arka uç** (`src-tauri/src/`): Rust.
-  - `ssh.rs`: `russh` ile bağlantı, PTY kabuğu, `ssh_exec` (telemetri). Terminal verisi base64 olarak `ssh-data-<sid>` olayıyla, kapanış `ssh-close-<sid>` ile gelir.
+  - `lib.rs`: Tauri komut kaydı ve `open_url` (yalnız http/https, kabuğa vermeden varsayılan tarayıcıda açar).
+  - `ssh.rs`: `russh` ile bağlantı, PTY kabuğu. Terminal verisi base64 olarak `ssh-data-<sid>` olayıyla, kapanış `ssh-close-<sid>` ile gelir. Komutlar: `ssh_connect/write/resize/disconnect`, `ssh_exec` (telemetri ve sunucu bilgisi, mevcut bağlantıda), `ssh_run` + `ssh_run_cancel` (snippet toplu çalıştırma: sunucu başına ayrı PTY'siz bağlantı, canlı çıktı olayı, zaman aşımı, iptal), `ssh_test` (bağlan-doğrula-kapat), `monitor_start/stop` (Dashboard canlı izleme: sunucu başına tek bağlantı, `/proc` okuma, kopunca yeniden dener). Kimlik doğrulama: parola, keyboard-interactive yedeği, SSH anahtarı.
   - `sftp.rs`: aynı bağlantı üzerinde `russh-sftp`. SFTP oturumu bağlantı başına bir kez açılıp `Session.sftp` içinde saklanır; kanal kapanmışsa önbellek boşaltılıp işlem bir kez yeniden denenir (`with_sftp!`). `sftp_chmod` yalnız izin bitlerini değiştirir.
-  - `store.rs`: `store.json` (sunucular, snippet'ler) ve `keyring` ile gizli bilgiler.
+  - `store.rs`: `store.json` (sunucular, snippet'ler) ve `keyring` ile gizli bilgiler (`store_load/save`, `secret_set/has/delete`).
+- **Önemli arayüz dosyaları:** `App.tsx` (sekmeler, sidebar, üst başlık), `SessionView.tsx` (oturum başlığı, telemetri), `ServerInfo.tsx` (sunucu bilgi kartı), `TerminalView.tsx`, `SftpPanel.tsx`, `SnippetsPage.tsx` + `BashEditor.tsx`, `Dashboard.tsx`, `HostForm.tsx`, `form/` (ortak denetimler), `src/lib/` (`api.ts` Tauri çağrıları, `icons.ts`, `theme.ts`, `terminalThemes.ts`, `status.ts`).
+- **Paketler:** `@tabler/icons-react` (ikonlar), `@xterm/*` (terminal, `addon-web-links` 0.11.0'a sabit), `tauri-plugin-clipboard-manager`, `tauri-plugin-dialog`.
 
 ## Arayüz notları
 - Görünüm modu (split/terminal/files) global, `localStorage` anahtarı `teknoterm.layout`.
+- Sunucu bilgi kartı: bağlantı başına bir kez tek `ssh_exec` ile hostname, çekirdek, mimari, yerel/Tailscale/WAN IP (`api.ipify.org`) sorulur.
 - Telemetri: aktif ve bağlı sekmede 5 sn'de bir `ssh_exec` ile (`/proc/loadavg`, `free`, `df`, `/proc/stat`). CPU %, iki örnek arası farktan hesaplanır; ilk örnekte "–".
 - Ctrl+B terminal odaktayken çalışmaz (tmux/readline için bırakılır); Ctrl+L yalnız SFTP panelinde yol çubuğunu açar.
 - Pano: `tauri-plugin-clipboard-manager`.
@@ -39,4 +43,6 @@
 - Büyük dosya aktarımında ilerleme çubuğu yok.
 - Tunnel (port yönlendirme) henüz yok.
 - Metin editörü 1 MB üstü dosyaları açmaz.
+- Dashboard ve toplu çalıştırma yalnız Linux sunucularda (`/proc`); etkileşimli komutlar toplu çalıştırmada çalışmaz.
+- Sabitli sekmeler ve sıra kaydedilmez (açılışta geri gelmez).
 - Yalnızca Windows için paketlenir (kod çapraz platform olabilir, test edilmedi).
