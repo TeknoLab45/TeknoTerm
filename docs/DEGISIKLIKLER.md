@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-803 — BatuPC — v0.6.4 arka plana ızgara çizgileri
+- Gemini taslağındaki 96px ızgara çizgileri (`.ambient-grid-lines`) v0.6.2'de atlanmıştı; eklendi (`src/index.css` `.amb-grid`, boş ekran; ana alanda `.amb-surface` içinde kenarlara doğru sönen ızgara).
+- Boş ekran nokta deseni taslağın değerlerine getirildi (24px, daha görünür). Koyu: nokta .075, çizgi .022; açık: nokta .10, çizgi .045 (`--amb-dot`, `--amb-line`).
+- "Arka plan efektleri" kapalıyken ızgara da gizlenir. Sürüm 0.6.3 → 0.6.4 (PATCH).
+
 ## 2026-12-12 — TEK-805 — WinVMAgent — v0.6.3 sunucu anahtarı değişti hatasında tek tıkla temizleme
 - Sunucu anahtarı değiştiğinde terminaldeki hata ekranına "Eski anahtarı sil ve yeniden bağlan" butonu eklendi (`src/components/TerminalView.tsx`): kayıtlı `host:port` girdisini `known_hosts.json` içinden siler (`known_hosts_delete`), ardından yeniden bağlanır (TOFU ile yeni anahtar kaydedilir).
 - `src-tauri/src/ssh.rs`: hata metni `[HOSTKEY_CHANGED]` işaretiyle başlar (arayüz işareti tanır, kullanıcıya göstermez). Çeviri: `term.clearHostKey`.

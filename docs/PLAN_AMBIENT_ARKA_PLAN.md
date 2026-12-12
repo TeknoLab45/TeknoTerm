@@ -81,3 +81,6 @@ Kullanıcı testi: `C:\dev\TeknoTerm` → `git pull` → `dev.bat`.
 
 Önerilen ajan: BatuPC (kullanıcının isteği; Windows'ta `tauri dev` ile görsel kontrol yapabilir). İnceleme: yok (arayüz işi).
 Merge: kullanıcı main'e merge istedi; BatuPC merge edip main'e push eder, tag yok.
+
+## Ek (TEK-803, v0.6.4)
+Planda atlanan `.ambient-grid-lines` (96px ızgara) eklendi; güncel değerler `docs/DEGISIKLIKLER.md` v0.6.4 girdisinde.

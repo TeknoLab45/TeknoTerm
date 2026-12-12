@@ -470,6 +470,7 @@ export default function App() {
           {tabs.length === 0 && openPages.length === 0 && activeId !== DASH && (
             <div className="flex-1 min-h-0 relative overflow-hidden amb-canvas flex items-center justify-center p-6">
               <div className="absolute inset-0 amb-dots pointer-events-none" />
+              <div className="absolute inset-0 amb-grid pointer-events-none" />
               <div className="amb-orb pointer-events-none" />
               <div className="relative flex flex-col items-center gap-4 text-center">
                 <div className="w-16 h-16 rounded-2xl bg-obsidian-850/70 border border-obsidian-700 shadow-pop flex items-center justify-center font-mono font-bold text-xl text-accent">&gt;_</div>
