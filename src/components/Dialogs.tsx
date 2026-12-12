@@ -61,7 +61,7 @@ export function Modal({ title, onClose, children, size = "md" }: {
       onClick={(e) => { if (downOnBackdrop.current && e.target === e.currentTarget) onClose(); downOnBackdrop.current = false; }}
       className="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-4"
     >
-      <div ref={panel} data-modal-panel className={`bg-obsidian-850 border border-obsidian-700 rounded-xl w-full ${width} shadow-pop animate-panel max-h-[90vh] flex flex-col`}>
+      <div ref={panel} data-modal-panel className={`bg-obsidian-850 amb-panel border border-obsidian-700 rounded-xl w-full ${width} shadow-pop animate-panel max-h-[90vh] flex flex-col`}>
         <div className="px-4 py-3 border-b border-obsidian-700 flex items-center justify-between shrink-0 min-w-0">
           <h3 className="text-sm font-semibold text-slate-100 truncate min-w-0">{title}</h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-200 ml-3" title={t("common.close")}><X size={16} /></button>

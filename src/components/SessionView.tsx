@@ -153,7 +153,7 @@ export default function SessionView(p: Props) {
   const showTerm = p.layout !== "files";
   const showFiles = p.layout !== "terminal";
   return (
-    <div className={`${p.active ? "flex" : "hidden"} flex-1 flex-col min-h-0`}>
+    <div className={`${p.active ? "flex" : "hidden"} flex-1 flex-col min-h-0 bg-obsidian-900 noise-bg`}>
       <div ref={headRef} className={`bg-obsidian-850/60 border-b border-obsidian-700/80 px-4 py-2 flex ${narrow ? "flex-col items-stretch gap-2" : "flex-nowrap items-center justify-between gap-x-5"} shrink-0 text-xs`}>
         <div className={narrow ? "flex flex-nowrap items-center gap-2.5 overflow-x-auto pb-0.5" : "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 flex-1 min-w-[180px]"}>
           <ServerInfo host={h} stats={s} extra={extra} online={p.status === "online"} notify={p.notify} />

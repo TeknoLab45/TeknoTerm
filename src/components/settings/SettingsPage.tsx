@@ -32,7 +32,7 @@ export default function SettingsPage({ store, onStore, notify }: { store: Store;
   const [sec, setSec] = useState<Sec>("general");
   return (
     <>
-      <nav className="w-52 shrink-0 bg-obsidian-850 border-r border-obsidian-700/80 p-2.5 space-y-0.5 overflow-y-auto">
+      <nav className="w-52 shrink-0 bg-obsidian-850 amb-side border-r border-obsidian-700/80 p-2.5 space-y-0.5 overflow-y-auto">
         <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 py-1.5">{t("page.settings")}</div>
         {NAV.map((n) => (
           <button key={n.id} onClick={() => setSec(n.id)}

@@ -26,6 +26,9 @@ export default function Appearance() {
       <Row label={t("set.sidebar")} help={t("set.sidebarHelp")}>
         <Switch checked={a.sidebarOpen} onChange={(v) => set({ sidebarOpen: v })} />
       </Row>
+      <Row label={t("set.ambient")} help={t("set.ambientHelp")}>
+        <Switch checked={a.ambient} onChange={(v) => set({ ambient: v })} />
+      </Row>
       <Row label={t("set.motion")} help={t("set.motionHelp")}>
         <Switch checked={a.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
       </Row>

@@ -16,6 +16,7 @@ Durum: **Var** = main'de (v0.3.1), **Yok** = yapılmadı. Gerçek pencerede/sunu
 ## Tema
 - Koyu / Açık / Sistem. Düğme tek tıkla Koyu↔Açık; sağ tık menüsünde üç seçenek; palette "Tema: ..." komutları. Seçim `localStorage`'da; açılışta yanıp sönme yok.
 - Açık temada metin renkleri beyaz zeminde en az 4.5:1. Terminal için ayrı 16 renk xterm şeması. Ayrıntı: `PLAN_ACIK_TEMA.md`, `MIMARI.md` "Tema".
+- **Arka plan efektleri** (Ayarlar > Görünüm, varsayılan açık): boş ekran, ana alan, kenar çubukları, başlık ve modallarda hafif "kehribar sis" geçişleri; boş ekranda yavaş süzülen ışık ("Animasyonları azalt" ile durur). Terminal, SFTP, editör ve inputlar düz.
 
 ## Sunucu listesi (sol çubuk)
 - Gruplar, arama, grup adedi. Seçili sunucu amber, bağlıysa ping ve CPU %.

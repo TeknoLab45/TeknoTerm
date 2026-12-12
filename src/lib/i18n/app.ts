@@ -48,4 +48,6 @@ export const app = def({
   "tabs.alreadyOpen": ["Zaten açık", "Already open"],
   "tabs.noHosts": ["Kayıtlı sunucu yok", "No saved servers"],
   "main.hint": ["Soldan bir sunucuya tıklayın ya da Ctrl+K kullanın.", "Click a server on the left or press Ctrl+K."],
+  "main.chipPalette": ["Komut paleti", "Command palette"],
+  "main.chipAddHost": ["Sunucu ekle", "Add server"],
 });

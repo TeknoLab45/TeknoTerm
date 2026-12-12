@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
@@ -302,7 +302,8 @@ export default function App() {
     }));
 
   const closeWindow = async () => {
-    const online = Object.values(statuses).filter((x) => x === "online").length;
+    // statuses kapanan sekmelerin eski durumunu da tutar; yalnız açık sekmeler sayılır.
+    const online = tabs.filter((x) => statuses[x.id] === "online").length;
     if (settings.general.confirmClose && online > 0) {
       const ok = await confirm({ title: t("app.closeTitle"), message: t("app.closeMsg", { n: online }), danger: true, confirmLabel: t("common.close") });
       if (!ok) return;
@@ -326,7 +327,7 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-obsidian-950 text-slate-200 font-sans antialiased">
-      <header data-tauri-drag-region className="relative h-10 bg-obsidian-900/95 border-b border-obsidian-700/80 flex items-center justify-between pl-3 shrink-0">
+      <header data-tauri-drag-region className="relative h-10 bg-obsidian-900/95 amb-bar border-b border-obsidian-700/80 flex items-center justify-between pl-3 shrink-0">
         <div data-tauri-drag-region className="flex items-center gap-3">
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amberwarm-500 to-amberwarm-600 flex items-center justify-center text-[#090A0D] font-bold text-xs">&gt;_</div>
           <span data-tauri-drag-region className="font-semibold text-[13px] text-slate-100">TeknoTerm</span>
@@ -355,7 +356,7 @@ export default function App() {
       </header>
 
       <div className="flex-1 flex overflow-hidden">
-        <aside className={`${sidebarOpen ? "flex" : "hidden"} w-72 bg-obsidian-850 border-r border-obsidian-700/80 flex-col shrink-0`}>
+        <aside className={`${sidebarOpen ? "flex" : "hidden"} w-72 bg-obsidian-850 amb-side border-r border-obsidian-700/80 flex-col shrink-0`}>
           <div className="p-3 border-b border-obsidian-700/70">
             <div className="relative">
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -404,7 +405,7 @@ export default function App() {
           </div>
         </aside>
 
-        <main className="flex-1 flex flex-col bg-obsidian-900 noise-bg overflow-hidden min-w-0">
+        <main className="flex-1 flex flex-col bg-obsidian-900 amb-surface overflow-hidden min-w-0">
           <div className="h-10 bg-obsidian-850/90 border-b border-obsidian-700/80 flex items-center px-2 gap-1 shrink-0 relative">
             <div className="flex items-center gap-1 overflow-x-auto min-w-0">
               {strip.map((id) => {
@@ -467,7 +468,25 @@ export default function App() {
           </div>
 
           {tabs.length === 0 && openPages.length === 0 && activeId !== DASH && (
-            <div className="flex-1 flex items-center justify-center text-sm text-slate-500">{t("main.hint")}</div>
+            <div className="flex-1 min-h-0 relative overflow-hidden amb-canvas flex items-center justify-center p-6">
+              <div className="absolute inset-0 amb-dots pointer-events-none" />
+              <div className="amb-orb pointer-events-none" />
+              <div className="relative flex flex-col items-center gap-4 text-center">
+                <div className="w-16 h-16 rounded-2xl bg-obsidian-850/70 border border-obsidian-700 shadow-pop flex items-center justify-center font-mono font-bold text-xl text-accent">&gt;_</div>
+                <p className="text-sm text-slate-400">
+                  {t("main.hint").split("Ctrl+K").map((part, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && <kbd className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-obsidian-850 border border-obsidian-700 text-slate-300">Ctrl+K</kbd>}
+                      {part}
+                    </Fragment>
+                  ))}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setShowPalette(true)} className="btn-s !rounded-full !px-3 !py-1 flex items-center gap-1.5"><Search size={12} className="text-accent" /> {t("main.chipPalette")}</button>
+                  <button onClick={() => setHostForm({ host: null })} className="btn-s !rounded-full !px-3 !py-1 flex items-center gap-1.5"><Plus size={12} className="text-accent" /> {t("main.chipAddHost")}</button>
+                </div>
+              </div>
+            </div>
           )}
           {activeId === DASH && <Dashboard hosts={store.hosts} />}
           {snippetsOpen && (

@@ -162,7 +162,7 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
 
   return (
     <div className="flex-1 flex min-h-0">
-      <aside className="w-64 shrink-0 bg-obsidian-850 border-r border-obsidian-700/80 flex flex-col">
+      <aside className="w-64 shrink-0 bg-obsidian-850 amb-side border-r border-obsidian-700/80 flex flex-col">
         <div className="p-3 border-b border-obsidian-700/70 space-y-2">
           <div className="flex items-center justify-between">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5"><Zap size={11} className="text-accent" /> {t("page.snippets")}</div>

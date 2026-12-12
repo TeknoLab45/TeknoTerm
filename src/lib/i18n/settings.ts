@@ -40,6 +40,8 @@ export const settingsDict = def({
   "set.scaleHelp": ["Tüm pencereyi yakınlaştırır (terminal dahil).", "Zooms the whole window (including the terminal)."],
   "set.sidebar": ["Sunucu listesi açılışta açık", "Server list open on startup"],
   "set.sidebarHelp": ["Soldaki sunucu kenar çubuğunun durumu; üst çubuktaki düğme de bu değeri değiştirir.", "State of the server sidebar on the left; the button in the top bar changes this value too."],
+  "set.ambient": ["Arka plan efektleri", "Background effects"],
+  "set.ambientHelp": ["Hafif renk geçişli arka planlar.", "Subtle gradient backgrounds."],
   "set.motion": ["Animasyonları azalt", "Reduce animations"],
   "set.motionHelp": ["Geçişleri ve hareketleri kapatır.", "Turns off transitions and motion."],
   "set.refresh": ["Veri yenileme süresi", "Data refresh interval"],

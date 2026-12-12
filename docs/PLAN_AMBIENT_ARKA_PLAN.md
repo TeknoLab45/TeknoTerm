@@ -55,6 +55,12 @@ Tek yer: `src/index.css`. Bileşenlere yalnız sınıf adı eklenir, mantık de�
 
 Dokunulmayacak: `TerminalView` (xterm `--term-bg`), `SftpPanel`, `EditorDialog`/`BashEditor`, inputlar, toast, context menüler, Dashboard kartları.
 
+## Uygulama sonucu (TEK-804, v0.6.2)
+Plandaki ilk alfa değerleri değiştirilmeden kullanıldı. Koyu: warm .065, warm-soft .03, cool .10, core `19 22 31`.
+Açık: warm .07, warm-soft .035, cool .07, core `255 255 255`.
+Plandan farklar: başlıkta sıcak ton `--amb-warm` ile başlar; oturum görünümüne (`SessionView`) düz taban verildi
+(yarı saydam SFTP paneline sis sızmasın); efektler kapalıyken ana alanda eski nokta deseni kalır.
+
 ## Riskler / açık sorular
 - Açık temada etki fark edilmeyebilir ya da kirli görünebilir: alfa değerleri ilk deneme; BatuPC ekranda bakıp gerekirse
   ±%30 içinde ayarlasın, değeri docs'a yazsın.

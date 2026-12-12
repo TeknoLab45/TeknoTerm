@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-804 (ana: TEK-803) — BatuPC — v0.6.2 kehribar sis arka planlar, kapatma uyarısı düzeltmesi
+- `src/index.css`: CSS değişkenli `amb-*` sınıfları (koyu + açık); boş ekran yeniden tasarlandı (amblem, Ctrl+K, "Komut paleti" / "Sunucu ekle" çipleri), ana alan, kenar çubukları, başlık ve modallar. Terminal, SFTP, editör, inputlar düz.
+- Ayarlar > Görünüm > "Arka plan efektleri" (varsayılan açık, `html.no-ambient`).
+- Hata düzeltmesi: bağlı sekmeler kapatılsa da programı kapatırken "açık bağlantı var" uyarısı çıkıyordu; kapanan sekmelerin eski durumu sayılıyordu. Artık yalnız açık sekmeler sayılır (`src/App.tsx` `closeWindow`).
+- Sürüm 0.6.1 → 0.6.2 (PATCH).
+
 ## 2026-12-12 — TEK-803 — Lead — ambient arka plan planı (kod değişikliği yok)
 - `docs/PLAN_AMBIENT_ARKA_PLAN.md`: Gemini taslağındaki "Kehribar Sis" arka planın CSS değişkenli (koyu/açık) uyarlaması; boş ekran, ana alan, kenar çubukları, başlık, modallar; Ayarlar > Görünüm'de aç/kapa; v0.6.2. Taslak `design/ambient-arka-plan-gemini.html`.
 

@@ -59,7 +59,7 @@ export interface Stats {
 /* ------------------------------------------------------------------ Ayarlar */
 export interface Settings {
   general: { lang: "tr" | "en"; startup: "empty" | "dashboard"; confirmClose: boolean };
-  appearance: { scale: 90 | 100 | 110 | 125; sidebarOpen: boolean; reduceMotion: boolean };
+  appearance: { scale: 90 | 100 | 110 | 125; sidebarOpen: boolean; reduceMotion: boolean; ambient: boolean };
   terminal: {
     fontFamily: string; fontSize: number; lineHeight: number; letterSpacing: number;
     cursorStyle: "block" | "underline" | "bar"; cursorBlink: boolean; scrollback: number;
