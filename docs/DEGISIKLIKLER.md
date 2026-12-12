@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-783 — WinVMAgent — Windows VM geliştirme ortamı
+- Repo çekildi, npm ci / Rust / NASM kuruldu, `npm run build` ve `cargo check` geçti. Ayrıntı: `docs/GELISTIRME_ORTAMI_WINVM.md`.
+
 ## 2026-12-12 — TEK-778 — BatuPC — v0.3.1 (kurulum)
 - Kurulum yalnız NSIS: yönetici izni yok (`currentUser`), Türkçe, uygulama tasarımına uygun yan/başlık görselleri (`src-tauri/installer/`), yayıncı TeknoLAB. MSI kaldırıldı; release açıklaması güncellendi. Sürüm 0.3.1. Ayrıntı: `docs/PLAN_KURULUM.md`, README "Kurulum".
 
