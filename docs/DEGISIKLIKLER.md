@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-789 (ana: TEK-782) — Coder — v0.5.0 (ayarlar sayfası)
+- Sürüm 0.4.0 → 0.5.0 (`package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`).
+- Bu sürümde: Ayarlar sayfası (TEK-784), Türkçe/İngilizce arayüz (TEK-785), şifreli dışa/içe aktarma ve yedekleme (TEK-786). Ayrıntı aşağıdaki girdilerde.
+
 ## 2026-12-12 — TEK-786 (ana: TEK-782) — BatuPC — Ayarlar, aşama 3: dışa/içe aktarma ve şifreli yedek
 - Ayarlar > **Yedekleme**: `.teknoterm.json` dışa/içe aktarma. Dışa aktarma: Ayarlar (+tema) her zaman; Snippetler, Sunucular, Bilinen sunucu anahtarları isteğe bağlı; "Parolaları ve anahtarları dahil et" yalnız Sunucular seçiliyse etkin, **zorunlu** dışa aktarma parolası (iki kez, en az 8 karakter, kurtarma yok uyarısı) ve ayrıca "Özel anahtar dosyalarını da ekle".
 - Gizli bilgiler (keyring parolaları, anahtar dosyaları) yalnız Rust'ta işlenir (`src-tauri/src/backup.rs`): Argon2id (64 MiB, 3 tur) ile türetilen anahtarla AES-256-GCM; rastgele tuz ve nonce; AAD sürüme bağlı. Düz metin gizli bilgi JS'e dönmez. Yeni komutlar: `backup_export`, `backup_read` (gizli bölümü döndürmez, yalnız sayı), `backup_check_passphrase`, `backup_import_secrets`, `known_hosts_import`. Yeni crate'ler: `argon2`, `aes-gcm`, `zeroize`.
