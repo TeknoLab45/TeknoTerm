@@ -16,7 +16,7 @@ powershell -File scripts/build-setup.ps1   # kullanıcıya giden kurucu: dist-se
 - **Kullanıcının laptopu:** proje `C:\dev\TeknoTerm`; tek tıkla `dev.bat` (PATH'e node/cargo/NASM ekler, gerekirse `npm ci`, sonra `npx tauri dev`). `dev.bat` repoda değildir (`.git/info/exclude`). Kullanıcı `main`'i çalıştırır; ajan dalındaki işler `main`'e girmeden görünmez (konuşmada bu yüzden karışıklık yaşandı).
 - **Vite izleme:** `vite.config.ts` `src-tauri/**` klasörünü izlemez (yoksa Windows'ta `EBUSY` ile Vite çöker).
 - **Tarayıcı önizlemesi:** `.multica/environments.toml` Vite'ı ağda açar (8 saat); yalnız arayüz, gerçek SSH/Tauri işlevi yok.
-- `Cargo.lock` repoda takipte değil (sürümler her derlemede değişebilir). İstenirse ayrı iş.
+- `src-tauri/Cargo.lock` repoda takipte değil (sürümler her derlemede değişebilir). İstenirse ayrı iş. `setup/Cargo.lock` takiptedir (kurucu bağımlılıkları sabit kalsın).
 
 ## Test
 - Otomatik test yok. Doğrulama: `npm run build`, `cargo check` (CI'da da), elle deneme `tauri dev` ile.

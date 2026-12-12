@@ -7,3 +7,4 @@ setup/gen
 dist-setup
 *.log
 .env
+src-tauri/Cargo.lock
