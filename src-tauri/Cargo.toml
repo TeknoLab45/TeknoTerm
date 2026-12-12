@@ -23,6 +23,9 @@ russh-sftp = "2.1"
 keyring = { version = "3", features = ["windows-native"] }
 base64 = "0.22"
 uuid = { version = "1", features = ["v4"] }
+argon2 = "0.5"
+aes-gcm = "0.10"
+zeroize = "1"
 
 [profile.release]
 opt-level = "s"

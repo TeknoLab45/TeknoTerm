@@ -464,3 +464,21 @@ pub fn known_hosts_delete(app: AppHandle, key: String) -> Result<(), String> {
     let s = serde_json::to_string_pretty(&map).map_err(err)?;
     std::fs::write(data_dir(&app)?.join("known_hosts.json"), s).map_err(err)
 }
+
+/// Yedekten gelen sunucu anahtarlarını ekler (replace=true: mevcut liste silinip bunlar konur).
+/// Geçerli OpenSSH açık anahtarı olmayan girdiler atlanır; yazılan sayıyı döndürür.
+#[tauri::command]
+pub fn known_hosts_import(app: AppHandle, entries: HashMap<String, String>, replace: bool) -> Result<usize, String> {
+    let mut map = if replace { HashMap::new() } else { read_known(&app)? };
+    let mut n = 0;
+    for (k, v) in entries {
+        if k.len() > 300 || russh::keys::PublicKey::from_openssh(&v).is_err() {
+            continue;
+        }
+        map.insert(k, v);
+        n += 1;
+    }
+    let s = serde_json::to_string_pretty(&map).map_err(err)?;
+    std::fs::write(data_dir(&app)?.join("known_hosts.json"), s).map_err(err)?;
+    Ok(n)
+}

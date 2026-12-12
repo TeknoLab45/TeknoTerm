@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-786 (ana: TEK-782) — BatuPC — Ayarlar, aşama 3: dışa/içe aktarma ve şifreli yedek
+- Ayarlar > **Yedekleme**: `.teknoterm.json` dışa/içe aktarma. Dışa aktarma: Ayarlar (+tema) her zaman; Snippetler, Sunucular, Bilinen sunucu anahtarları isteğe bağlı; "Parolaları ve anahtarları dahil et" yalnız Sunucular seçiliyse etkin, **zorunlu** dışa aktarma parolası (iki kez, en az 8 karakter, kurtarma yok uyarısı) ve ayrıca "Özel anahtar dosyalarını da ekle".
+- Gizli bilgiler (keyring parolaları, anahtar dosyaları) yalnız Rust'ta işlenir (`src-tauri/src/backup.rs`): Argon2id (64 MiB, 3 tur) ile türetilen anahtarla AES-256-GCM; rastgele tuz ve nonce; AAD sürüme bağlı. Düz metin gizli bilgi JS'e dönmez. Yeni komutlar: `backup_export`, `backup_read` (gizli bölümü döndürmez, yalnız sayı), `backup_check_passphrase`, `backup_import_secrets`, `known_hosts_import`. Yeni crate'ler: `argon2`, `aes-gcm`, `zeroize`.
+- İçe aktarma: dosya seç, önizleme (bölümler ve sayılar, geçersiz kayıt sayısı), bölüm başına onay, **Birleştir** (varsayılan; aynı `id`, yoksa ad+host+kullanıcı eşleşirse güncelle, yeniler eklenir) / **Değiştir** (kırmızı onay ister). Parola önce doğrulanır; yanlışsa hiçbir şey yazılmaz. Sürümü daha yeni olan yedek reddedilir. Gelen sunucu/snippet alanları doğrulanır (`src/lib/backup.ts`), geçersizler atlanır. Ayarlar anında uygulanır (dil dahil).
+- Testler: `cargo test` 10 test (şifrele/çöz, yanlış parola, kurcalanmış veri, parametre sınırı, düz metin yokluğu, sürüm denetimi). Ayrıntı: `docs/MIMARI.md` "Yedekleme".
+
 ## 2026-12-12 — TEK-785 (ana: TEK-782) — BatuPC — Ayarlar, aşama 2: Türkçe / İngilizce
 - Kütüphanesiz i18n: `src/lib/i18n.ts` (`t`, `useT`, `tj`, `locale`) ve `src/lib/i18n/*.ts` sözlük parçaları (her girdi `[Türkçe, English]` çifti; anahtarlar derlemede denetlenir). Genel > Dil seçimi arayüzü yeniden başlatmadan değiştirir; `<html lang>` de güncellenir.
 - Tüm bileşenlerdeki görünen metinler taşındı: üst çubuk, kenar çubuğu, sekmeler ve menüler, komut paleti, diyaloglar ve toast'lar, sunucu formu, oturum başlığı/sunucu bilgi kartı, terminal menüsü, SFTP (menüler, istemler, editör, izinler), Snippetler, Dashboard, Ayarlar (tüm bölümler, önizleme metni).

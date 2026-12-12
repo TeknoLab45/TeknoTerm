@@ -38,6 +38,13 @@
 - Rust: `known_hosts_list` / `known_hosts_delete` (Güvenlik bölümü), `open_data_dir` (Hakkında). Parola temizleme mevcut `secret_delete` ile sunucu başına yapılır.
 - Dil seçici `general.lang` değerini kaydeder ve arayüz yeniden başlatmadan değişir (bkz. "Dil (i18n)").
 
+## Yedekleme (dışa/içe aktarma)
+- Dosya: `.teknoterm.json` (`format: "teknoterm-backup"`, `version: 1`, `app`, `createdAt`, `settings`, `theme`, isteğe bağlı `hosts`, `snippets`, `knownHosts`, `secrets`). Her bölüm isteğe bağlıdır; dosyada olmayan bölüm atlanır.
+- `secrets` alanı: `{kdf: "argon2id", m, t, p, salt, nonce, cipher: "aes-256-gcm", data, count, keyFiles}`. `data` = şifreli `{sunucuId: {secret?, keyFile?: {name, content(base64)}}}`. Anahtar Argon2id ile dışa aktarma parolasından türetilir (varsayılan m=64 MiB, t=3, p=1; okurken m ≤ 256 MiB, t ≤ 10, p ≤ 4 sınırı). Yanlış parola ile bozuk dosya aynı hatayı verir.
+- Kod: Rust `src-tauri/src/backup.rs` (şifreleme, keyring okuma/yazma, anahtar dosyaları `app_data_dir/keys/<id>_<ad>`, dosya yazımı tmp+rename, 20 MB sınırı, `.json` uzantı denetimi); arayüz `src/lib/backup.ts` (gövde hazırlama, alan doğrulama, birleştirme), `src/components/settings/Backup.tsx` (pencereler).
+- İçe aktarma sırası: parola doğrulama → birleştirme hesabı → gizli bilgileri yaz (eski id → yeni id haritası) → listeyi kaydet → bilinen anahtarlar → ayarlar.
+- Bilinen kısıtlar: "Değiştir" kipi eski sunucuların keyring kayıtlarını silmez (artık kayıt kalır; Güvenlik > parolaları temizle ile silinir). İçe aktarılan anahtar dosyaları kullanıcı klasöründe düz saklanır (ek ACL yok). Bilinen anahtarlar şifrelenmez (herkese açık anahtarlardır). Windows dışında keyring sınanmadı.
+
 ## Dil (i18n)
 - Kütüphanesiz: `src/lib/i18n.ts` (`t`, `useT`, `tj`, `locale`) + sözlük parçaları `src/lib/i18n/*.ts`. Her girdi `"anahtar": ["Türkçe", "English"]` çiftidir (`def()` ile tip güvenli); bir dil eksik kalamaz, olmayan anahtar derlemede (`tsc`) hata verir. Türkçe kaynak dildir.
 - Dil `settings.general.lang` içinde; `t()` anlık değeri okur. Bileşenler `const t = useT()` çağırır (ayar deposuna abone olur), böylece dil değişince yeniden çizilir.

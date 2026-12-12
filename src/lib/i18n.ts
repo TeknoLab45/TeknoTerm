@@ -8,8 +8,9 @@ import { sftp } from "./i18n/sftp";
 import { snippets } from "./i18n/snippets";
 import { dash } from "./i18n/dash";
 import { settingsDict } from "./i18n/settings";
+import { backupDict } from "./i18n/backup";
 
-const D = { ...app, ...common, ...hosts, ...session, ...sftp, ...snippets, ...dash, ...settingsDict };
+const D = { ...app, ...common, ...hosts, ...session, ...sftp, ...snippets, ...dash, ...settingsDict, ...backupDict };
 export type TKey = keyof typeof D;
 export type Lang = "tr" | "en";
 type Params = Record<string, string | number>;

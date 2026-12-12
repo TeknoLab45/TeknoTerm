@@ -1,3 +1,4 @@
+mod backup;
 mod sftp;
 mod ssh;
 mod store;
@@ -63,6 +64,11 @@ pub fn run() {
             ssh::known_hosts_list,
             ssh::known_hosts_delete,
             open_data_dir,
+            ssh::known_hosts_import,
+            backup::backup_export,
+            backup::backup_read,
+            backup::backup_check_passphrase,
+            backup::backup_import_secrets,
             ssh::monitor_start,
             ssh::monitor_stop,
             sftp::sftp_list,

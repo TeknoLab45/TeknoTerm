@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Info, Eye, Globe, Server, Shield, SquareTerminal, Folder } from "../../lib/icons";
-import type { Host } from "../../types";
+import { Info, Eye, Globe, Server, Shield, SquareTerminal, Folder, Save } from "../../lib/icons";
+import type { Store } from "../../types";
+import Backup from "./Backup";
 import General from "./General";
 import Appearance from "./Appearance";
 import TerminalSection from "./TerminalSection";
@@ -10,7 +11,7 @@ import Security from "./Security";
 import About from "./About";
 import { useT, type TKey } from "../../lib/i18n";
 
-type Sec = "general" | "appearance" | "terminal" | "connection" | "files" | "security" | "about";
+type Sec = "general" | "appearance" | "terminal" | "connection" | "files" | "security" | "backup" | "about";
 const NAV: Array<{ id: Sec; label: TKey; icon: ReactNode }> = [
   { id: "general", label: "set.general", icon: <Globe size={14} /> },
   { id: "appearance", label: "set.appearance", icon: <Eye size={14} /> },
@@ -18,11 +19,13 @@ const NAV: Array<{ id: Sec; label: TKey; icon: ReactNode }> = [
   { id: "connection", label: "info.connection", icon: <Server size={14} /> },
   { id: "files", label: "set.files", icon: <Folder size={14} /> },
   { id: "security", label: "set.security", icon: <Shield size={14} /> },
+  { id: "backup", label: "set.backup", icon: <Save size={14} /> },
   { id: "about", label: "about.title", icon: <Info size={14} /> },
 ];
 
 /** Ayarlar sekmesi: solda alt kenar çubuğu, sağda seçili bölüm. Değişiklikler anında uygulanır ve kaydedilir. */
-export default function SettingsPage({ hosts, notify }: { hosts: Host[]; notify: (m: string) => void }) {
+export default function SettingsPage({ store, onStore, notify }: { store: Store; onStore: (s: Store) => void; notify: (m: string) => void }) {
+  const hosts = store.hosts;
   const t = useT();
   const [sec, setSec] = useState<Sec>("general");
   return (
@@ -43,6 +46,7 @@ export default function SettingsPage({ hosts, notify }: { hosts: Host[]; notify:
         {sec === "connection" && <Connection groups={[...new Set(hosts.map((h) => h.group))]} />}
         {sec === "files" && <Files />}
         {sec === "security" && <Security hosts={hosts} notify={notify} />}
+        {sec === "backup" && <Backup store={store} onStore={onStore} notify={notify} />}
         {sec === "about" && <About notify={notify} />}
       </div>
     </>

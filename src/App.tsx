@@ -478,7 +478,7 @@ export default function App() {
           )}
           {settingsOpen && (
             <div className={activeId === SETTINGS_TAB ? "flex-1 flex min-h-0" : "hidden"}>
-              <SettingsPage hosts={store.hosts} notify={notify} />
+              <SettingsPage store={store} onStore={persist} notify={notify} />
             </div>
           )}
           {tabs.map((t) => (

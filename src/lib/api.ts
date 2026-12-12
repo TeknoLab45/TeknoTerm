@@ -88,3 +88,24 @@ export const sshTest = (host: Host, secret: string | null, useStored: boolean) =
 export const knownHostsList = () => invoke<KnownHostInfo[]>("known_hosts_list");
 export const knownHostsDelete = (key: string) => invoke<void>("known_hosts_delete", { key });
 export const openDataDir = () => invoke<void>("open_data_dir");
+
+/* ------------------------------------------------------------------ Yedekleme */
+export interface BackupInfo {
+  payload: Record<string, unknown>;
+  hasSecrets: boolean;
+  secretCount: number;
+  keyFileCount: number;
+}
+export const backupExport = (
+  path: string, payload: Record<string, unknown>, secretIds: string[],
+  includeKeyFiles: boolean, includeKnownHosts: boolean, passphrase: string | null,
+) => invoke<{ sealed: number; missingKeyFiles: number }>("backup_export", {
+  path, payload, secretIds, includeKeyFiles, includeKnownHosts, passphrase,
+});
+export const backupRead = (path: string) => invoke<BackupInfo>("backup_read", { path });
+export const backupCheckPassphrase = (path: string, passphrase: string) =>
+  invoke<void>("backup_check_passphrase", { path, passphrase });
+export const backupImportSecrets = (path: string, passphrase: string, idMap: Record<string, string>) =>
+  invoke<{ restored: number; keyPaths: Record<string, string> }>("backup_import_secrets", { path, passphrase, idMap });
+export const knownHostsImport = (entries: Record<string, string>, replace: boolean) =>
+  invoke<number>("known_hosts_import", { entries, replace });
