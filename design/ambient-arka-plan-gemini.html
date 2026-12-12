@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeknoTerm — Modern SSH & SFTP Çalışma Alanı</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            tekno: {
+              shell: '#0c0e12',
+              sidebar: '#0e1015',
+              surface: '#12151c',
+              card: '#161a22',
+              cardHover: '#1c212b',
+              border: '#202530',
+              borderLight: '#2a313f',
+              orange: '#f97316',
+              orangeHover: '#fb923c',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    input, textarea, pre, code, .selectable {
+      user-select: text;
+    }
+
+    /* Ultra-clean scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232834;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #333b4d;
+    }
+
+    /* ============================================================
+       SOFT NON-HARSH AMBIENT EMPTY STATE BACKGROUNDS
+       Zero sharp edges, ultra-low opacity organic color diffusion
+       ============================================================ */
+    .ambient-canvas {
+      position: relative;
+      transition: background 0.6s ease;
+    }
+
+    /* Preset 1: Sıcak Obsidyen & Kehribar (Default - Matches TeknoTerm Orange/Charcoal) */
+    .preset-amber {
+      background-color: #0d0f14;
+      background-image:
+        radial-gradient(ellipse 68% 58% at 78% 18%, rgba(249, 115, 22, 0.065) 0%, rgba(249, 115, 22, 0.015) 45%, transparent 75%),
+        radial-gradient(ellipse 65% 60% at 22% 85%, rgba(56, 72, 102, 0.09) 0%, rgba(30, 41, 59, 0.03) 50%, transparent 78%),
+        radial-gradient(circle at 50% 48%, #13161f 0%, #0c0e13 100%);
+    }
+
+    /* Preset 2: Derin Gece & İndigo Sis (Cool Slate + Micro-Amber Glow) */
+    .preset-indigo {
+      background-color: #0c0e15;
+      background-image:
+        radial-gradient(ellipse 70% 60% at 25% 22%, rgba(99, 102, 241, 0.075) 0%, rgba(79, 70, 229, 0.02) 48%, transparent 76%),
+        radial-gradient(ellipse 60% 55% at 80% 80%, rgba(14, 165, 233, 0.055) 0%, rgba(249, 115, 22, 0.02) 45%, transparent 75%),
+        radial-gradient(circle at 50% 50%, #121622 0%, #0b0d13 100%);
+    }
+
+    /* Preset 3: Mat Karbon & Mikro Izgara (Ultra-Minimal Studio Charcoal) */
+    .preset-carbon {
+      background-color: #0e1013;
+      background-image:
+        radial-gradient(ellipse 75% 65% at 50% 45%, rgba(255, 255, 255, 0.032) 0%, rgba(249, 115, 22, 0.018) 42%, transparent 75%),
+        linear-gradient(180deg, #111318 0%, #0c0d11 100%);
+    }
+
+    /* Radial-masked subtle dot matrix so edges dissolve seamlessly */
+    .ambient-dots {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.25) 55%, transparent 85%);
+      -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.25) 55%, transparent 85%);
+    }
+
+    /* Ultra-faint architectural lines fading outward */
+    .ambient-grid-lines {
+      background-size: 96px 96px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      mask-image: radial-gradient(ellipse 55% 50% at 50% 50%, black 0%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse 55% 50% at 50% 50%, black 0%, transparent 80%);
+    }
+
+    @keyframes slowFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-6px) scale(1.02); }
+    }
+    .ambient-orb {
+      animation: slowFloat 9s ease-in-out infinite;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-tekno-shell text-zinc-200 font-sans antialiased h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- TOP TITLE BAR (Matches TeknoTerm Screenshot Layout)        -->
+  <!-- ========================================================= -->
+  <header class="h-10 bg-tekno-shell border-b border-tekno-border flex items-center justify-between px-3 shrink-0 z-30">
+    
+    <!-- Left: Logo + Beta Badge + Sidebar Collapse -->
+    <div class="flex items-center gap-2.5">
+      <button onclick="goHomeEmptyState()" class="flex items-center gap-2 group cursor-pointer" title="Ana Ekrana Dön">
+        <div class="w-6 h-6 rounded-md bg-tekno-orange flex items-center justify-center shadow-sm shadow-tekno-orange/20 group-hover:bg-tekno-orangeHover transition">
+          <span class="font-mono font-bold text-[11px] text-zinc-950 tracking-tighter leading-none">&gt;_</span>
+        </div>
+        <span class="font-bold text-[13.5px] tracking-tight text-zinc-100">TeknoTerm</span>
+      </button>
+
+      <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-tekno-orange/15 text-tekno-orange border border-tekno-orange/30">
+        beta
+      </span>
+
+      <button onclick="toggleSidebar()" class="ml-1 p-1.5 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-tekno-card transition cursor-pointer" title="Kenar Çubuğunu Gizle/Göster">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="3" width="18" height="18" rx="2.5"></rect>
+          <line x1="9" y1="3" x2="9" y2="21"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Center: Command Palette Search Pill -->
+    <button onclick="toggleCommandPalette(true)" class="hidden sm:flex items-center justify-between w-72 md:w-80 px-3 py-1 rounded-lg bg-tekno-surface hover:bg-tekno-card border border-tekno-border hover:border-tekno-borderLight text-xs text-zinc-400 transition cursor-pointer">
+      <div class="flex items-center gap-2 truncate">
+        <svg class="w-3.5 h-3.5 text-zinc-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span class="truncate">Komut paleti veya sunucu atla...</span>
+      </div>
+      <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-tekno-shell border border-tekno-border text-zinc-400 shrink-0">Ctrl+K</kbd>
+    </button>
+
+    <!-- Right: Home, Ambient Theme Switcher, Settings, Snippets & Win Controls -->
+    <div class="flex items-center gap-1.5">
+      <!-- Home / Empty State Button -->
+      <button onclick="goHomeEmptyState()" id="btnHome" class="p-1.5 rounded-md bg-tekno-card/80 hover:bg-tekno-card border border-tekno-border text-zinc-300 hover:text-tekno-orange transition cursor-pointer" title="Boş Ana Ekranı Göster">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+        </svg>
+      </button>
+
+      <!-- Ambient Background Preset Dropdown Trigger -->
+      <div class="relative">
+        <button onclick="toggleThemeMenu()" class="p-1.5 rounded-md bg-tekno-card/80 hover:bg-tekno-card border border-tekno-border text-zinc-300 hover:text-tekno-orange transition cursor-pointer" title="Arka Plan Ambiyans Tonu">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+        </button>
+
+        <!-- Dropdown Menu -->
+        <div id="themeDropdown" class="hidden absolute right-0 mt-1.5 w-64 bg-tekno-card border border-tekno-borderLight rounded-xl shadow-2xl p-2 z-50 animate-fade">
+          <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            Boş Ekran Arka Plan Ambiyansı
+          </div>
+          <button onclick="setAmbientPreset('amber')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-tekno-cardHover flex items-center justify-between text-xs transition cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-gradient-to-br from-orange-500/70 to-zinc-800 border border-orange-400/50"></span>
+              <span class="text-zinc-200">Sıcak Obsidyen & Kehribar</span>
+            </div>
+            <span id="check-amber" class="text-tekno-orange font-mono text-xs">✓</span>
+          </button>
+          <button onclick="setAmbientPreset('indigo')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-tekno-cardHover flex items-center justify-between text-xs transition cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-gradient-to-br from-indigo-500/70 to-slate-900 border border-indigo-400/50"></span>
+              <span class="text-zinc-200">Derin Gece & İndigo Sis</span>
+            </div>
+            <span id="check-indigo" class="text-tekno-orange font-mono text-xs hidden">✓</span>
+          </button>
+          <button onclick="setAmbientPreset('carbon')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-tekno-cardHover flex items-center justify-between text-xs transition cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-gradient-to-br from-zinc-600 to-zinc-900 border border-zinc-500/50"></span>
+              <span class="text-zinc-200">Mat Karbon & Mikro Izgara</span>
+            </div>
+            <span id="check-carbon" class="text-tekno-orange font-mono text-xs hidden">✓</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Settings Gear -->
+      <button onclick="showToast('Ayarlar paneli (SSH Anahtarları & Görünüm)')" class="p-1.5 rounded-md bg-tekno-card/80 hover:bg-tekno-card border border-tekno-border text-zinc-400 hover:text-zinc-200 transition cursor-pointer" title="Ayarlar">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </button>
+
+      <!-- Snippetler Pill -->
+      <button onclick="toggleCommandPalette(true)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-tekno-card hover:bg-tekno-cardHover border border-tekno-border text-xs text-zinc-200 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span class="hidden sm:inline font-medium">Snippetler</span>
+      </button>
+
+      <!-- Windows Native Caption Buttons -->
+      <div class="flex items-center ml-1.5 -mr-3 h-10">
+        <button class="w-10 h-10 flex items-center justify-center text-zinc-400 hover:bg-tekno-card hover:text-zinc-200 transition">
+          <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><line x1="2" y1="6" x2="10" y2="6"/></svg>
+        </button>
+        <button class="w-10 h-10 flex items-center justify-center text-zinc-400 hover:bg-tekno-card hover:text-zinc-200 transition">
+          <svg class="w-2.5 h-2.5" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="2" width="8" height="8" rx="1"/></svg>
+        </button>
+        <button class="w-10 h-10 flex items-center justify-center text-zinc-400 hover:bg-rose-600 hover:text-white transition">
+          <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- MAIN BODY: LEFT SIDEBAR + WORKSPACE                       -->
+  <!-- ========================================================= -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- LEFT SIDEBAR (260px - Matches User's Server Groups) -->
+    <aside id="leftSidebar" class="w-[260px] bg-tekno-sidebar border-r border-tekno-border flex flex-col shrink-0 transition-all duration-200">
+      
+      <!-- Search Input -->
+      <div class="p-2.5">
+        <div class="relative">
+          <svg class="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input id="sidebarSearch" type="text" placeholder="Sunucu, IP veya grup ara..." oninput="renderSidebar()"
+            class="w-full bg-tekno-surface border border-tekno-border focus:border-tekno-orange/60 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 outline-none transition" />
+        </div>
+      </div>
+
+      <!-- Grouped Server List -->
+      <div id="serverGroupsContainer" class="flex-1 overflow-y-auto px-2.5 py-1 space-y-4">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Bottom Orange CTA Button -->
+      <div class="p-2.5 border-t border-tekno-border/70">
+        <button onclick="openNewServerModal()" class="w-full py-2.5 px-3 rounded-lg bg-tekno-orange hover:bg-tekno-orangeHover active:scale-[0.99] text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-tekno-orange/15 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Yeni Sunucu Ekle</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE AREA -->
+    <main class="flex-1 flex flex-col overflow-hidden bg-tekno-shell">
+
+      <!-- TOP TAB STRIP -->
+      <div class="h-9 bg-tekno-sidebar/90 border-b border-tekno-border flex items-center px-2 gap-1 shrink-0">
+        <div id="tabsStrip" class="flex items-center gap-1 overflow-x-auto">
+          <!-- Open tabs rendered by JS -->
+        </div>
+        <button onclick="toggleCommandPalette(true)" class="h-7 px-2 rounded-md hover:bg-tekno-card text-zinc-400 hover:text-zinc-200 flex items-center gap-1 text-xs transition cursor-pointer" title="Yeni Oturum Aç (Ctrl+K)">
+          <span>+</span>
+          <svg class="w-2.5 h-2.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- VIEW A: MODERN AMBIENT EMPTY STATE (DEFAULT)              -->
+      <!-- ========================================================= -->
+      <div id="emptyStateView" class="flex-1 ambient-canvas preset-amber flex flex-col items-center justify-center p-6 relative overflow-hidden">
+        
+        <!-- Soft Radial-Masked Dot Matrix & Architectural Grid -->
+        <div class="absolute inset-0 ambient-dots pointer-events-none"></div>
+        <div class="absolute inset-0 ambient-grid-lines pointer-events-none"></div>
+
+        <!-- Subtle Floating Ambient Glow Orb (Ultra-low opacity, zero harsh edges) -->
+        <div id="ambientGlowOrb" class="w-[460px] h-[320px] rounded-full bg-tekno-orange/[0.045] blur-[95px] absolute pointer-events-none ambient-orb"></div>
+
+        <!-- Top-Right Subtle Ambient Preset Switcher Pill -->
+        <div class="absolute top-4 right-4 z-20 flex items-center gap-1 bg-tekno-surface/75 backdrop-blur-md border border-tekno-border/80 p-1 rounded-full text-[11px]">
+          <span class="text-zinc-500 pl-2 pr-1 hidden sm:inline">Zemin:</span>
+          <button onclick="setAmbientPreset('amber')" id="pill-amber" class="px-2.5 py-1 rounded-full font-medium transition cursor-pointer bg-tekno-card text-tekno-orange border border-tekno-orange/30">
+            Kehribar Sis
+          </button>
+          <button onclick="setAmbientPreset('indigo')" id="pill-indigo" class="px-2.5 py-1 rounded-full font-medium transition cursor-pointer text-zinc-400 hover:text-zinc-200">
+            İndigo Gece
+          </button>
+          <button onclick="setAmbientPreset('carbon')" id="pill-carbon" class="px-2.5 py-1 rounded-full font-medium transition cursor-pointer text-zinc-400 hover:text-zinc-200">
+            Mat Karbon
+          </button>
+        </div>
+
+        <!-- Center Calm Empty State Focus -->
+        <div class="relative z-10 max-w-md w-full text-center animate-fade">
+          
+          <!-- Soft Translucent Terminal Emblem -->
+          <div class="w-14 h-14 mx-auto mb-5 rounded-2xl bg-tekno-surface/80 backdrop-blur-md border border-tekno-borderLight/70 flex items-center justify-center shadow-xl shadow-black/40">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-tekno-orange/20 to-tekno-orange/5 border border-tekno-orange/30 flex items-center justify-center">
+              <span class="font-mono font-bold text-sm text-tekno-orange tracking-tighter">&gt;_</span>
+            </div>
+          </div>
+
+          <!-- Primary Message (Exact wording from user's screenshot, refined typography) -->
+          <p class="text-[13.5px] font-medium text-zinc-300 tracking-tight">
+            Soldan bir sunucuya tıklayın ya da <kbd class="font-mono text-[11.5px] px-1.5 py-0.5 rounded bg-tekno-card/90 border border-tekno-borderLight text-zinc-200 mx-0.5">Ctrl+K</kbd> kullanın.
+          </p>
+          <p class="text-xs text-zinc-500 mt-1.5">
+            Aktif SSH oturumu bulunmuyor • SFTP ve canlı telemetri hazır
+          </p>
+
+          <!-- Subtle Quick-Action Chips -->
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+            <button onclick="connectServer('server.batv.dev')" class="px-3 py-1.5 rounded-lg bg-tekno-surface/80 hover:bg-tekno-card backdrop-blur-md border border-tekno-border hover:border-tekno-orange/40 text-xs text-zinc-300 hover:text-white flex items-center gap-2 transition cursor-pointer group">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span class="font-mono text-[11.5px]">server.batv.dev</span>
+              <span class="text-zinc-500 group-hover:text-tekno-orange transition">→</span>
+            </button>
+
+            <button onclick="toggleCommandPalette(true)" class="px-3 py-1.5 rounded-lg bg-tekno-surface/80 hover:bg-tekno-card backdrop-blur-md border border-tekno-border hover:border-tekno-borderLight text-xs text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-tekno-orange" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <span>Hızlı Atla</span>
+            </button>
+
+            <button onclick="openNewServerModal()" class="px-3 py-1.5 rounded-lg bg-tekno-surface/80 hover:bg-tekno-card backdrop-blur-md border border-tekno-border hover:border-tekno-borderLight text-xs text-zinc-400 hover:text-zinc-200 flex items-center gap-1 transition cursor-pointer">
+              <span class="text-tekno-orange font-bold">+</span>
+              <span>Yeni Sunucu</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Subtle Status Hint -->
+        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 text-[11px] font-mono text-zinc-600 flex items-center gap-2 pointer-events-none">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500/60"></span>
+          <span>4 kayıtlı sunucu • Rust SSH2 & SFTP motoru beklemede</span>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- VIEW B: ACTIVE SERVER SPLIT SSH + SFTP WORKSPACE          -->
+      <!-- ========================================================= -->
+      <div id="activeServerView" class="hidden flex-1 flex-col overflow-hidden">
+        
+        <!-- Sub-Header Telemetry Bar (Matches Screenshot 1) -->
+        <div id="serverTelemetryBar" class="h-11 bg-tekno-sidebar/80 border-b border-tekno-border px-3.5 flex items-center justify-between gap-3 shrink-0">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Split Workspace: SSH Terminal + SFTP File Manager -->
+        <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+          
+          <!-- Left: SSH Terminal -->
+          <section class="flex-1 flex flex-col bg-[#08090c] border-b lg:border-b-0 lg:border-r border-tekno-border min-w-0 min-h-[240px]">
+            <div class="h-8 bg-tekno-sidebar/60 border-b border-tekno-border/70 px-3 flex items-center justify-between text-[11px] shrink-0">
+              <div class="flex items-center gap-2 font-mono text-zinc-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="termHeaderLabel">SSH • root@server.batv.dev:22</span>
+                <span class="text-zinc-600">|</span>
+                <span class="text-zinc-500">UTF-8 • xterm-256color</span>
+              </div>
+              <div class="flex items-center gap-3 text-zinc-400">
+                <span class="text-[11px]">☀ Açık</span>
+                <button onclick="clearActiveTerminal()" class="hover:text-zinc-200 transition cursor-pointer">✎ Temizle</button>
+              </div>
+            </div>
+
+            <!-- Terminal Output -->
+            <div id="termOutputArea" onclick="document.getElementById('termCmdInput').focus()" class="flex-1 overflow-y-auto p-3.5 font-mono text-[12px] leading-relaxed text-zinc-200 space-y-1 selectable cursor-text">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Terminal Input -->
+            <div class="px-3.5 py-2 bg-[#0b0c10] border-t border-tekno-border/50 flex items-center gap-2 font-mono text-[12px] shrink-0">
+              <span id="termPromptLabel" class="text-zinc-200 font-medium shrink-0">root@teknorb:~#</span>
+              <input id="termCmdInput" type="text" autocomplete="off" spellcheck="false"
+                placeholder="Komut yazın (ls, df -h, free -m, clear)..."
+                onkeydown="handleTermInput(event)"
+                class="flex-1 bg-transparent text-zinc-100 outline-none placeholder-zinc-600" />
+            </div>
+
+            <!-- Bottom Quick Snippets Bar (Matches Screenshot 1: claude update, Dietpi-Update) -->
+            <div class="h-8 px-3 bg-tekno-sidebar border-t border-tekno-border flex items-center gap-2 text-[11px] shrink-0">
+              <span class="text-tekno-orange font-semibold flex items-center gap-1">
+                <span>⚡</span>
+                <span class="text-[10px] tracking-wider uppercase text-zinc-400">HIZLI:</span>
+              </span>
+              <button onclick="runSnippetCmd('claude update')" class="px-2 py-0.5 rounded bg-tekno-card hover:bg-tekno-cardHover border border-tekno-border font-mono text-[11px] text-zinc-300 hover:text-tekno-orange transition cursor-pointer">
+                claude update
+              </button>
+              <button onclick="runSnippetCmd('Dietpi-Update')" class="px-2 py-0.5 rounded bg-tekno-card hover:bg-tekno-cardHover border border-tekno-border font-mono text-[11px] text-zinc-300 hover:text-tekno-orange transition cursor-pointer">
+                Dietpi-Update
+              </button>
+            </div>
+          </section>
+
+          <!-- Right: SFTP File Manager -->
+          <section class="w-full lg:w-[40%] flex flex-col bg-tekno-sidebar/50 min-w-0 min-h-[240px]">
+            <div class="h-8 bg-tekno-sidebar/80 border-b border-tekno-border/70 px-3 flex items-center justify-between text-xs shrink-0">
+              <div class="flex items-center gap-1.5 font-semibold text-zinc-200">
+                <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path>
+                </svg>
+                <span>Dosya Yöneticisi (SFTP)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="showToast('Windows Gezgini dosya yükleme penceresi açıldı')" class="px-2 py-0.5 rounded bg-tekno-card hover:bg-tekno-cardHover border border-tekno-border text-[11px] text-zinc-300 transition cursor-pointer">
+                  ↑ Yükle
+                </button>
+                <button onclick="showToast('Yeni klasör oluşturuldu')" class="px-2 py-0.5 rounded bg-tekno-card hover:bg-tekno-cardHover border border-tekno-border text-[11px] text-zinc-300 transition cursor-pointer">
+                  + Klasör
+                </button>
+              </div>
+            </div>
+
+            <!-- Path Strip -->
+            <div class="px-3 py-1.5 bg-tekno-shell/60 border-b border-tekno-border/60 flex items-center justify-between text-xs font-mono shrink-0">
+              <span class="text-zinc-200">/root</span>
+              <span id="sftpCountLabel" class="text-[11px] text-zinc-500 font-sans">15 öğe</span>
+            </div>
+
+            <!-- Columns -->
+            <div class="grid grid-cols-12 px-3 py-1.5 border-b border-tekno-border/50 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 shrink-0">
+              <div class="col-span-7">AD</div>
+              <div class="col-span-2 text-right">BOYUT</div>
+              <div class="col-span-3 text-right">İZİN</div>
+            </div>
+
+            <!-- Folder Rows -->
+            <div id="sftpRowsContainer" class="flex-1 overflow-y-auto divide-y divide-tekno-border/25">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Drag Drop Footer -->
+            <div onclick="showToast('Dosya seçici açıldı')" class="m-2 p-2 rounded-lg border border-dashed border-tekno-border hover:border-tekno-orange/50 bg-tekno-shell/40 text-center text-[11px] text-zinc-400 cursor-pointer transition shrink-0">
+              Windows Gezgini'nden dosya sürükleyip bırakın veya <span class="text-tekno-orange underline">bilgisayardan seçin</span>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- COMMAND PALETTE MODAL (CTRL+K)                            -->
+  <!-- ========================================================= -->
+  <div id="cmdPaletteModal" onclick="if(event.target===this) toggleCommandPalette(false)" class="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 hidden items-start justify-center pt-20 p-4">
+    <div class="bg-tekno-card border border-tekno-borderLight rounded-xl w-full max-w-lg shadow-2xl overflow-hidden animate-fade">
+      <div class="p-3 border-b border-tekno-border flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-tekno-orange" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input id="paletteSearchInput" type="text" placeholder="Sunucu seç veya arka plan tonu değiştir..." oninput="renderPaletteItems()"
+          class="flex-1 bg-transparent text-sm text-zinc-100 placeholder-zinc-500 outline-none" />
+        <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-tekno-shell border border-tekno-border text-zinc-400">ESC</kbd>
+      </div>
+      <div id="paletteList" class="max-h-72 overflow-y-auto p-2 space-y-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ADD SERVER MODAL                                          -->
+  <!-- ========================================================= -->
+  <div id="addServerModal" onclick="if(event.target===this) closeNewServerModal()" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-tekno-card border border-tekno-borderLight rounded-xl w-full max-w-md shadow-2xl overflow-hidden animate-fade">
+      <div class="px-4 py-3 border-b border-tekno-border flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-zinc-100">Yeni SSH Sunucusu Ekle</h3>
+        <button onclick="closeNewServerModal()" class="text-zinc-400 hover:text-zinc-200 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleCreateServer(event)" class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block text-zinc-400 mb-1">Sunucu Adı / Host</label>
+          <input id="inpSrvHost" required type="text" placeholder="örn: db.batv.dev" class="w-full bg-tekno-shell border border-tekno-border focus:border-tekno-orange rounded-lg px-3 py-2 font-mono text-zinc-200 outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-zinc-400 mb-1">Kullanıcı</label>
+            <input id="inpSrvUser" type="text" value="root" class="w-full bg-tekno-shell border border-tekno-border focus:border-tekno-orange rounded-lg px-3 py-2 font-mono text-zinc-200 outline-none" />
+          </div>
+          <div>
+            <label class="block text-zinc-400 mb-1">Grup</label>
+            <select id="inpSrvGroup" class="w-full bg-tekno-shell border border-tekno-border focus:border-tekno-orange rounded-lg px-3 py-2 text-zinc-200 outline-none">
+              <option value="GENEL">GENEL</option>
+              <option value="ZERVER">ZERVER</option>
+              <option value="RADYOPOİNT">RADYOPOİNT</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeNewServerModal()" class="px-3 py-2 rounded-lg bg-tekno-surface text-zinc-300 cursor-pointer">İptal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-tekno-orange hover:bg-tekno-orangeHover text-zinc-950 font-bold cursor-pointer">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBox" class="fixed bottom-4 right-4 bg-tekno-card border border-tekno-orange/40 text-zinc-100 px-3.5 py-2 rounded-lg shadow-xl text-xs flex items-center gap-2 z-50 opacity-0 pointer-events-none transition-opacity duration-200">
+    <span class="w-2 h-2 rounded-full bg-tekno-orange"></span>
+    <span id="toastLabel">Bildirim</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. SERVER DATA (Matches User's Screenshot)
+    // ==========================================
+    const servers = [
+      {
+        id: 'server.batv.dev',
+        name: 'server.batv.dev',
+        user: 'root',
+        port: 22,
+        group: 'GENEL',
+        os: 'Ubuntu 24.04.5 LTS',
+        online: true,
+        ping: '137ms',
+        cpu: 36,
+        ram: '1.2/7.66',
+        ramPct: 16,
+        disk: '48G / 15...',
+        diskPct: 34,
+        prompt: 'root@teknorb:~#',
+        motd: `Welcome to Ubuntu 24.04.5 LTS (GNU/Linux 6.8.0-155-generic x86_64)\n\n * Documentation:  https://help.ubuntu.com\n * Management:     https://landscape.canonical.com\n * Support:        https://ubuntu.com/pro\n\nSystem information as of Sat Dec 12 02:48:42 PM +03 2026\n\n  System load:           1.19\n  Usage of /:            31.9% of 149.92GB\n  Memory usage:          14%\n  IPv4 address for eth0: 168.119.186.221\n\n0 updates can be applied immediately.\nLast login: Sat Dec 12 14:45:32 2026 from 91.243.116.137`
+      },
+      {
+        id: 'teknoserver',
+        name: 'teknoserver',
+        user: 'root',
+        port: 22,
+        group: 'GENEL',
+        os: 'Ubuntu 24.04 LTS',
+        online: false,
+        ping: '24ms',
+        cpu: 12,
+        ram: '1.8/8.00',
+        ramPct: 22,
+        disk: '32G / 120G',
+        diskPct: 27,
+        prompt: 'root@teknoserver:~#',
+        motd: `Connected to teknoserver (Ubuntu 24.04 LTS)\nSystem load: 0.28 | Uptime: 48 days`
+      },
+      {
+        id: 'zerver.batv.dev',
+        name: 'zerver.batv.dev',
+        user: 'root',
+        port: 22,
+        group: 'ZERVER',
+        os: 'Debian 12 Bookworm',
+        online: false,
+        ping: '38ms',
+        cpu: 19,
+        ram: '2.4/8.00',
+        ramPct: 30,
+        disk: '64G / 160G',
+        diskPct: 40,
+        prompt: 'root@zerver:~#',
+        motd: `Connected to zerver.batv.dev (Debian GNU/Linux 12)\nDocker Swarm Node: Active`
+      },
+      {
+        id: 'rp-agent-2',
+        name: 'rp-agent-2',
+        user: 'root',
+        port: 22,
+        group: 'RADYOPOİNT',
+        os: 'Ubuntu 22.04 • Liquidsoap',
+        online: false,
+        ping: '41ms',
+        cpu: 28,
+        ram: '1.6/4.00',
+        ramPct: 40,
+        disk: '29G / 80G',
+        diskPct: 36,
+        prompt: 'root@rp-agent-2:~#',
+        motd: `Connected to rp-agent-2 (RadyoPoint Stream Node)\nIcecast2 & Liquidsoap services running.`
+      }
+    ];
+
+    const sftpFolders = [
+      { name: '..', perm: 'drwx------' },
+      { name: '.acme.sh', perm: 'drwx------' },
+      { name: '.android', perm: 'drwxr-xr-x' },
+      { name: '.cache', perm: 'drwx------' },
+      { name: '.claude', perm: 'drwx------' },
+      { name: '.cleavr', perm: 'drwxr-xr-x' },
+      { name: '.config', perm: 'drwx------' },
+      { name: '.docker', perm: 'drwx------' },
+      { name: '.local', perm: 'drwx------' },
+      { name: '.pm2', perm: 'drwxr-xr-x' },
+      { name: '.ssh', perm: 'drwx------' },
+      { name: 'apt-backup-20261206-1005', perm: 'drwxr-xr-x' },
+      { name: 'chatwoot-final-backup', perm: 'drwx------' },
+      { name: 'claude_codes', perm: 'drwxr-xr-x' },
+      { name: 'docker', perm: 'drwxr-xr-x' }
+    ];
+
+    // ==========================================
+    // 2. STATE (Starts on Empty State View)
+    // ==========================================
+    let openTabs = [];
+    let activeServerId = null;
+    let currentPreset = 'amber';
+    const terminalLogs = {};
+
+    servers.forEach(s => {
+      terminalLogs[s.id] = [{ type: 'motd', text: s.motd }];
+    });
+
+    // ==========================================
+    // 3. AMBIENT BACKGROUND PRESETS
+    // ==========================================
+    function setAmbientPreset(preset) {
+      currentPreset = preset;
+      const canvas = document.getElementById('emptyStateView');
+      const orb = document.getElementById('ambientGlowOrb');
+
+      canvas.classList.remove('preset-amber', 'preset-indigo', 'preset-carbon');
+      canvas.classList.add('preset-' + preset);
+
+      // Update subtle ambient orb tint
+      if (preset === 'amber') {
+        orb.className = 'w-[460px] h-[320px] rounded-full bg-tekno-orange/[0.05] blur-[95px] absolute pointer-events-none ambient-orb';
+      } else if (preset === 'indigo') {
+        orb.className = 'w-[480px] h-[340px] rounded-full bg-indigo-500/[0.06] blur-[100px] absolute pointer-events-none ambient-orb';
+      } else {
+        orb.className = 'w-[440px] h-[300px] rounded-full bg-zinc-400/[0.035] blur-[95px] absolute pointer-events-none ambient-orb';
+      }
+
+      // Update pill styles & dropdown checkmarks
+      ['amber', 'indigo', 'carbon'].forEach(p => {
+        const pill = document.getElementById('pill-' + p);
+        const chk = document.getElementById('check-' + p);
+        if (p === preset) {
+          pill.className = 'px-2.5 py-1 rounded-full font-medium transition cursor-pointer bg-tekno-card text-tekno-orange border border-tekno-orange/30';
+          if (chk) chk.classList.remove('hidden');
+        } else {
+          pill.className = 'px-2.5 py-1 rounded-full font-medium transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+          if (chk) chk.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('themeDropdown').classList.add('hidden');
+    }
+
+    function toggleThemeMenu() {
+      document.getElementById('themeDropdown').classList.toggle('hidden');
+    }
+
+    // ==========================================
+    // 4. SIDEBAR, TABS & WORKSPACE SWITCHING
+    // ==========================================
+    function renderSidebar() {
+      const container = document.getElementById('serverGroupsContainer');
+      const q = document.getElementById('sidebarSearch').value.toLowerCase().trim();
+      const groups = ['GENEL', 'ZERVER', 'RADYOPOİNT'];
+
+      container.innerHTML = groups.map(grp => {
+        const items = servers.filter(s => s.group === grp && (s.name.toLowerCase().includes(q) || s.group.toLowerCase().includes(q)));
+        if (!items.length) return '';
+
+        return `
+          <div>
+            <div class="px-2 mb-1.5 flex items-center justify-between text-[10px] font-bold tracking-wider text-zinc-500">
+              <span>${grp}</span>
+              <span class="font-mono text-zinc-600">${items.length}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${items.map(srv => {
+                const isSelected = srv.id === activeServerId;
+                return `
+                  <button onclick="connectServer('${srv.id}')"
+                    class="w-full text-left px-2.5 py-2 rounded-lg transition flex items-center justify-between border cursor-pointer ${
+                      isSelected
+                        ? 'bg-tekno-card border-tekno-orange/80 shadow-xs'
+                        : 'bg-tekno-surface/70 hover:bg-tekno-card border-tekno-border/80'
+                    }">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <svg class="w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-tekno-orange' : 'text-zinc-500'}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <rect x="3" y="4" width="18" height="6" rx="1.5"></rect>
+                        <rect x="3" y="14" width="18" height="6" rx="1.5"></rect>
+                      </svg>
+                      <div class="min-w-0">
+                        <div class="text-xs font-semibold truncate ${isSelected ? 'text-zinc-100' : 'text-zinc-200'}">${srv.name}</div>
+                        <div class="font-mono text-[10px] text-zinc-500 truncate">${srv.user}@${srv.name}:${srv.port}</div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 pl-1">
+                      ${isSelected ? `
+                        <div class="text-right font-mono text-[9.5px] leading-tight text-zinc-400">
+                          <div>${srv.ping}</div>
+                          <div>%${srv.cpu}</div>
+                        </div>
+                      ` : ''}
+                      <span class="w-2 h-2 rounded-full ${isSelected || srv.online ? 'bg-emerald-400' : 'bg-zinc-600'}"></span>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTabs() {
+      const strip = document.getElementById('tabsStrip');
+      strip.innerHTML = openTabs.map(id => {
+        const srv = servers.find(s => s.id === id);
+        if (!srv) return '';
+        const isActive = srv.id === activeServerId;
+        return `
+          <div onclick="connectServer('${srv.id}')"
+            class="h-7 px-2.5 rounded-md flex items-center gap-2 text-xs cursor-pointer transition border shrink-0 ${
+              isActive
+                ? 'bg-tekno-card border-tekno-borderLight text-zinc-100'
+                : 'bg-transparent border-transparent text-zinc-400 hover:bg-tekno-card/50'
+            }">
+            <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-zinc-500'}"></span>
+            <span class="font-medium text-[11.5px]">${srv.name}</span>
+            <button onclick="closeTab(event, '${srv.id}')" class="text-zinc-500 hover:text-zinc-200 ml-0.5 cursor-pointer">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function connectServer(id) {
+      if (!openTabs.includes(id)) openTabs.push(id);
+      activeServerId = id;
+
+      document.getElementById('emptyStateView').classList.add('hidden');
+      const activeView = document.getElementById('activeServerView');
+      activeView.classList.remove('hidden');
+      activeView.classList.add('flex');
+
+      renderSidebar();
+      renderTabs();
+      renderActiveServerContent();
+    }
+
+    function goHomeEmptyState() {
+      activeServerId = null;
+      document.getElementById('activeServerView').classList.add('hidden');
+      document.getElementById('activeServerView').classList.remove('flex');
+      document.getElementById('emptyStateView').classList.remove('hidden');
+
+      renderSidebar();
+      renderTabs();
+    }
+
+    function closeTab(e, id) {
+      e.stopPropagation();
+      openTabs = openTabs.filter(t => t !== id);
+      if (openTabs.length === 0) {
+        goHomeEmptyState();
+      } else if (activeServerId === id) {
+        connectServer(openTabs[openTabs.length - 1]);
+      } else {
+        renderTabs();
+      }
+    }
+
+    function renderActiveServerContent() {
+      const srv = servers.find(s => s.id === activeServerId);
+      if (!srv) return;
+
+      // Telemetry Strip
+      document.getElementById('serverTelemetryBar').innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <div class="px-2.5 py-1 rounded-md bg-tekno-card border border-tekno-border font-mono text-xs text-zinc-200 flex items-center gap-1.5">
+            <span>${srv.user}@${srv.name}:${srv.port}</span>
+            <span class="text-zinc-500 text-[10px]">⌄</span>
+          </div>
+          <span class="hidden sm:inline-block px-2 py-0.5 rounded bg-tekno-surface border border-tekno-border text-[11px] text-zinc-400">${srv.os}</span>
+        </div>
+
+        <div class="hidden xl:flex items-center gap-4 text-[11px]">
+          <div>
+            <div class="flex justify-between gap-3 text-zinc-400"><span>CPU</span><span class="font-mono text-zinc-200">%${srv.cpu}</span></div>
+            <div class="w-16 h-1 bg-tekno-shell rounded-full mt-1 overflow-hidden"><div class="h-full bg-emerald-400" style="width:${srv.cpu}%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between gap-3 text-zinc-400"><span>RAM</span><span class="font-mono text-zinc-200">${srv.ram}</span></div>
+            <div class="w-16 h-1 bg-tekno-shell rounded-full mt-1 overflow-hidden"><div class="h-full bg-emerald-400" style="width:${srv.ramPct}%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between gap-3 text-zinc-400"><span>Disk</span><span class="font-mono text-zinc-200">${srv.disk}</span></div>
+            <div class="w-16 h-1 bg-tekno-shell rounded-full mt-1 overflow-hidden"><div class="h-full bg-emerald-400" style="width:${srv.diskPct}%"></div></div>
+          </div>
+          <div class="font-mono text-zinc-300">Ping <span class="text-zinc-100 font-semibold">${srv.ping}</span></div>
+        </div>
+      `;
+
+      // Terminal
+      document.getElementById('termHeaderLabel').textContent = `SSH • ${srv.user}@${srv.name}:${srv.port}`;
+      document.getElementById('termPromptLabel').textContent = srv.prompt;
+      const out = document.getElementById('termOutputArea');
+      out.innerHTML = (terminalLogs[srv.id] || []).map(line => {
+        if (line.type === 'cmd') {
+          return `<div><span class="text-zinc-200">${srv.prompt}</span> <span class="text-tekno-orange">${line.text}</span></div>`;
+        }
+        return `<pre class="whitespace-pre-wrap text-zinc-300 font-mono text-[12px]">${line.text}</pre>`;
+      }).join('');
+      out.scrollTop = out.scrollHeight;
+
+      // SFTP List
+      document.getElementById('sftpCountLabel').textContent = `${sftpFolders.length} öğe`;
+      document.getElementById('sftpRowsContainer').innerHTML = sftpFolders.map(f => `
+        <div onclick="showToast('${f.name} dizini açıldı')" class="grid grid-cols-12 items-center px-3 py-1.5 text-xs hover:bg-tekno-card/70 cursor-pointer transition">
+          <div class="col-span-7 flex items-center gap-2 font-mono text-zinc-200 truncate">
+            <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            </svg>
+            <span class="truncate">${f.name}</span>
+          </div>
+          <div class="col-span-2 text-right font-mono text-[11px] text-zinc-500">-</div>
+          <div class="col-span-3 text-right font-mono text-[10.5px] text-zinc-500">${f.perm}</div>
+        </div>
+      `).join('');
+    }
+
+    function handleTermInput(e) {
+      if (e.key === 'Enter') {
+        const inp = document.getElementById('termCmdInput');
+        const cmd = inp.value.trim();
+        if (!cmd) return;
+        inp.value = '';
+        runSnippetCmd(cmd);
+      }
+    }
+
+    function runSnippetCmd(cmd) {
+      if (!activeServerId) return;
+      if (cmd.toLowerCase() === 'clear') {
+        terminalLogs[activeServerId] = [];
+        renderActiveServerContent();
+        return;
+      }
+      terminalLogs[activeServerId].push({ type: 'cmd', text: cmd });
+      terminalLogs[activeServerId].push({ type: 'out', text: `✓ '${cmd}' başarıyla yürütüldü (exit code 0)` });
+      renderActiveServerContent();
+    }
+
+    function clearActiveTerminal() {
+      if (!activeServerId) return;
+      terminalLogs[activeServerId] = [];
+      renderActiveServerContent();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('leftSidebar').classList.toggle('hidden');
+    }
+
+    // ==========================================
+    // 5. COMMAND PALETTE & ADD SERVER
+    // ==========================================
+    function toggleCommandPalette(show) {
+      const modal = document.getElementById('cmdPaletteModal');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const inp = document.getElementById('paletteSearchInput');
+        inp.value = '';
+        renderPaletteItems();
+        setTimeout(() => inp.focus(), 20);
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderPaletteItems() {
+      const q = document.getElementById('paletteSearchInput').value.toLowerCase().trim();
+      const list = document.getElementById('paletteList');
+
+      const srvRows = servers
+        .filter(s => s.name.toLowerCase().includes(q) || s.group.toLowerCase().includes(q))
+        .map(s => `
+          <button onclick="connectServer('${s.id}'); toggleCommandPalette(false)" class="w-full px-3 py-2 rounded-lg hover:bg-tekno-cardHover flex items-center justify-between text-left text-xs transition cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="font-mono font-semibold text-zinc-100">${s.name}</span>
+              <span class="text-zinc-500 text-[11px]">${s.group}</span>
+            </div>
+            <span class="text-tekno-orange font-mono text-[11px]">Bağlan ↵</span>
+          </button>
+        `).join('');
+
+      list.innerHTML = `
+        <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Sunucular</div>
+        ${srvRows}
+        <div class="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Boş Ekran Arka Plan Ambiyansı</div>
+        <button onclick="goHomeEmptyState(); setAmbientPreset('amber'); toggleCommandPalette(false)" class="w-full px-3 py-2 rounded-lg hover:bg-tekno-cardHover text-left text-xs text-zinc-300 cursor-pointer">Zemin: Sıcak Obsidyen & Kehribar</button>
+        <button onclick="goHomeEmptyState(); setAmbientPreset('indigo'); toggleCommandPalette(false)" class="w-full px-3 py-2 rounded-lg hover:bg-tekno-cardHover text-left text-xs text-zinc-300 cursor-pointer">Zemin: Derin Gece & İndigo Sis</button>
+        <button onclick="goHomeEmptyState(); setAmbientPreset('carbon'); toggleCommandPalette(false)" class="w-full px-3 py-2 rounded-lg hover:bg-tekno-cardHover text-left text-xs text-zinc-300 cursor-pointer">Zemin: Mat Karbon & Mikro Izgara</button>
+      `;
+    }
+
+    function openNewServerModal() {
+      const m = document.getElementById('addServerModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeNewServerModal() {
+      const m = document.getElementById('addServerModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleCreateServer(e) {
+      e.preventDefault();
+      const host = document.getElementById('inpSrvHost').value.trim();
+      const user = document.getElementById('inpSrvUser').value.trim() || 'root';
+      const group = document.getElementById('inpSrvGroup').value;
+      if (!host) return;
+
+      servers.push({
+        id: host,
+        name: host,
+        user,
+        port: 22,
+        group,
+        os: 'Ubuntu 24.04 LTS',
+        online: true,
+        ping: '29ms',
+        cpu: 8,
+        ram: '0.8/4.00',
+        ramPct: 20,
+        disk: '14G / 80G',
+        diskPct: 18,
+        prompt: `${user}@${host}:~#`,
+        motd: `Connected to ${host} (${user}@${host}:22)`
+      });
+      terminalLogs[host] = [{ type: 'motd', text: `Connected to ${host} (${user}@${host}:22)` }];
+      closeNewServerModal();
+      renderSidebar();
+      showToast(`${host} sunucu listesine eklendi`);
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastLabel').textContent = msg;
+      box.classList.remove('opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => box.classList.add('opacity-0'), 2300);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        toggleCommandPalette(true);
+      } else if (e.key === 'Escape') {
+        toggleCommandPalette(false);
+        closeNewServerModal();
+        document.getElementById('themeDropdown').classList.add('hidden');
+      }
+    });
+
+    // Boot on modern ambient empty state
+    renderSidebar();
+    renderTabs();
+  </script>
+</body>
+</html>

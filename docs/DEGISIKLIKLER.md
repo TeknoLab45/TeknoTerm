@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-803 — Lead — ambient arka plan planı (kod değişikliği yok)
+- `docs/PLAN_AMBIENT_ARKA_PLAN.md`: Gemini taslağındaki "Kehribar Sis" arka planın CSS değişkenli (koyu/açık) uyarlaması; boş ekran, ana alan, kenar çubukları, başlık, modallar; Ayarlar > Görünüm'de aç/kapa; v0.6.2. Taslak `design/ambient-arka-plan-gemini.html`.
+
 ## 2026-12-12 — TEK-800 (ana: TEK-793) — WinVMAgent — v0.6.1 uygulama içi güncelleme düzeltmesi
 - Hata: Ayarlar > Güncelleme > "İndir ve güncelle" uygulamayı kapatıyor, kurulum olmuyordu. Kök neden: güncelleyici `powershell.exe`'yi `CREATE_NO_WINDOW | DETACHED_PROCESS` ile başlatıyor; bu bayrak birleşimiyle PowerShell `-Command` betiğini çalıştırmadan çıkış kodu 0 ile bitiyor (v0.5.1 ve v0.6.0'da aynı). Ölçüm ve kanıt: `docs/TEST_TEK_TIK_KURULUM.md` "TEK-800".
 - Düzeltme (`src-tauri/src/update.rs`): bayraklar `CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP`. Sürüm 0.6.0 → 0.6.1 (PATCH).
