@@ -110,7 +110,9 @@ pub async fn update_install(app: tauri::AppHandle, url: String) -> Result<(), St
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        p.creation_flags(0x0800_0000 | 0x0000_0008); // CREATE_NO_WINDOW | DETACHED_PROCESS
+        // CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP. DETACHED_PROCESS ile birleşince powershell.exe -Command
+        // betiği çalıştırmadan çıkış kodu 0 ile biter (TEK-800'de ölçüldü); bu bayraklarla uygulama kapansa da yaşar.
+        p.creation_flags(0x0800_0000 | 0x0000_0200);
     }
     p.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &format!("{script} '{d}' '{e}'")]);
     p.spawn().map_err(|e| format!("kurulum başlatılamadı: {e}"))?;

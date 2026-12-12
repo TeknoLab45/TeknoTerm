@@ -42,3 +42,25 @@ Kurucu: `setup/target/release/teknoterm-setup.exe` (0.6.0, 5,93 MB), gömülü N
 - İlerleme çubuğu adım tabanlıdır (iç NSIS ilerleme bildirmez).
 - Ekran görüntüleri VM dili İngilizce olduğundan çoğunlukla `TEKNOTERM_SETUP_LANG` ile zorlanan dille alındı (`_tr`/`_en`); gerçek kullanıcıda dil sistem arayüz dilinden gelir.
 - Yerel derleme: `AWS_LC_SYS_PREBUILT_NASM=1` ile NASM kurmadan derlendi (CI'da NASM zaten var).
+
+## TEK-800: uygulama içi "İndir ve güncelle" düğmesi (gerçek düğme testi)
+Makine: aynı VM. İzleme: 100 ms aralıklı `Win32_Process` döngüsü (süreç başlangıç/bitiş zamanı).
+
+**Yeniden üretim (v0.5.1, düğme gerçek fare tıklamasıyla, uygulama Başlat menüsü kısayolundan açıldı):**
+- `curl.exe` GitHub API'yi sorguladı, sonra `TeknoTerm_0.6.0_x64-setup.exe`'yi `%TEMP%\TeknoTerm-update-setup.exe` olarak indirdi (6.221.312 bayt, tam). Uygulama kapandı.
+- `%TEMP%\TeknoTerm-setup.log` hiç oluşmadı (v0.5.1 betiği log yazmaz; `setup.exe /S` hiç çalışmadı), kurucu süreci görülmedi, `DisplayVersion` 0.5.1 kaldı, uygulama yeniden açılmadı.
+- Uygulamayı kendi aracımdan başlattığım ilk denemede PowerShell süreci uygulamayla aynı anda (≈150 ms içinde) bitti; Başlat menüsünden açılan ikinci denemede hiç görülemedi (100 ms'den kısa yaşadı). Bu yüzden "ebeveyn ölünce job object alt süreci öldürüyor" şüphesi ayrıca denendi.
+
+**Kök neden (izole deney, ayrı bir Rust programıyla, `powershell.exe -NoProfile -NonInteractive -Command "Start-Sleep 2; Set-Content <dosya> ok"`):**
+
+| `creation_flags` | Ebeveyn hemen çıkınca betik çalıştı mı |
+|---|---|
+| `0x08000008` (CREATE_NO_WINDOW \| DETACHED_PROCESS, v0.5.1/v0.6.0'ın kullandığı) | **Hayır** |
+| `0x00000008` (yalnız DETACHED_PROCESS) | Hayır |
+| `0x08000000` (yalnız CREATE_NO_WINDOW) | Evet |
+| `0x00000200` (yalnız CREATE_NEW_PROCESS_GROUP) | Evet |
+| `0x08000200` (CREATE_NO_WINDOW \| CREATE_NEW_PROCESS_GROUP) | **Evet** |
+
+Ebeveyn 6 sn yaşarken `0x08000008` ile başlayan PowerShell `ExitStatus(0)` ile hemen bitti ve dosyayı yazmadı: yani sorun ebeveynin ölmesi (job object) değil, DETACHED_PROCESS'li `powershell.exe -Command`'ın betiği çalıştırmadan sessizce çıkması. Kurucu (`setup/`) tarafında düzeltilemez: kurucu hiç başlatılmıyor.
+
+**Sonuç:** v0.5.1 ve v0.6.0 uygulamalarındaki güncelleyici (aynı bayrak) hiçbir zaman çalışmaz; kurulu sürümler değiştirilemez. Düzeltme v0.6.1'de (`CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP`). v0.5.1 / v0.6.0 → v0.6.1 için tek seferlik yol: kurucuyu elle indirip çift tıklamak.

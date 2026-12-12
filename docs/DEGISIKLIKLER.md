@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-800 (ana: TEK-793) — WinVMAgent — v0.6.1 uygulama içi güncelleme düzeltmesi
+- Hata: Ayarlar > Güncelleme > "İndir ve güncelle" uygulamayı kapatıyor, kurulum olmuyordu. Kök neden: güncelleyici `powershell.exe`'yi `CREATE_NO_WINDOW | DETACHED_PROCESS` ile başlatıyor; bu bayrak birleşimiyle PowerShell `-Command` betiğini çalıştırmadan çıkış kodu 0 ile bitiyor (v0.5.1 ve v0.6.0'da aynı). Ölçüm ve kanıt: `docs/TEST_TEK_TIK_KURULUM.md` "TEK-800".
+- Düzeltme (`src-tauri/src/update.rs`): bayraklar `CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP`. Sürüm 0.6.0 → 0.6.1 (PATCH).
+- Kurulu v0.5.1 ve v0.6.0 güncelleyicileri değiştirilemez: bu sürümlerden 0.6.1'e geçiş için tek seferlik yol kurucuyu elle indirip çift tıklamaktır. Düğme 0.6.1'den sonraki sürümler için çalışır.
+
 ## 2026-12-12 — TEK-799 (ana: TEK-793) — WinVMAgent — v0.6.0 tek tıkla kurucu
 - Sürüm 0.5.1 → 0.6.0 (MINOR, kullanıcının açık isteği): `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`.
 - Yeni `setup/` (ayrı küçük Tauri 2 programı): Tauri NSIS paketini gömer, WebView2 arayüzüyle tek tıkla kurar; ilk kurulum / güncelleme / onarım / sürüm düşürme / uygulama açık durumlarını kayıt defterinden tanır. `/S` arayüzsüz (çıkış kodu aynen, v0.5.1 güncelleyicisi için), `/P` yalnız ilerleme, `/D=` klasör. `asInvoker` manifesti (UAC yok). Arayüz çevrimdışı, uygulamanın amber/obsidian renkleriyle, TR/EN. Gemini taslağındaki uydurma günlük/boyut/süre metinleri kaldırıldı.
