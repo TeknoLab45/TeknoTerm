@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeknoTerm — Tek Tıkla Kurulum Sihirbazı UI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            tekno: {
+              bg: '#111214',
+              surface: '#16181c',
+              card: '#1d2025',
+              border: '#282c34',
+              orange: '#f97316',
+              orangeHover: '#fb923c',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    input {
+      user-select: text;
+    }
+
+    /* Windows 11 Dark Studio Wallpaper Backdrop */
+    .win11-backdrop {
+      background-color: #090a0c;
+      background-image:
+        radial-gradient(circle at 22% 25%, rgba(249, 115, 22, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(59, 130, 246, 0.06) 0%, transparent 45%),
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+    }
+
+    /* Installer Window Shadow & Glass Rim */
+    .installer-window {
+      box-shadow:
+        0 28px 70px -12px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    }
+
+    /* Smooth State Transitions */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.96) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .state-animate {
+      animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom Checkbox */
+    .tekno-check:checked {
+      background-color: #f97316;
+      border-color: #f97316;
+    }
+
+    /* Shimmer on Progress Bar */
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .progress-shimmer::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      animation: shimmer 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="win11-backdrop text-zinc-100 font-sans antialiased min-h-screen w-screen flex flex-col items-center justify-center p-4 overflow-hidden">
+
+  <!-- MAIN FRAMELESS WINDOWS INSTALLER WINDOW (~460x380) -->
+  <div id="installerWindow" class="installer-window w-full max-w-[460px] bg-tekno-surface border border-tekno-border rounded-2xl overflow-hidden flex flex-col relative">
+
+    <!-- TOP WINDOW BAR -->
+    <div class="h-11 px-4 flex items-center justify-between border-b border-tekno-border/80 bg-tekno-bg/60">
+      <div class="flex items-center gap-2.5">
+        <!-- TeknoTerm Logo Mark (Matches Screenshot) -->
+        <div class="w-6 h-6 rounded-md bg-tekno-orange flex items-center justify-center shadow-sm shadow-tekno-orange/25">
+          <span class="font-mono font-bold text-[11px] text-zinc-950 tracking-tighter leading-none">&gt;_</span>
+        </div>
+        <span class="font-bold text-sm tracking-tight text-zinc-100">TeknoTerm</span>
+        <span class="font-mono text-[10px] font-medium px-1.5 py-0.5 rounded bg-tekno-card border border-tekno-border text-tekno-orange">v0.1.0</span>
+      </div>
+
+      <!-- Minimal Close Button -->
+      <button onclick="handleCloseAttempt()" class="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition cursor-pointer" title="Kurulumu Kapat">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M3 3l8 8M11 3l-8 8"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- STATE 1: READY / 1-CLICK INSTALL VIEW                     -->
+    <!-- ========================================================= -->
+    <div id="stateReady" class="p-6 flex flex-col justify-between state-animate">
+      
+      <!-- Hero Header -->
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto mb-3.5 rounded-2xl bg-gradient-to-b from-tekno-orange/20 to-tekno-orange/5 border border-tekno-orange/30 flex items-center justify-center relative shadow-lg shadow-tekno-orange/10">
+          <div class="w-9 h-9 rounded-xl bg-tekno-orange flex items-center justify-center shadow-md shadow-tekno-orange/30">
+            <span class="font-mono font-bold text-base text-zinc-950 tracking-tighter">&gt;_</span>
+          </div>
+        </div>
+        <h1 class="text-lg font-bold text-zinc-100 tracking-tight">TeknoTerm Kuruluma Hazır</h1>
+        <p class="text-xs text-zinc-400 mt-1 max-w-xs mx-auto leading-relaxed">
+          Adım adım sihirbaz yok. Tek tıkla kurulum tamamlanır ve SSH çalışma alanınız otomatik açılır.
+        </p>
+      </div>
+
+      <!-- Compact Single-Card Options -->
+      <div class="bg-tekno-card/90 border border-tekno-border rounded-xl p-3.5 space-y-2.5 mb-5">
+        
+        <!-- Option 1: Desktop Shortcut -->
+        <label class="flex items-center justify-between cursor-pointer group">
+          <div class="flex items-center gap-2.5">
+            <input id="optShortcut" type="checkbox" checked class="tekno-check w-4 h-4 rounded border border-zinc-600 bg-tekno-bg accent-orange-500 cursor-pointer" />
+            <span class="text-xs text-zinc-200 group-hover:text-white transition">Masaüstüne kısayol oluştur</span>
+          </div>
+          <span class="text-[10px] font-mono text-zinc-500">Önerilen</span>
+        </label>
+
+        <div class="h-[1px] bg-tekno-border/70"></div>
+
+        <!-- Option 2: Auto-Launch -->
+        <label class="flex items-center justify-between cursor-pointer group">
+          <div class="flex items-center gap-2.5">
+            <input id="optAutoLaunch" type="checkbox" checked class="tekno-check w-4 h-4 rounded border border-zinc-600 bg-tekno-bg accent-orange-500 cursor-pointer" />
+            <span class="text-xs text-zinc-200 group-hover:text-white transition">Kurulum bitince TeknoTerm'i başlat</span>
+          </div>
+          <span class="text-[10px] font-mono text-emerald-400/90">Otomatik</span>
+        </label>
+
+        <div class="h-[1px] bg-tekno-border/70"></div>
+
+        <!-- Install Path Row (Expandable Inline) -->
+        <div>
+          <div class="flex items-center justify-between text-[11px]">
+            <div class="flex items-center gap-1.5 text-zinc-400 min-w-0 pr-2">
+              <svg class="w-3.5 h-3.5 text-zinc-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+              </svg>
+              <span id="displayPathText" class="font-mono truncate text-zinc-300">AppData\Local\TeknoTerm</span>
+            </div>
+            <button type="button" onclick="togglePathEditor()" class="text-tekno-orange hover:text-tekno-orangeHover font-medium shrink-0 transition cursor-pointer">
+              Değiştir
+            </button>
+          </div>
+
+          <!-- Hidden Inline Path Input -->
+          <div id="pathEditorBox" class="hidden mt-2 pt-2 border-t border-tekno-border/60">
+            <input id="customPathInput" type="text" value="C:\Users\Kullanici\AppData\Local\TeknoTerm" oninput="updatePathPreview()"
+              class="w-full bg-tekno-bg border border-tekno-border focus:border-tekno-orange rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-zinc-200 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary 1-Click Install CTA -->
+      <button onclick="startInstallation()" class="w-full py-3 px-4 rounded-xl bg-tekno-orange hover:bg-tekno-orangeHover active:scale-[0.99] text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-tekno-orange/20 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span>Hemen Kur</span>
+        <span class="font-mono text-[11px] font-semibold opacity-80 ml-1">(14.2 MB)</span>
+      </button>
+
+      <!-- Subtle Footer Info -->
+      <div class="mt-3 flex items-center justify-between text-[10.5px] text-zinc-500 px-0.5">
+        <span>Yönetici izni gerektirmez (User Space)</span>
+        <span class="font-mono">x64 • Windows 10/11</span>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- STATE 2: INSTALLING PROGRESS VIEW                         -->
+    <!-- ========================================================= -->
+    <div id="stateInstalling" class="hidden p-6 flex-col justify-between min-h-[340px] state-animate">
+      
+      <div class="my-auto text-center">
+        <!-- Animated Icon -->
+        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-tekno-card border border-tekno-border flex items-center justify-center relative">
+          <div class="w-9 h-9 rounded-xl bg-tekno-orange/15 border border-tekno-orange/40 flex items-center justify-center">
+            <span class="font-mono font-bold text-base text-tekno-orange animate-pulse">&gt;_</span>
+          </div>
+        </div>
+
+        <h2 class="text-base font-bold text-zinc-100">TeknoTerm Kuruluyor...</h2>
+        <p id="installStepLabel" class="text-xs text-zinc-400 mt-1">Paket dosyaları hazırlanıyor...</p>
+
+        <!-- Progress Bar Container -->
+        <div class="mt-6 mb-2">
+          <div class="flex items-center justify-between text-xs font-mono mb-1.5">
+            <span id="installSubDetail" class="text-[11px] text-zinc-500">teknoterm-core.exe</span>
+            <span id="installPercent" class="text-tekno-orange font-semibold">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-tekno-bg rounded-full overflow-hidden border border-tekno-border p-[1px]">
+            <div id="installProgressBar" class="h-full bg-tekno-orange rounded-full relative progress-shimmer transition-all duration-150 ease-out" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Live Terminal Log Strip -->
+      <div class="bg-tekno-bg border border-tekno-border rounded-lg px-3 py-2 font-mono text-[11px] text-zinc-400 flex items-center gap-2">
+        <span class="text-tekno-orange">❯</span>
+        <span id="liveLogLine" class="truncate">Extracting WebView2 & Rust SSH runtime...</span>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- STATE 3: COMPLETED / READY TO LAUNCH VIEW                 -->
+    <!-- ========================================================= -->
+    <div id="stateCompleted" class="hidden p-6 flex-col justify-between min-h-[340px] state-animate">
+      
+      <div class="my-auto text-center">
+        <!-- Success Check Badge -->
+        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shadow-lg shadow-emerald-500/10">
+          <svg class="w-7 h-7 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+
+        <h2 class="text-lg font-bold text-zinc-100">TeknoTerm Kuruldu!</h2>
+        <p id="completedSubtitle" class="text-xs text-zinc-400 mt-1 max-w-xs mx-auto leading-relaxed">
+          Kurulum 2.4 saniyede tamamlandı. TeknoTerm çalışma alanınız başlatılıyor...
+        </p>
+
+        <!-- Summary Pills -->
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px]">
+          <span id="badgeShortcut" class="px-2.5 py-1 rounded-md bg-tekno-card border border-tekno-border text-zinc-300">
+            ✓ Masaüstü Kısayolu
+          </span>
+          <span class="px-2.5 py-1 rounded-md bg-tekno-card border border-tekno-border text-zinc-300 font-mono">
+            ✓ SSH / SFTP Hazır
+          </span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="space-y-2 mt-4">
+        <button onclick="launchAppSimulation()" class="w-full py-2.5 px-4 rounded-xl bg-tekno-orange hover:bg-tekno-orangeHover text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-tekno-orange/20 transition cursor-pointer">
+          <span>TeknoTerm'i Şimdi Aç</span>
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+        </button>
+
+        <button onclick="resetInstaller()" class="w-full py-1.5 text-[11px] text-zinc-500 hover:text-zinc-300 transition cursor-pointer">
+          Kurulumu Tekrar İzle
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FLOATING PREVIEW HELPER BAR (OUTSIDE INSTALLER WINDOW) -->
+  <div class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-tekno-surface/90 backdrop-blur-md border border-tekno-border px-3.5 py-2 rounded-full shadow-2xl flex items-center gap-3 text-xs z-40">
+    <span class="flex items-center gap-1.5 text-zinc-400">
+      <span class="w-2 h-2 rounded-full bg-tekno-orange"></span>
+      <span>UI Önizleme</span>
+    </span>
+    <div class="h-3.5 w-[1px] bg-tekno-border"></div>
+    <button onclick="resetInstaller()" class="text-zinc-200 hover:text-tekno-orange font-medium transition cursor-pointer">
+      Başa Dön
+    </button>
+    <span class="text-zinc-600">•</span>
+    <button onclick="startInstallation()" class="text-tekno-orange hover:text-tekno-orangeHover font-semibold transition cursor-pointer">
+      Kurulumu Oynat
+    </button>
+  </div>
+
+  <!-- TOAST MESSAGE -->
+  <div id="toastMsg" class="fixed top-5 right-5 bg-tekno-card border border-tekno-orange/40 text-zinc-100 px-3.5 py-2 rounded-xl shadow-xl text-xs flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-200">
+    <span class="w-2 h-2 rounded-full bg-tekno-orange"></span>
+    <span id="toastText">TeknoTerm başlatılıyor...</span>
+  </div>
+
+  <script>
+    let installTimer = null;
+
+    function switchState(stateName) {
+      ['stateReady', 'stateInstalling', 'stateCompleted'].forEach(id => {
+        const el = document.getElementById(id);
+        if (id === stateName) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+    }
+
+    function togglePathEditor() {
+      const box = document.getElementById('pathEditorBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('customPathInput').focus();
+      }
+    }
+
+    function updatePathPreview() {
+      const val = document.getElementById('customPathInput').value.trim();
+      const shortDisplay = val.replace(/^C:\\Users\\[^\\]+\\/, '');
+      document.getElementById('displayPathText').textContent = shortDisplay || 'AppData\\Local\\TeknoTerm';
+    }
+
+    function startInstallation() {
+      clearInterval(installTimer);
+      switchState('stateInstalling');
+
+      const bar = document.getElementById('installProgressBar');
+      const pctText = document.getElementById('installPercent');
+      const stepLabel = document.getElementById('installStepLabel');
+      const subDetail = document.getElementById('installSubDetail');
+      const logLine = document.getElementById('liveLogLine');
+
+      let progress = 0;
+      bar.style.width = '0%';
+      pctText.textContent = '0%';
+
+      const stages = [
+        { max: 25, title: 'Uygulama dosyaları çıkarılıyor...', file: 'TeknoTerm.exe (Rust Core)', log: 'Extracting binary to %LOCALAPPDATA%\\TeknoTerm...' },
+        { max: 55, title: 'SSH & SFTP motoru yapılandırılıyor...', file: 'russh-sftp-bridge.dll', log: 'Initializing ed25519 key agent & terminal PTY...' },
+        { max: 85, title: 'Kısayollar ve kayıt defteri oluşturuluyor...', file: 'TeknoTerm.lnk', log: 'Creating Start Menu & Desktop shortcuts...' },
+        { max: 100, title: 'Son kontroller yapılıyor...', file: 'Tamamlandı', log: 'Installation verified. Ready to launch!' }
+      ];
+
+      installTimer = setInterval(() => {
+        progress += Math.floor(Math.random() * 6) + 3;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(installTimer);
+          setTimeout(finishInstallation, 320);
+        }
+
+        bar.style.width = progress + '%';
+        pctText.textContent = progress + '%';
+
+        const currentStage = stages.find(s => progress <= s.max) || stages[stages.length - 1];
+        stepLabel.textContent = currentStage.title;
+        subDetail.textContent = currentStage.file;
+        logLine.textContent = currentStage.log;
+      }, 95);
+    }
+
+    function finishInstallation() {
+      const hasShortcut = document.getElementById('optShortcut').checked;
+      const autoLaunch = document.getElementById('optAutoLaunch').checked;
+
+      const badgeShortcut = document.getElementById('badgeShortcut');
+      badgeShortcut.style.display = hasShortcut ? 'inline-block' : 'none';
+
+      const subtitle = document.getElementById('completedSubtitle');
+      subtitle.textContent = autoLaunch
+        ? 'Kurulum 2.4 saniyede tamamlandı. TeknoTerm otomatik olarak başlatılıyor...'
+        : 'Kurulum 2.4 saniyede tamamlandı. Kullanmaya başlamak için aşağıdan açabilirsiniz.';
+
+      switchState('stateCompleted');
+
+      if (autoLaunch) {
+        setTimeout(() => {
+          showToast('TeknoTerm.exe başlatıldı (Simülasyon)');
+        }, 650);
+      }
+    }
+
+    function resetInstaller() {
+      clearInterval(installTimer);
+      switchState('stateReady');
+    }
+
+    function launchAppSimulation() {
+      showToast('TeknoTerm ana penceresi açılıyor...');
+    }
+
+    function handleCloseAttempt() {
+      showToast('Kurulum penceresi kapatıldı (Önizleme)');
+    }
+
+    let toastTimer;
+    function showToast(text) {
+      const toast = document.getElementById('toastMsg');
+      document.getElementById('toastText').textContent = text;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+  </script>
+</body>
+</html>

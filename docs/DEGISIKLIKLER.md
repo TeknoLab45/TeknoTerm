@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-793 — Lead — tek tıkla kurulum planı (kod değişikliği yok)
+- `docs/PLAN_TEK_TIK_KURULUM.md`: Tauri NSIS kurulumu değişmeden, önüne WebView2 arayüzlü küçük setup exe (NSIS içine gömülü); ilk kurulum/güncelleme/onarım tespiti, `/S` geriye uyumu, `/P` güncelleme modu, v0.6.0. Tasarım taslağı `design/kurulum-ui-gemini.html`.
+
 ## 2026-12-12 — TEK-791 — WinVMAgent — v0.5.1 Ayarlar > Güncelleme (GitHub, tek tık)
 - Ayarlar'a **Güncelleme** bölümü: yüklü sürüm, "Denetle" (GitHub Releases'teki son sürüm), yeni sürümde notlar + **"İndir ve güncelle"**: `*-setup.exe` indirilir, uygulama kapanır, kurulum sessiz (`/S`) çalışır, yeni sürüm otomatik açılır. Dosyalar: `src-tauri/src/update.rs` (`update_check`, `update_install`), `src/components/settings/Update.tsx`, TR/EN metinler.
 - Ek crate yok: HTTP için Windows'un yerleşik `curl.exe` aracı. İndirme adresi yalnız `https://github.com/TeknoLab45/TeknoTerm/releases/download/...-setup.exe` olabilir.
