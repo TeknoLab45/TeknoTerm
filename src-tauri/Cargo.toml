@@ -1,6 +1,6 @@
 [package]
 name = "teknoterm"
-version = "0.6.2"
+version = "0.6.3"
 description = "TeknoTerm - hafif SSH & SFTP istemcisi"
 edition = "2021"
 

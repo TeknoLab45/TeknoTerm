@@ -7,7 +7,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Copy, Eraser, ExternalLink, Link2, Loader2, Moon, Sun, RotateCw, TextSelect, ClipboardPaste } from "../lib/icons";
-import { openUrl, onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
+import { knownHostsDelete, openUrl, onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
 import { statusColor, type SessionStatus } from "../lib/status";
 import { useMenu, type MenuItem } from "./ContextMenu";
 import type { Tab } from "../types";
@@ -224,7 +224,15 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
               </>
             ) : (
               <>
-                <span className="text-danger max-w-md text-center px-4">{errorMsg ?? t("term.connError")}</span>
+                <span className="text-danger max-w-md text-center px-4">{(errorMsg ?? t("term.connError")).replace("[HOSTKEY_CHANGED] ", "")}</span>
+                {errorMsg?.includes("[HOSTKEY_CHANGED]") && (
+                  <button
+                    onClick={() => knownHostsDelete(`${h.host}:${h.port}`).then(onReconnect).catch((e) => onStatus("error", String(e)))}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-danger/20 hover:bg-danger/30 text-danger font-semibold"
+                  >
+                    <Eraser size={13} /> {t("term.clearHostKey")}
+                  </button>
+                )}
                 <button onClick={onReconnect} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">
                   <RotateCw size={13} /> {t("menu.reconnect")}
                 </button>

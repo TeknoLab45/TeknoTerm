@@ -38,5 +38,6 @@ export const common = def({
   "term.paste": ["Yapıştır", "Paste"],
   "term.selectAll": ["Tümünü seç", "Select all"],
   "term.connecting": ["{who} bağlanılıyor...", "Connecting to {who}..."],
+  "term.clearHostKey": ["Eski anahtarı sil ve yeniden bağlan", "Remove old key and reconnect"],
   "term.connError": ["Bağlantı hatası", "Connection error"],
 });
