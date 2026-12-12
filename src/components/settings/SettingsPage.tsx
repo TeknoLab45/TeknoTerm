@@ -8,29 +8,31 @@ import Connection from "./Connection";
 import Files from "./Files";
 import Security from "./Security";
 import About from "./About";
+import { useT, type TKey } from "../../lib/i18n";
 
 type Sec = "general" | "appearance" | "terminal" | "connection" | "files" | "security" | "about";
-const NAV: Array<{ id: Sec; label: string; icon: ReactNode }> = [
-  { id: "general", label: "Genel", icon: <Globe size={14} /> },
-  { id: "appearance", label: "Görünüm", icon: <Eye size={14} /> },
-  { id: "terminal", label: "Terminal", icon: <SquareTerminal size={14} /> },
-  { id: "connection", label: "Bağlantı", icon: <Server size={14} /> },
-  { id: "files", label: "Dosyalar", icon: <Folder size={14} /> },
-  { id: "security", label: "Güvenlik", icon: <Shield size={14} /> },
-  { id: "about", label: "Hakkında", icon: <Info size={14} /> },
+const NAV: Array<{ id: Sec; label: TKey; icon: ReactNode }> = [
+  { id: "general", label: "set.general", icon: <Globe size={14} /> },
+  { id: "appearance", label: "set.appearance", icon: <Eye size={14} /> },
+  { id: "terminal", label: "set.terminal", icon: <SquareTerminal size={14} /> },
+  { id: "connection", label: "info.connection", icon: <Server size={14} /> },
+  { id: "files", label: "set.files", icon: <Folder size={14} /> },
+  { id: "security", label: "set.security", icon: <Shield size={14} /> },
+  { id: "about", label: "about.title", icon: <Info size={14} /> },
 ];
 
 /** Ayarlar sekmesi: solda alt kenar çubuğu, sağda seçili bölüm. Değişiklikler anında uygulanır ve kaydedilir. */
 export default function SettingsPage({ hosts, notify }: { hosts: Host[]; notify: (m: string) => void }) {
+  const t = useT();
   const [sec, setSec] = useState<Sec>("general");
   return (
     <>
       <nav className="w-52 shrink-0 bg-obsidian-850 border-r border-obsidian-700/80 p-2.5 space-y-0.5 overflow-y-auto">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 py-1.5">Ayarlar</div>
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 py-1.5">{t("page.settings")}</div>
         {NAV.map((n) => (
           <button key={n.id} onClick={() => setSec(n.id)}
             className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-left border ${sec === n.id ? "bg-obsidian-800 border-amberwarm-500/60 text-accent font-semibold" : "border-transparent text-slate-300 hover:bg-obsidian-800"}`}>
-            <span className={sec === n.id ? "text-accent" : "text-slate-500"}>{n.icon}</span>{n.label}
+            <span className={sec === n.id ? "text-accent" : "text-slate-500"}>{n.icon}</span>{t(n.label)}
           </button>
         ))}
       </nav>

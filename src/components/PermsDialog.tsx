@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Checkbox } from "./form";
 import { Modal } from "./Dialogs";
+import { useT } from "../lib/i18n";
 
-const ROWS = ["Sahip", "Grup", "Diğer"];
-const COLS = ["Oku", "Yaz", "Çalıştır"];
 
 export default function PermsDialog({ name, mode, onApply, onClose }: {
   name: string; mode: number; onApply: (mode: number) => void; onClose: () => void;
 }) {
+  const t = useT();
+  const ROWS = [t("perm.owner"), t("perm.group"), t("perm.other")];
+  const COLS = [t("perm.read"), t("perm.write"), t("common.run")];
   const [m, setM] = useState(mode & 0o777);
   const [text, setText] = useState((mode & 0o777).toString(8).padStart(3, "0"));
   const bit = (r: number, c: number) => 1 << (2 - c) << ((2 - r) * 3);
@@ -23,7 +25,7 @@ export default function PermsDialog({ name, mode, onApply, onClose }: {
   };
 
   return (
-    <Modal title={`İzinler: ${name}`} size="sm" onClose={onClose}>
+    <Modal title={t("perm.title", { name })} size="sm" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); onApply(m); }} className="p-4 space-y-4 text-xs">
         <table className="w-full text-center">
           <thead>
@@ -41,12 +43,12 @@ export default function PermsDialog({ name, mode, onApply, onClose }: {
           </tbody>
         </table>
         <label className="flex items-center gap-3 text-slate-400">
-          Sekizlik
+          {t("perm.octal")}
           <input className="inp w-24 font-mono" value={text} maxLength={4} onChange={(e) => onText(e.target.value)} />
         </label>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">Uygula</button>
+          <button type="button" onClick={onClose} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">{t("common.cancel")}</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">{t("perm.apply")}</button>
         </div>
       </form>
     </Modal>

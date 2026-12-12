@@ -112,6 +112,7 @@ export const useSettings = (): Settings => useSyncExternalStore(subscribe, getSe
 /** Belge düzeyinde uygulananlar: animasyon azaltma ve arayüz ölçeği (WebView yakınlaştırması). */
 function applyGlobal(s: Settings) {
   document.documentElement.classList.toggle("reduce-motion", s.appearance.reduceMotion);
+  document.documentElement.lang = s.general.lang;
   import("@tauri-apps/api/webview")
     .then(({ getCurrentWebview }) => getCurrentWebview().setZoom(s.appearance.scale / 100))
     .catch(() => {});

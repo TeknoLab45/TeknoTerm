@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Reac
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Eye, EyeOff, Minus, Plus } from "../../lib/icons";
 import { useEscLayer } from "../Dialogs";
+import { useT } from "../../lib/i18n";
 
 /* ------------------------------------------------------------------ Checkbox */
 export function Checkbox({ checked, onChange, indeterminate, disabled, children, className = "" }: {
@@ -131,9 +132,10 @@ export function Select<T extends string | number>({ value, onChange, options, cl
 }
 
 /* ------------------------------------------------------------------ Combobox */
-export function Combobox({ value, onChange, options, placeholder, newLabel = "Yeni", id }: {
+export function Combobox({ value, onChange, options, placeholder, newLabel, id }: {
   value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; newLabel?: string; id?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const [typed, setTyped] = useState(false);
@@ -161,7 +163,7 @@ export function Combobox({ value, onChange, options, placeholder, newLabel = "Ye
         <Popup pos={pos} onClose={() => setOpen(false)}>
           {items.map((it, i) => (
             <button key={(it.isNew ? "+" : "") + it.v} type="button" onMouseEnter={() => setHi(i)} onClick={() => choose(it.v)} className={optCls(i === hi)}>
-              {it.isNew ? <><Plus size={12} className="text-accent shrink-0" /><span className="truncate">{newLabel}: <b>{it.v}</b></span></> : <><span className="w-3 shrink-0">{it.v === value && <Check size={12} className="text-accent" />}</span><span className="truncate">{it.v}</span></>}
+              {it.isNew ? <><Plus size={12} className="text-accent shrink-0" /><span className="truncate">{newLabel ?? t("form.new")}: <b>{it.v}</b></span></> : <><span className="w-3 shrink-0">{it.v === value && <Check size={12} className="text-accent" />}</span><span className="truncate">{it.v}</span></>}
             </button>
           ))}
         </Popup>
@@ -188,6 +190,7 @@ export function Field({ label, required, help, error, className = "", children }
 export function PasswordInput({ value, onChange, placeholder, autoFocus, id, invalid }: {
   value: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean; id?: string; invalid?: boolean;
 }) {
+  const t = useT();
   const [show, setShow] = useState(false);
   const [caps, setCaps] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
@@ -198,11 +201,11 @@ export function PasswordInput({ value, onChange, placeholder, autoFocus, id, inv
         <input ref={ref} id={id} type={show ? "text" : "password"} className={`inp !pr-8 font-mono ${invalid ? "!border-danger" : ""}`} value={value} placeholder={placeholder}
           autoComplete="off" onChange={(e) => onChange(e.target.value)}
           onKeyUp={(e) => setCaps(e.getModifierState("CapsLock"))} onKeyDown={(e) => setCaps(e.getModifierState("CapsLock"))} onBlur={() => setCaps(false)} />
-        <button type="button" tabIndex={-1} title={show ? "Gizle" : "Göster"} onClick={() => setShow((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
+        <button type="button" tabIndex={-1} title={show ? t("form.hide") : t("form.show")} onClick={() => setShow((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
           {show ? <EyeOff size={14} /> : <Eye size={14} />}
         </button>
       </div>
-      {caps && <p className="mt-1 text-[11px] text-warn">Caps Lock açık</p>}
+      {caps && <p className="mt-1 text-[11px] text-warn">{t("form.capsLock")}</p>}
     </div>
   );
 }

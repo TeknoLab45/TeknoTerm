@@ -4,6 +4,7 @@ import { ChevronDown, LayoutGrid, List, Rows3, Server } from "../lib/icons";
 import type { Host } from "../types";
 import { setSettings, useSettings } from "../lib/settings";
 import { monitorStart, monitorStop, onMonData, onMonErr, secretHas, uid } from "../lib/api";
+import { useT } from "../lib/i18n";
 
 const SEL_KEY = "teknoterm.dashHosts";
 const VIEW_KEY = "teknoterm.dashView";
@@ -58,6 +59,9 @@ function Bar({ pct }: { pct: number }) {
 
 /** Tüm (ya da seçili) sunucuların canlı kaynak durumu. Yalnız bu bileşen takılıyken izleme çalışır. */
 export default function Dashboard({ hosts }: { hosts: Host[] }) {
+  const t = useT();
+  const sec = t("dash.perSec");
+  const stateMsg = (s: HostState) => (s.state === "nocred" ? t(s.msg === "nokey" ? "dash.noKey" : "dash.noPw") : s.msg);
   const [sel, setSel] = useState<string[] | null>(() => { try { const v = localStorage.getItem(SEL_KEY); return v ? JSON.parse(v) : null; } catch { return null; } });
   const interval = useSettings().connection.refreshSec;
   const setIntervalSec = (n: number) => setSettings("connection", { refreshSec: n as 1 | 2 | 3 | 4 | 5 | 10 });
@@ -81,24 +85,24 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
     selected.forEach(async (h) => {
       const hasCred = h.auth === "key" ? !!h.keyPath : await secretHas(h.id).catch(() => false);
       if (dead) return;
-      if (!hasCred) { set(h.id, () => ({ state: "nocred", msg: h.auth === "key" ? "SSH anahtar yolu yok" : "Parola kayıtlı değil" })); return; }
+      if (!hasCred) { set(h.id, () => ({ state: "nocred", msg: h.auth === "key" ? "nokey" : "nopw" })); return; }
       const key = uid();
       const un1 = await onMonData(key, ({ out, ms }) => {
         const L = out.trim().split("\n");
         if (L.length < 5) return;
         const cpuNow = L[0].trim().split(/\s+/).slice(1).map(Number);
         const [rxN, txN] = (L[4] ?? "0 0").trim().split(/\s+/).map(Number);
-        const t = Date.now();
+        const now = Date.now();
         const p = prev.current[h.id];
         let cpu: number | null = null, rx: number | null = null, tx: number | null = null;
         if (p) {
           const total = cpuNow.reduce((a, b) => a + b, 0) - p.cpu.reduce((a, b) => a + b, 0);
           const idle = (cpuNow[3] + (cpuNow[4] || 0)) - (p.cpu[3] + (p.cpu[4] || 0));
           if (total > 0) cpu = Math.max(0, Math.min(100, (1 - idle / total) * 100));
-          const dt = (t - p.t) / 1000;
+          const dt = (now - p.t) / 1000;
           if (dt > 0 && rxN >= p.rx && txN >= p.tx) { rx = (rxN - p.rx) / dt; tx = (txN - p.tx) / dt; }
         }
-        prev.current[h.id] = { cpu: cpuNow, rx: rxN, tx: txN, t };
+        prev.current[h.id] = { cpu: cpuNow, rx: rxN, tx: txN, t: now };
         const [ru, rt] = (L[2] ?? "0 0").trim().split(/\s+/).map(Number);
         const [du, dtot, dpct] = (L[3] ?? "0 0 0%").trim().split(/\s+/);
         set(h.id, (s) => ({
@@ -140,27 +144,27 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
     <div className="flex-1 min-h-0 overflow-y-auto p-5">
       <div className="flex items-center gap-3 mb-4">
         <h1 className="text-sm font-semibold text-slate-100">Dashboard</h1>
-        <span className="text-[11px] text-slate-500">canlı · {interval} sn · yalnız bu sayfa açıkken güncellenir</span>
+        <span className="text-[11px] text-slate-500">{t("dash.live", { n: interval })}</span>
         <div className="flex-1" />
         <Segmented size="sm" value={view} onChange={setView} options={[
-          { value: "cards", label: "Kartlar", icon: <LayoutGrid size={13} /> },
-          { value: "list", label: "Liste", icon: <List size={13} /> },
-          { value: "compact", label: "Kompakt", icon: <Rows3 size={13} /> },
+          { value: "cards", label: t("dash.cards"), icon: <LayoutGrid size={13} /> },
+          { value: "list", label: t("dash.list"), icon: <List size={13} /> },
+          { value: "compact", label: t("dash.compact"), icon: <Rows3 size={13} /> },
         ]} />
-        <div className="text-[11px] text-slate-400 flex items-center gap-1.5">Yenileme
-          <Select compact value={interval} onChange={setIntervalSec} options={[1, 2, 3, 4, 5, 10].map((n) => ({ value: n, label: `${n} sn` }))} />
+        <div className="text-[11px] text-slate-400 flex items-center gap-1.5">{t("dash.refresh")}
+          <Select compact value={interval} onChange={setIntervalSec} options={[1, 2, 3, 4, 5, 10].map((n) => ({ value: n, label: t("dash.sec", { n }) }))} />
         </div>
         <div className="relative">
-          <button onClick={() => setMenu((v) => !v)} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5"><Server size={12} /> Sunucular ({selected.length}/{hosts.length}) <ChevronDown size={11} /></button>
+          <button onClick={() => setMenu((v) => !v)} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5"><Server size={12} /> {t("dash.servers", { a: selected.length, b: hosts.length })} <ChevronDown size={11} /></button>
           {menu && (
             <>
               <div className="fixed inset-0 z-40" onMouseDown={() => setMenu(false)} />
               <div className="absolute right-0 top-9 z-50 w-80 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-pop animate-panel">
                 <div className="p-2 border-b border-obsidian-700 space-y-2">
-                  <input autoFocus value={hq} onChange={(e) => setHq(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setMenu(false)} placeholder="Sunucu ara..." className="inp !py-1.5" />
+                  <input autoFocus value={hq} onChange={(e) => setHq(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setMenu(false)} placeholder={t("tabs.searchHost")} className="inp !py-1.5" />
                   <div className="flex gap-3 text-[11px] text-slate-400">
-                    <button className="hover:text-accent" onClick={() => setSel(hosts.map((h) => h.id))}>Tümünü seç</button>
-                    <button className="hover:text-accent" onClick={() => setSel([])}>Temizle</button>
+                    <button className="hover:text-accent" onClick={() => setSel(hosts.map((h) => h.id))}>{t("term.selectAll")}</button>
+                    <button className="hover:text-accent" onClick={() => setSel([])}>{t("term.clear")}</button>
                   </div>
                 </div>
                 <div className="max-h-72 overflow-y-auto p-1">
@@ -185,10 +189,10 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         {[
-          ["Çevrimiçi", `${online.length} / ${selected.length}`],
-          ["Ortalama CPU", avgCpu === null ? "–" : `%${avgCpu.toFixed(0)}`],
-          ["Toplam Download", `${fmtBytes(totRx)}/sn`],
-          ["Toplam Upload", `${fmtBytes(totTx)}/sn`],
+          [t("info.online"), `${online.length} / ${selected.length}`],
+          [t("dash.avgCpu"), avgCpu === null ? "–" : `%${avgCpu.toFixed(0)}`],
+          [t("dash.totDown"), `${fmtBytes(totRx)}${sec}`],
+          [t("dash.totUp"), `${fmtBytes(totTx)}${sec}`],
         ].map(([k, v]) => (
           <div key={k} className="rounded-lg border border-obsidian-700 bg-obsidian-850 px-3 py-2">
             <div className="text-[10px] uppercase tracking-wider text-slate-500">{k}</div>
@@ -197,15 +201,15 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
         ))}
       </div>
 
-      {hosts.length === 0 && <p className="text-sm text-slate-500">Kayıtlı sunucu yok. Soldan "Yeni Sunucu Ekle" ile ekleyin.</p>}
-      {hosts.length > 0 && selected.length === 0 && <p className="text-sm text-slate-500">Sunucu seçilmedi. Sağ üstteki "Sunucular" listesinden seçin.</p>}
+      {hosts.length === 0 && <p className="text-sm text-slate-500">{t("dash.noHosts")}</p>}
+      {hosts.length > 0 && selected.length === 0 && <p className="text-sm text-slate-500">{t("dash.noneSel")}</p>}
 
       {view === "list" && (
         <div className="rounded-lg border border-obsidian-700 bg-obsidian-850 overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-[10px] uppercase tracking-wider text-slate-500 border-b border-obsidian-700">
-                {["Sunucu", "CPU", "RAM", "Disk", "Download", "Upload", "Yük", "Uptime", "Ping"].map((c) => <th key={c} className="px-3 py-2 font-semibold whitespace-nowrap">{c}</th>)}
+                {[t("dash.colServer"), "CPU", "RAM", "Disk", "Download", "Upload", t("dash.colLoad"), "Uptime", "Ping"].map((c) => <th key={c} className="px-3 py-2 font-semibold whitespace-nowrap">{c}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -227,7 +231,7 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
                         <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
                         <div className="min-w-0">
                           <div className="text-slate-100 font-medium whitespace-nowrap">{h.name}</div>
-                          <div className="text-[10px] font-mono text-slate-500 whitespace-nowrap">{on ? (s.os || `${h.user}@${h.host}`) : s.state === "connecting" ? "Bağlanılıyor..." : s.msg}</div>
+                          <div className="text-[10px] font-mono text-slate-500 whitespace-nowrap">{on ? (s.os || `${h.user}@${h.host}`) : s.state === "connecting" ? t("dash.connecting") : stateMsg(s)}</div>
                         </div>
                       </div>
                     </td>
@@ -236,13 +240,13 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
                         <td className="px-3 py-2">{pc(s.cpu)}</td>
                         <td className="px-3 py-2" title={`${fmtMb(s.ramUsed)} / ${fmtMb(s.ramTotal)}`}>{pc(ramPct)}</td>
                         <td className="px-3 py-2" title={`${fmtMb(Math.round(s.diskUsed))} / ${fmtMb(Math.round(s.diskTotal))}`}>{pc(s.diskPct)}</td>
-                        <td className="px-3 py-2 font-mono text-slate-200 whitespace-nowrap">{s.rx === null ? "–" : `${fmtBytes(s.rx)}/sn`}</td>
-                        <td className="px-3 py-2 font-mono text-slate-200 whitespace-nowrap">{s.tx === null ? "–" : `${fmtBytes(s.tx)}/sn`}</td>
+                        <td className="px-3 py-2 font-mono text-slate-200 whitespace-nowrap">{s.rx === null ? "–" : `${fmtBytes(s.rx)}${sec}`}</td>
+                        <td className="px-3 py-2 font-mono text-slate-200 whitespace-nowrap">{s.tx === null ? "–" : `${fmtBytes(s.tx)}${sec}`}</td>
                         <td className="px-3 py-2 font-mono text-slate-300 whitespace-nowrap">{s.load || "–"}</td>
                         <td className="px-3 py-2 text-slate-300 whitespace-nowrap">{s.uptime || "–"}</td>
                         <td className="px-3 py-2 font-mono text-slate-500 whitespace-nowrap">{s.ping} ms</td>
                       </>
-                    ) : <td colSpan={8} className="px-3 py-2 text-slate-500">{s.state === "error" ? "Hata (5 sn sonra yeniden denenir)" : ""}</td>}
+                    ) : <td colSpan={8} className="px-3 py-2 text-slate-500">{s.state === "error" ? t("dash.errRetry") : ""}</td>}
                   </tr>
                 );
               })}
@@ -275,7 +279,7 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
                       <span title="Upload">↑ {s.tx === null ? "–" : fmtBytes(s.tx)}</span>
                     </div>
                   </>
-                ) : <p className={`text-[11px] ${s.state === "error" ? "text-danger" : "text-slate-500"}`}>{s.state === "connecting" ? "Bağlanılıyor..." : s.msg}</p>}
+                ) : <p className={`text-[11px] ${s.state === "error" ? "text-danger" : "text-slate-500"}`}>{s.state === "connecting" ? t("dash.connecting") : stateMsg(s)}</p>}
               </div>
             );
           })}
@@ -300,14 +304,14 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
 
               {s.state !== "online" && (
                 <p className={`text-xs ${s.state === "error" ? "text-danger" : "text-slate-500"}`}>
-                  {s.state === "connecting" ? "Bağlanılıyor..." : s.state === "nocred" ? s.msg : `Hata: ${s.msg} (5 sn sonra yeniden denenir)`}
+                  {s.state === "connecting" ? t("dash.connecting") : s.state === "nocred" ? stateMsg(s) : t("dash.errFull", { msg: s.msg })}
                 </p>
               )}
 
               {s.state === "online" && (
                 <>
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs"><span className="text-slate-400">CPU{s.cores ? ` · ${s.cores} çekirdek` : ""}</span><span className={`font-mono ${s.cpu === null ? "text-slate-500" : levelText(s.cpu)}`}>{s.cpu === null ? "–" : `%${s.cpu.toFixed(0)}`}</span></div>
+                    <div className="flex items-center justify-between text-xs"><span className="text-slate-400">CPU{s.cores ? ` · ${t("dash.cores", { n: s.cores })}` : ""}</span><span className={`font-mono ${s.cpu === null ? "text-slate-500" : levelText(s.cpu)}`}>{s.cpu === null ? "–" : `%${s.cpu.toFixed(0)}`}</span></div>
                     <div className="flex items-center gap-2"><div className="flex-1"><Bar pct={s.cpu ?? 0} /></div><Spark data={s.cpuH} max={100} color="cpu" /></div>
                   </div>
                   <div className="space-y-1">
@@ -320,16 +324,16 @@ export default function Dashboard({ hosts }: { hosts: Host[] }) {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <div className="flex items-center justify-between text-xs mb-0.5"><span className="text-slate-400">Download</span><span className="font-mono text-slate-200">{s.rx === null ? "–" : `${fmtBytes(s.rx)}/sn`}</span></div>
+                      <div className="flex items-center justify-between text-xs mb-0.5"><span className="text-slate-400">Download</span><span className="font-mono text-slate-200">{s.rx === null ? "–" : `${fmtBytes(s.rx)}${sec}`}</span></div>
                       <Spark data={s.rxH} color="rx" />
                     </div>
                     <div>
-                      <div className="flex items-center justify-between text-xs mb-0.5"><span className="text-slate-400">Upload</span><span className="font-mono text-slate-200">{s.tx === null ? "–" : `${fmtBytes(s.tx)}/sn`}</span></div>
+                      <div className="flex items-center justify-between text-xs mb-0.5"><span className="text-slate-400">Upload</span><span className="font-mono text-slate-200">{s.tx === null ? "–" : `${fmtBytes(s.tx)}${sec}`}</span></div>
                       <Spark data={s.txH} color="tx" />
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-obsidian-700">
-                    <span>Yük: <span className="font-mono text-slate-300">{s.load || "–"}</span></span>
+                    <span>{t("dash.loadLbl")}: <span className="font-mono text-slate-300">{s.load || "–"}</span></span>
                     <span>Uptime: <span className="text-slate-300">{s.uptime || "–"}</span></span>
                   </div>
                 </>

@@ -16,6 +16,7 @@ import { useDialogs } from "./Dialogs";
 import { useMenu, type MenuItem } from "./ContextMenu";
 import EditorDialog from "./EditorDialog";
 import PermsDialog from "./PermsDialog";
+import { tj, useT } from "../lib/i18n";
 
 interface Props {
   sid: string | null;
@@ -25,9 +26,10 @@ interface Props {
 }
 
 const MAX_EDIT = 1024 * 1024;
-const validName = (v: string) => (v.includes("/") ? "Ad '/' içeremez" : null);
 
 export default function SftpPanel({ sid, active, visible, notify }: Props) {
+  const t = useT();
+  const validName = (v: string) => (v.includes("/") ? t("sftp.nameSlash") : null);
   const { confirm, prompt } = useDialogs();
   const openMenu = useMenu();
   const [path, setPath] = useState("");
@@ -88,7 +90,7 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
     if (!sid) return;
     for (const l of locals) {
       const name = l.split(/[\\/]/).pop()!;
-      await run(`Yüklendi: ${name}`, () => sftpUpload(sid, l, full(name)));
+      await run(t("sftp.uploaded", { name }), () => sftpUpload(sid, l, full(name)));
     }
     load(path);
   };
@@ -114,50 +116,50 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
   const download = async (e: SftpEntry) => {
     if (!sid) return;
     const dest = await save({ defaultPath: e.name });
-    if (dest) run(`İndirildi: ${e.name}`, () => sftpDownload(sid, full(e.name), dest));
+    if (dest) run(t("sftp.downloaded", { name: e.name }), () => sftpDownload(sid, full(e.name), dest));
   };
 
   const remove = async (e: SftpEntry) => {
     if (!sid) return;
     const ok = !getSettings().files.confirmDelete || await confirm({
-      title: e.isDir ? "Klasörü sil" : "Dosyayı sil",
-      message: <><b className="font-mono text-slate-100">{e.name}</b> kalıcı olarak silinecek.{e.isDir && " Klasör boş olmalıdır."}</>,
+      title: e.isDir ? t("sftp.delDirTitle") : t("sftp.delFileTitle"),
+      message: <>{tj("sftp.delMsg", { name: <b className="font-mono text-slate-100">{e.name}</b> })}{e.isDir && " " + t("sftp.delDirNote")}</>,
       danger: true,
     });
     if (!ok) return;
     try {
       await sftpRemove(sid, full(e.name), e.isDir);
-      notify("Silindi");
+      notify(t("sftp.deleted"));
     } catch (err) {
-      notify(e.isDir ? "Klasör silinemedi (boş değil ya da izin yok)" : String(err));
+      notify(e.isDir ? t("sftp.delDirFail") : String(err));
     }
     load(path);
   };
 
   const rename = async (e: SftpEntry) => {
     if (!sid) return;
-    const n = await prompt({ title: "Yeniden adlandır", initial: e.name, validate: validName });
+    const n = await prompt({ title: t("sftp.rename"), initial: e.name, validate: validName });
     if (!n || n === e.name) return;
-    if (await run("Yeniden adlandırıldı", () => sftpRename(sid, full(e.name), full(n)))) load(path);
+    if (await run(t("sftp.renamed"), () => sftpRename(sid, full(e.name), full(n)))) load(path);
   };
 
   const mkdir = async () => {
     if (!sid) return;
-    const n = await prompt({ title: "Yeni klasör", label: "Klasör adı", validate: (v) => validName(v) ?? (entries.some((x) => x.name === v) ? "Bu ad zaten var" : null) });
+    const n = await prompt({ title: t("sftp.newDir"), label: t("sftp.dirName"), validate: (v) => validName(v) ?? (entries.some((x) => x.name === v) ? t("sftp.nameExists") : null) });
     if (!n) return;
-    if (await run("Klasör oluşturuldu", () => sftpMkdir(sid, full(n)))) load(path);
+    if (await run(t("sftp.dirCreated"), () => sftpMkdir(sid, full(n)))) load(path);
   };
 
   const newFile = async () => {
     if (!sid) return;
-    const n = await prompt({ title: "Yeni dosya", label: "Dosya adı", validate: (v) => validName(v) ?? (entries.some((x) => x.name === v) ? "Bu ad zaten var" : null) });
+    const n = await prompt({ title: t("sftp.newFile"), label: t("sftp.fileName"), validate: (v) => validName(v) ?? (entries.some((x) => x.name === v) ? t("sftp.nameExists") : null) });
     if (!n) return;
-    if (await run("Dosya oluşturuldu", () => sftpWriteText(sid, full(n), ""))) load(path);
+    if (await run(t("sftp.fileCreated"), () => sftpWriteText(sid, full(n), ""))) load(path);
   };
 
   const view = async (e: SftpEntry, readOnly: boolean) => {
     if (!sid) return;
-    if (e.size > MAX_EDIT) return notify("Dosya 1 MB'den büyük, editörde açılamaz");
+    if (e.size > MAX_EDIT) return notify(t("sftp.tooBig"));
     try {
       setEditor({ path: full(e.name), content: await sftpReadText(sid, full(e.name)), readOnly });
     } catch (err) {
@@ -165,32 +167,32 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
     }
   };
 
-  const copyPath = (p: string) => writeText(p).then(() => notify("Yol kopyalandı")).catch(() => notify("Panoya yazılamadı"));
+  const copyPath = (p: string) => writeText(p).then(() => notify(t("sftp.pathCopied"))).catch(() => notify(t("sftp.clipFail")));
 
   const openEntry = (e: SftpEntry) => (e.isDir ? load(full(e.name)) : view(e, false));
 
   const rowMenu = (e: SftpEntry): MenuItem[] => [
     ...(e.isDir
-      ? [{ label: "Aç", icon: <FolderOpen size={13} />, shortcut: "Enter", onClick: () => load(full(e.name)) } as MenuItem]
+      ? [{ label: t("sftp.open"), icon: <FolderOpen size={13} />, shortcut: "Enter", onClick: () => load(full(e.name)) } as MenuItem]
       : [
-          { label: "Görüntüle", icon: <Eye size={13} />, onClick: () => view(e, true) } as MenuItem,
-          { label: "Düzenle", icon: <Pencil size={13} />, shortcut: "Enter", onClick: () => view(e, false) } as MenuItem,
-          { label: "İndir", icon: <Download size={13} />, onClick: () => download(e) } as MenuItem,
+          { label: t("sftp.view"), icon: <Eye size={13} />, onClick: () => view(e, true) } as MenuItem,
+          { label: t("common.edit"), icon: <Pencil size={13} />, shortcut: "Enter", onClick: () => view(e, false) } as MenuItem,
+          { label: t("sftp.download"), icon: <Download size={13} />, onClick: () => download(e) } as MenuItem,
         ]),
-    { label: "Yeniden adlandır", icon: <Type size={13} />, shortcut: "F2", onClick: () => rename(e) },
-    { label: "İzinler...", icon: <Shield size={13} />, onClick: () => setPerms(e) },
-    { label: "Yolu kopyala", icon: <Link2 size={13} />, onClick: () => copyPath(full(e.name)) },
+    { label: t("sftp.rename"), icon: <Type size={13} />, shortcut: "F2", onClick: () => rename(e) },
+    { label: t("sftp.perms"), icon: <Shield size={13} />, onClick: () => setPerms(e) },
+    { label: t("sftp.copyPath"), icon: <Link2 size={13} />, onClick: () => copyPath(full(e.name)) },
     "sep",
-    { label: "Sil", icon: <Trash2 size={13} />, shortcut: "Del", danger: true, onClick: () => remove(e) },
+    { label: t("common.delete"), icon: <Trash2 size={13} />, shortcut: "Del", danger: true, onClick: () => remove(e) },
   ];
 
   const emptyMenu = (): MenuItem[] => [
-    { label: "Yeni klasör", icon: <FolderPlus size={13} />, onClick: mkdir },
-    { label: "Yeni dosya", icon: <FilePlus size={13} />, onClick: newFile },
-    { label: "Yükle...", icon: <Upload size={13} />, onClick: pickUpload },
+    { label: t("sftp.newDir"), icon: <FolderPlus size={13} />, onClick: mkdir },
+    { label: t("sftp.newFile"), icon: <FilePlus size={13} />, onClick: newFile },
+    { label: t("sftp.uploadDots"), icon: <Upload size={13} />, onClick: pickUpload },
     "sep",
-    { label: "Yenile", icon: <RefreshCw size={13} />, onClick: () => load(path) },
-    { label: "Yolu kopyala", icon: <Link2 size={13} />, onClick: () => copyPath(path) },
+    { label: t("sess.refresh"), icon: <RefreshCw size={13} />, onClick: () => load(path) },
+    { label: t("sftp.copyPath"), icon: <Link2 size={13} />, onClick: () => copyPath(path) },
   ];
 
   const showHidden = useSettings().files.showHidden;
@@ -211,8 +213,8 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
 
   const submitPath = async (v: string) => {
     setPathEdit(null);
-    const t = v.trim();
-    if (t && t !== path) await load(t);
+    const val = v.trim();
+    if (val && val !== path) await load(val);
   };
 
   return (
@@ -221,11 +223,11 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") { e.preventDefault(); setPathEdit(path); } }}
     >
       <div className="h-8 bg-obsidian-850/90 border-b border-obsidian-700/70 px-3 flex items-center justify-between shrink-0">
-        <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5"><Folder size={13} className="text-accent" /> Dosya Yöneticisi (SFTP)</span>
+        <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5"><Folder size={13} className="text-accent" /> {t("sftp.title")}</span>
         <div className="flex items-center gap-1.5">
-          <button onClick={pickUpload} className="btn-s flex items-center gap-1"><Upload size={11} /> Yükle</button>
-          <button onClick={mkdir} className="btn-s flex items-center gap-1"><FolderPlus size={11} /> Klasör</button>
-          <button onClick={() => load(path)} className="ico" title="Yenile"><RefreshCw size={13} /></button>
+          <button onClick={pickUpload} className="btn-s flex items-center gap-1"><Upload size={11} /> {t("sftp.upload")}</button>
+          <button onClick={mkdir} className="btn-s flex items-center gap-1"><FolderPlus size={11} /> {t("sftp.folder")}</button>
+          <button onClick={() => load(path)} className="ico" title={t("sess.refresh")}><RefreshCw size={13} /></button>
         </div>
       </div>
       <div className="px-3 py-2 bg-obsidian-900/60 border-b border-obsidian-700/60 flex items-center justify-between gap-2 shrink-0">
@@ -240,14 +242,14 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
               if (e.key === "Enter") submitPath(pathEdit);
               if (e.key === "Escape") setPathEdit(null);
             }}
-            placeholder="/var/www veya ~"
+            placeholder={t("sftp.pathPh")}
             className="inp font-mono !py-1"
           />
         ) : (
           <div
             onClick={(e) => { if (e.target === e.currentTarget) setPathEdit(path); }}
             className="flex-1 flex items-center gap-1 font-mono text-xs text-slate-300 overflow-x-auto cursor-text"
-            title="Yolu yazmak için tıklayın (Ctrl+L)"
+            title={t("sftp.pathTip")}
           >
             <button onClick={() => load("/")} className="hover:text-accent">/</button>
             {crumbs.map((c, i) => (
@@ -258,13 +260,13 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
             ))}
           </div>
         )}
-        <span className="text-[11px] text-slate-500 shrink-0">{entries.length} öğe</span>
+        <span className="text-[11px] text-slate-500 shrink-0">{t("sftp.items", { n: entries.length })}</span>
       </div>
       <div className="grid grid-cols-12 px-3 py-1.5 bg-obsidian-850/40 border-b border-obsidian-700/50 text-[10px] font-semibold uppercase tracking-wider text-slate-500 shrink-0">
-        <div className="col-span-6">Ad</div>
-        <div className="col-span-2 text-right">Boyut</div>
-        <div className="col-span-2 text-center">İzin</div>
-        <div className="col-span-2 text-right">İşlem</div>
+        <div className="col-span-6">{t("common.name")}</div>
+        <div className="col-span-2 text-right">{t("sftp.size")}</div>
+        <div className="col-span-2 text-center">{t("sftp.perm")}</div>
+        <div className="col-span-2 text-right">{t("sftp.actions")}</div>
       </div>
       <div className="flex-1 relative min-h-0">
         <div
@@ -296,13 +298,13 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
               <div className="col-span-2 text-right font-mono text-slate-400">{e.isDir ? "-" : fmtSize(e.size)}</div>
               <div className="col-span-2 text-center font-mono text-[10px] text-slate-500">{e.perm}</div>
               <div className="col-span-2 flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 transition">
-                {!e.isDir && <button title="Düzenle" onClick={(ev) => { ev.stopPropagation(); view(e, false); }} className="ico"><Pencil size={12} /></button>}
-                {!e.isDir && <button title="İndir" onClick={(ev) => { ev.stopPropagation(); download(e); }} className="ico"><Download size={12} /></button>}
-                <button title="Sil" onClick={(ev) => { ev.stopPropagation(); remove(e); }} className="ico hover:text-danger"><Trash2 size={12} /></button>
+                {!e.isDir && <button title={t("common.edit")} onClick={(ev) => { ev.stopPropagation(); view(e, false); }} className="ico"><Pencil size={12} /></button>}
+                {!e.isDir && <button title={t("sftp.download")} onClick={(ev) => { ev.stopPropagation(); download(e); }} className="ico"><Download size={12} /></button>}
+                <button title={t("common.delete")} onClick={(ev) => { ev.stopPropagation(); remove(e); }} className="ico hover:text-danger"><Trash2 size={12} /></button>
               </div>
             </div>
           ))}
-          {!busy && sorted.length === 0 && <div className="p-6 text-center text-xs text-slate-500">Klasör boş</div>}
+          {!busy && sorted.length === 0 && <div className="p-6 text-center text-xs text-slate-500">{t("sftp.emptyDir")}</div>}
         </div>
         {busy && (
           <div className="absolute inset-0 bg-obsidian-900/60 flex items-center justify-center pointer-events-none">
@@ -311,7 +313,7 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
         )}
       </div>
       <div className="m-2.5 p-2.5 rounded-lg border border-dashed border-obsidian-700 text-center shrink-0">
-        <p className="text-[11px] text-slate-400">Windows Gezgini'nden dosya sürükleyip bırakın veya <button onClick={pickUpload} className="text-accent underline">bilgisayardan seçin</button></p>
+        <p className="text-[11px] text-slate-400">{tj("sftp.dropHint", { pick: <button onClick={pickUpload} className="text-accent underline">{t("sftp.pickLocal")}</button> })}</p>
       </div>
 
       {editor && sid && (
@@ -323,7 +325,7 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
           onSave={async (c) => {
             try {
               await sftpWriteText(sid, editor.path, c);
-              notify("Kaydedildi");
+              notify(t("sftp.saved"));
             } catch (e) {
               notify(String(e));
               throw e;
@@ -339,7 +341,7 @@ export default function SftpPanel({ sid, active, visible, notify }: Props) {
           onApply={async (m) => {
             const e = perms;
             setPerms(null);
-            if (await run("İzinler güncellendi", () => sftpChmod(sid, full(e.name), m))) load(path);
+            if (await run(t("sftp.permsUpdated"), () => sftpChmod(sid, full(e.name), m))) load(path);
           }}
         />
       )}

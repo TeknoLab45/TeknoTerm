@@ -8,6 +8,7 @@ import { sshExec } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import { type SessionStatus } from "../lib/status";
 import type { Layout, Snippet, Stats, Tab } from "../types";
+import { useT } from "../lib/i18n";
 
 interface Props {
   tab: Tab;
@@ -53,6 +54,7 @@ function Metric({ label, text, pct }: { label: string; text: string; pct: number
 }
 
 export default function SessionView(p: Props) {
+  const t = useT();
   const refreshSec = useSettings().connection.refreshSec;
   const [refreshing, setRefreshing] = useState(false);
   const [manual, setManual] = useState(0);
@@ -167,13 +169,13 @@ export default function SessionView(p: Props) {
               <span className={`text-slate-500 pl-3 ${narrow ? "" : "hidden min-[1200px]:inline"}`}>Ping <b className="text-slate-200 font-medium">{s.ping}ms</b></span>
             </>
           )}
-          <button onClick={() => setManual((m) => m + 1)} disabled={p.status !== "online"} title="Yenile" className="ico disabled:opacity-30">
+          <button onClick={() => setManual((m) => m + 1)} disabled={p.status !== "online"} title={t("sess.refresh")} className="ico disabled:opacity-30">
             <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
           </button>
           <Segmented size="sm" value={p.layout} onChange={p.onLayout} options={[
-            { value: "split", icon: <Columns2 size={13} />, title: "Terminal + Dosyalar" },
-            { value: "terminal", icon: <SquareTerminal size={13} />, title: "Yalnız terminal" },
-            { value: "files", icon: <FolderOpen size={13} />, title: "Yalnız dosyalar" },
+            { value: "split", icon: <Columns2 size={13} />, title: t("view.split") },
+            { value: "terminal", icon: <SquareTerminal size={13} />, title: t("view.terminal") },
+            { value: "files", icon: <FolderOpen size={13} />, title: t("view.files") },
           ]} />
         </div>
       </div>
@@ -192,12 +194,12 @@ export default function SessionView(p: Props) {
           />
           {p.snippets.some((sn) => sn.quick !== false) && (
             <div className="px-3 py-1.5 bg-obsidian-850/90 border-t border-obsidian-700/60 flex items-center gap-1.5 overflow-x-auto shrink-0">
-              <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mr-1 shrink-0 flex items-center gap-1"><Zap size={11} /> Hızlı:</span>
+              <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mr-1 shrink-0 flex items-center gap-1"><Zap size={11} /> {t("sess.quick")}</span>
               {p.snippets.filter((sn) => sn.quick !== false).slice(0, 8).map((sn) => (
                 <div key={sn.id} className="relative shrink-0">
-                  <button disabled={p.status !== "online"} title={armed === sn.id ? "Çalıştırmak için tekrar tıkla" : `${sn.command}
+                  <button disabled={p.status !== "online"} title={armed === sn.id ? t("sess.clickAgain") : `${sn.command}
 
-Çalıştırmak için iki kez tıkla`} onClick={() => quickClick(sn)}
+${t("sess.clickTwice")}`} onClick={() => quickClick(sn)}
                     className={`px-2 py-0.5 rounded border font-mono text-[11px] disabled:opacity-40 ${armed === sn.id ? "bg-amberwarm-500/10 border-amberwarm-500/70 text-accent" : "bg-obsidian-800 hover:bg-obsidian-700 border-obsidian-700 text-slate-300 hover:text-accent"}`}>
                     {sn.name}
                   </button>

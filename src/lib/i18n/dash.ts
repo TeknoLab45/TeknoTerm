@@ -1,0 +1,26 @@
+import { def } from "./def";
+
+export const dash = def({
+  "dash.perSec": ["/sn", "/s"],
+  "dash.noKey": ["SSH anahtar yolu yok", "No SSH key path"],
+  "dash.noPw": ["Parola kayıtlı değil", "No saved password"],
+  "dash.live": ["canlı · {n} sn · yalnız bu sayfa açıkken güncellenir", "live · {n} s · updates only while this page is open"],
+  "dash.cards": ["Kartlar", "Cards"],
+  "dash.list": ["Liste", "List"],
+  "dash.compact": ["Kompakt", "Compact"],
+  "dash.refresh": ["Yenileme", "Refresh"],
+  "dash.sec": ["{n} sn", "{n} s"],
+  "dash.servers": ["Sunucular ({a}/{b})", "Servers ({a}/{b})"],
+  "dash.avgCpu": ["Ortalama CPU", "Average CPU"],
+  "dash.totDown": ["Toplam Download", "Total Download"],
+  "dash.totUp": ["Toplam Upload", "Total Upload"],
+  "dash.noHosts": ["Kayıtlı sunucu yok. Soldan \"Yeni Sunucu Ekle\" ile ekleyin.", "No saved servers. Add one with \"Add New Server\" on the left."],
+  "dash.noneSel": ["Sunucu seçilmedi. Sağ üstteki \"Sunucular\" listesinden seçin.", "No server selected. Pick some from the \"Servers\" list at the top right."],
+  "dash.colServer": ["Sunucu", "Server"],
+  "dash.colLoad": ["Yük", "Load"],
+  "dash.connecting": ["Bağlanılıyor...", "Connecting..."],
+  "dash.errRetry": ["Hata (5 sn sonra yeniden denenir)", "Error (retrying in 5 s)"],
+  "dash.errFull": ["Hata: {msg} (5 sn sonra yeniden denenir)", "Error: {msg} (retrying in 5 s)"],
+  "dash.cores": ["{n} çekirdek", "{n} cores"],
+  "dash.loadLbl": ["Yük", "Load"],
+});

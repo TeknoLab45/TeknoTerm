@@ -30,9 +30,17 @@
 - Göç: `teknoterm.settings` yoksa ilk açılışta eski `teknoterm.sidebar`, `teknoterm.runTimeout`, `teknoterm.dashInterval` değerleri taşınır. Eski anahtarlar silinmez ama artık okunmaz.
 - Uygulama yerleri: `TerminalView` (xterm seçenekleri; değişince `term.options.X` + `fit()`, oturum kopmaz), `SessionView` ve `Dashboard` (aynı `connection.refreshSec`), `SnippetsPage` (`snippetTimeout`), `SftpPanel` (`showHidden`, `confirmDelete`), `HostForm` (yeni sunucu varsayılanları), `App` (açılış sayfası, kenar çubuğu, kapatma onayı, çok satırlı komut onayı).
 - Belge düzeyi: `appearance.reduceMotion` → `<html class="reduce-motion">`; `appearance.scale` → `getCurrentWebview().setZoom()` (yetki `core:webview:allow-set-webview-zoom`; CSS `zoom` xterm ölçülerini bozacağı için kullanılmadı).
-- Sayfa: `src/components/settings/` (`SettingsPage` + bölüm başına dosya). Sekme, `App.tsx` içinde Snippetler ile aynı "özel sayfa sekmesi" mekanizmasıdır (`PAGE_LABEL`, `openPages`); yeni tek örnekli sayfa eklemek için `PAGE_LABEL`'a kimlik eklenir.
+- Sayfa: `src/components/settings/` (`SettingsPage` + bölüm başına dosya). Sekme, `App.tsx` içinde Snippetler ile aynı "özel sayfa sekmesi" mekanizmasıdır (`PAGE_IDS`, `openPages`); yeni tek örnekli sayfa eklemek için `PAGE_IDS`'e kimlik eklenir ve `pageLabel()` içine başlığı yazılır.
 - Rust: `known_hosts_list` / `known_hosts_delete` (Güvenlik bölümü), `open_data_dir` (Hakkında). Parola temizleme mevcut `secret_delete` ile sunucu başına yapılır.
-- Dil seçici bu aşamada yalnız `general.lang` değerini kaydeder (çeviri: sonraki aşama).
+- Dil seçici `general.lang` değerini kaydeder ve arayüz yeniden başlatmadan değişir (bkz. "Dil (i18n)").
+
+## Dil (i18n)
+- Kütüphanesiz: `src/lib/i18n.ts` (`t`, `useT`, `tj`, `locale`) + sözlük parçaları `src/lib/i18n/*.ts`. Her girdi `"anahtar": ["Türkçe", "English"]` çiftidir (`def()` ile tip güvenli); bir dil eksik kalamaz, olmayan anahtar derlemede (`tsc`) hata verir. Türkçe kaynak dildir.
+- Dil `settings.general.lang` içinde; `t()` anlık değeri okur. Bileşenler `const t = useT()` çağırır (ayar deposuna abone olur), böylece dil değişince yeniden çizilir.
+- Yer tutucu: metinde `{ad}`, çağrıda `t("anahtar", { ad })`. Parçası JSX olan (kalın, düğme, `<code>`) metinler için `tj("anahtar", { ad: <b>..</b> })`.
+- **Metin ekleme kuralı:** JSX'te, `title`/`placeholder`/`label` özniteliklerinde, `notify`/`confirm`/`prompt` çağrılarında ve menü öğelerinde düz Türkçe ya da İngilizce metin yazılmaz; ilgili dosya alanındaki sözlük parçasına (`app`, `common`, `hosts`, `session`, `sftp`, `snippets`, `dash`, `settings`) çift olarak eklenir. Modül düzeyindeki sabitlerde metin tutulmaz (dil değişince eskir); anahtar tutulup çizimde `t()` çağrılır. Veri olarak saklanan değerler (ör. varsayılan grup adı "GENEL") çevrilmez.
+- Çevrilmeyenler: Rust'tan gelen hata/durum mesajları, kurulum (NSIS) ve sunucudan gelen metinler Türkçe kalır. Teknik terimler (CPU, RAM, Disk, Download, Upload, Uptime, Ping, Dashboard) iki dilde aynıdır.
+- Denetim: `grep -rnP "[çğıöşüÇĞİÖŞÜ]" src --include=*.tsx` yalnız yorum, dil adları ve yazı tipi örnek metnini göstermelidir.
 
 ## Paketleme
 - Yalnız **NSIS** kurulum dosyası üretilir (`bundle.targets: ["nsis"]`); MSI kaldırıldı.

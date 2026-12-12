@@ -11,6 +11,7 @@ import { openUrl, onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, s
 import { statusColor, type SessionStatus } from "../lib/status";
 import { useMenu, type MenuItem } from "./ContextMenu";
 import type { Tab } from "../types";
+import { useT } from "../lib/i18n";
 
 interface Props {
   tab: Tab;
@@ -25,6 +26,7 @@ interface Props {
 }
 
 export default function TerminalView({ tab, active, visible, status, errorMsg, onSid, onStatus, onReconnect, reconnectKey }: Props) {
+  const t = useT();
   const el = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -117,7 +119,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
         unlisten.push(await onSshData(sid, (b) => term.write(b)));
         unlisten.push(
           await onSshClose(sid, () => {
-            term.writeln("\r\n\x1b[90m[bağlantı kapandı]\x1b[0m");
+            term.writeln(`\r\n\x1b[90m[${t("term.closed")}]\x1b[0m`);
             onStatus("closed");
           }),
         );
@@ -178,14 +180,14 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
         <div className="flex items-center gap-1">
           <button
             onClick={() => { setTermTheme(theme === "dark" ? "light" : "dark"); termRef.current?.focus(); }}
-            onContextMenu={(e) => openMenu(e, [{ label: "Uygulama temasını izle", onClick: () => setTermTheme(null) }])}
+            onContextMenu={(e) => openMenu(e, [{ label: t("term.followApp"), onClick: () => setTermTheme(null) }])}
             className="flex items-center gap-1 text-slate-400 hover:text-slate-200 px-1.5 py-0.5 rounded hover:bg-obsidian-800"
-            title={theme === "dark" ? "Terminali açık yap" : "Terminali koyu yap"}
+            title={theme === "dark" ? t("term.makeLight") : t("term.makeDark")}
           >
-            {theme === "dark" ? <Sun size={12} /> : <Moon size={12} />} {theme === "dark" ? "Açık" : "Koyu"}
+            {theme === "dark" ? <Sun size={12} /> : <Moon size={12} />} {theme === "dark" ? t("theme.light") : t("theme.dark")}
           </button>
           <button onClick={clear} className="flex items-center gap-1 text-slate-400 hover:text-slate-200 px-1.5 py-0.5 rounded hover:bg-obsidian-800">
-            <Eraser size={12} /> Temizle
+            <Eraser size={12} /> {t("term.clear")}
           </button>
         </div>
       </div>
@@ -199,15 +201,15 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
           }
           openMenu(e, [
             ...(hoverUrl.current ? ((u: string): MenuItem[] => [
-              { label: "Bağlantıyı tarayıcıda aç", icon: <ExternalLink size={13} />, onClick: () => { openUrl(u).catch(() => {}); } },
-              { label: "Bağlantıyı kopyala", icon: <Link2 size={13} />, onClick: () => { writeText(u).catch(() => {}); } },
+              { label: t("term.openLink"), icon: <ExternalLink size={13} />, onClick: () => { openUrl(u).catch(() => {}); } },
+              { label: t("term.copyLink"), icon: <Link2 size={13} />, onClick: () => { writeText(u).catch(() => {}); } },
               "sep" as const,
             ])(hoverUrl.current) : []),
-            { label: "Kopyala", icon: <Copy size={13} />, disabled: !termRef.current?.hasSelection(), onClick: copy },
-            { label: "Yapıştır", icon: <ClipboardPaste size={13} />, disabled: status !== "online", onClick: paste },
-            { label: "Tümünü seç", icon: <TextSelect size={13} />, onClick: () => termRef.current?.selectAll() },
+            { label: t("term.copy"), icon: <Copy size={13} />, disabled: !termRef.current?.hasSelection(), onClick: copy },
+            { label: t("term.paste"), icon: <ClipboardPaste size={13} />, disabled: status !== "online", onClick: paste },
+            { label: t("term.selectAll"), icon: <TextSelect size={13} />, onClick: () => termRef.current?.selectAll() },
             "sep",
-            { label: "Temizle", icon: <Eraser size={13} />, onClick: clear },
+            { label: t("term.clear"), icon: <Eraser size={13} />, onClick: clear },
           ]);
         }}
       >
@@ -218,13 +220,13 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
             {status === "connecting" ? (
               <>
                 <Loader2 size={22} className="animate-spin text-accent" />
-                <span className="text-slate-300 font-mono">{h.user}@{h.host}:{h.port} bağlanılıyor...</span>
+                <span className="text-slate-300 font-mono">{t("term.connecting", { who: `${h.user}@${h.host}:${h.port}` })}</span>
               </>
             ) : (
               <>
-                <span className="text-danger max-w-md text-center px-4">{errorMsg ?? "Bağlantı hatası"}</span>
+                <span className="text-danger max-w-md text-center px-4">{errorMsg ?? t("term.connError")}</span>
                 <button onClick={onReconnect} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">
-                  <RotateCw size={13} /> Yeniden bağlan
+                  <RotateCw size={13} /> {t("menu.reconnect")}
                 </button>
               </>
             )}

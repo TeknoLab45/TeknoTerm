@@ -8,7 +8,7 @@ Hafif, hızlı Windows SSH & SFTP istemcisi. Tauri 2 (Rust) + React + Tailwind +
 - Parola ya da SSH anahtarı ile giriş; parolalar Windows Kimlik Bilgileri Yöneticisi'nde saklanır
 - SFTP dosya yöneticisi: listele, yükle, indir, sil, yeniden adlandır, yeni klasör, metin düzenle (`.bak` yedeği), Gezgin'den sürükle-bırak
 - Snippet'ler (kayıtlı komutlar)
-- Ayarlar sekmesi (dişli düğme ya da `Ctrl+,`): terminal yazı tipi/imleç/renk şeması, tema, arayüz ölçeği, veri yenileme süresi (1–10 sn), dosya ve güvenlik ayarları, bilinen sunucu anahtarlarını yönetme
+- Ayarlar sekmesi (dişli düğme ya da `Ctrl+,`): terminal yazı tipi/imleç/renk şeması, tema, arayüz ölçeği, veri yenileme süresi (1–10 sn), dosya ve güvenlik ayarları, bilinen sunucu anahtarlarını yönetme, Türkçe/İngilizce arayüz dili (anında değişir)
 - Sunucu telemetrisi (yük, RAM, disk, ping, uptime)
 - İlk bağlantıda sunucu anahtarı kaydedilir (TOFU); değişirse bağlantı reddedilir
 

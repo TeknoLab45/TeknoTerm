@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "../lib/icons";
+import { useT } from "../lib/i18n";
 
 // Esc yalnızca en üstteki katmanı (modal ya da açık açılır liste) kapatır.
 const stack: Array<{ id: symbol; onEsc: () => void }> = [];
@@ -29,6 +30,7 @@ export function useEscLayer(active: boolean, onEsc: () => void) {
 export function Modal({ title, onClose, children, size = "md" }: {
   title: ReactNode; onClose: () => void; children: ReactNode; size?: "sm" | "md" | "lg" | "form";
 }) {
+  const t = useT();
   const downOnBackdrop = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -62,7 +64,7 @@ export function Modal({ title, onClose, children, size = "md" }: {
       <div ref={panel} data-modal-panel className={`bg-obsidian-850 border border-obsidian-700 rounded-xl w-full ${width} shadow-pop animate-panel max-h-[90vh] flex flex-col`}>
         <div className="px-4 py-3 border-b border-obsidian-700 flex items-center justify-between shrink-0 min-w-0">
           <h3 className="text-sm font-semibold text-slate-100 truncate min-w-0">{title}</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-200 ml-3" title="Kapat"><X size={16} /></button>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-200 ml-3" title={t("common.close")}><X size={16} /></button>
         </div>
         <div className="overflow-y-auto min-h-0">{children}</div>
       </div>
@@ -108,6 +110,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
 }
 
 function ConfirmView({ o, onResult }: { o: ConfirmOpts; onResult: (v: boolean) => void }) {
+  const t = useT();
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => btn.current?.focus(), []);
   return (
@@ -115,10 +118,10 @@ function ConfirmView({ o, onResult }: { o: ConfirmOpts; onResult: (v: boolean) =
       <div className="p-4 space-y-4 text-xs">
         <div className="text-slate-300 leading-relaxed">{o.message}</div>
         <div className="flex justify-end gap-2">
-          <button onClick={() => onResult(false)} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
+          <button onClick={() => onResult(false)} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">{t("common.cancel")}</button>
           <button ref={btn} onClick={() => onResult(true)}
             className={`px-4 py-2 rounded-lg font-semibold ${o.danger ? "bg-rose-600 hover:bg-rose-500 text-white" : "bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D]"}`}>
-            {o.confirmLabel ?? (o.danger ? "Sil" : "Tamam")}
+            {o.confirmLabel ?? (o.danger ? t("common.delete") : t("common.ok"))}
           </button>
         </div>
       </div>
@@ -127,6 +130,7 @@ function ConfirmView({ o, onResult }: { o: ConfirmOpts; onResult: (v: boolean) =
 }
 
 function PromptView({ o, onResult }: { o: PromptOpts; onResult: (v: string | null) => void }) {
+  const t = useT();
   const [v, setV] = useState(o.initial ?? "");
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLInputElement>(null);
@@ -148,8 +152,8 @@ function PromptView({ o, onResult }: { o: PromptOpts; onResult: (v: string | nul
         <input ref={ref} className="inp font-mono" value={v} onChange={(e) => { setV(e.target.value); setError(null); }} />
         {error && <p className="text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={() => onResult(null)} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">İptal</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">{o.confirmLabel ?? "Tamam"}</button>
+          <button type="button" onClick={() => onResult(null)} className="px-3 py-2 rounded-lg bg-obsidian-800 text-slate-300">{t("common.cancel")}</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] font-semibold">{o.confirmLabel ?? t("common.ok")}</button>
         </div>
       </form>
     </Modal>

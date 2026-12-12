@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-785 (ana: TEK-782) — BatuPC — Ayarlar, aşama 2: Türkçe / İngilizce
+- Kütüphanesiz i18n: `src/lib/i18n.ts` (`t`, `useT`, `tj`, `locale`) ve `src/lib/i18n/*.ts` sözlük parçaları (her girdi `[Türkçe, English]` çifti; anahtarlar derlemede denetlenir). Genel > Dil seçimi arayüzü yeniden başlatmadan değiştirir; `<html lang>` de güncellenir.
+- Tüm bileşenlerdeki görünen metinler taşındı: üst çubuk, kenar çubuğu, sekmeler ve menüler, komut paleti, diyaloglar ve toast'lar, sunucu formu, oturum başlığı/sunucu bilgi kartı, terminal menüsü, SFTP (menüler, istemler, editör, izinler), Snippetler, Dashboard, Ayarlar (tüm bölümler, önizleme metni).
+- Rust hata mesajları ve kurulum Türkçe kalır (bilinen kısıt). `docs/MIMARI.md` "Dil (i18n)" bölümü ve metin ekleme kuralı eklendi.
+
 ## 2026-12-12 — TEK-787 — WinVMAgent — v0.4.0 (terminal teması)
 - Terminal başlığında, Temizle butonunun yanında bağımsız açık/koyu düğmesi: terminal alanı (xterm renkleri, zemin, bağlanıyor/hata katmanı) uygulama temasından ayrı seçilir; seçim `teknoterm.termTheme` anahtarıyla saklanır. Düğmeye sağ tık "Uygulama temasını izle" ile seçimi sıfırlar (seçim yokken uygulama temasını izler). Yeni dosya `src/lib/termTheme.ts`. Sürüm 0.4.0.
 

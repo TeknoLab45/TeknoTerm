@@ -18,6 +18,7 @@ import SettingsPage from "./components/settings/SettingsPage";
 import { getSettings, setSettings, useSettings } from "./lib/settings";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
+import { tj, useT } from "./lib/i18n";
 
 const win = getCurrentWindow();
 const LAYOUT_KEY = "teknoterm.layout";
@@ -25,9 +26,11 @@ const SNIPPETS_TAB = "__snippets__";
 const SETTINGS_TAB = "__settings__";
 const DASH = "__dash__";
 /** Tek örnekli özel sayfa sekmeleri (sunucu oturumu olmayanlar). */
-const PAGE_LABEL: Record<string, string> = { [SNIPPETS_TAB]: "Snippetler", [SETTINGS_TAB]: "Ayarlar" };
+const PAGE_IDS = [SNIPPETS_TAB, SETTINGS_TAB];
 
 export default function App() {
+  const t = useT();
+  const pageLabel = (id: string) => (id === SETTINGS_TAB ? t("page.settings") : t("page.snippets"));
   const { confirm } = useDialogs();
   const openMenu = useMenu();
   const [store, setStore] = useState<Store>({ hosts: [], snippets: [] });
@@ -166,8 +169,8 @@ export default function App() {
 
   const deleteHost = async (h: Host) => {
     const ok = await confirm({
-      title: "Sunucuyu sil",
-      message: <><b className="text-slate-100">{h.name}</b> sunucusu ve kayıtlı parolası silinecek. Açık sekmeleri kapatılır.</>,
+      title: t("host.deleteTitle"),
+      message: tj("host.deleteMsg", { name: <b className="text-slate-100">{h.name}</b> }),
       danger: true,
     });
     if (!ok) return;
@@ -187,9 +190,9 @@ export default function App() {
     const lines = command.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
     if (lines.length > 1 && settings.connection.confirmMultiline) {
       const ok = await confirm({
-        title: `${lines.length} satırlı komut çalıştırılsın mı?`,
+        title: t("snip.confirmMulti", { n: lines.length }),
         message: <pre className="font-mono text-[11px] bg-obsidian-900 border border-obsidian-700 rounded p-2 max-h-48 overflow-auto whitespace-pre-wrap">{command}</pre>,
-        confirmLabel: "Çalıştır",
+        confirmLabel: t("common.run"),
       });
       if (!ok) return;
     }
@@ -215,14 +218,14 @@ export default function App() {
   const hostMenu = (h: Host): MenuItem[] => {
     const has = hostTabs(h).length > 0;
     return [
-      { label: has ? "Sekmeye geç" : "Bağlan", icon: <Plug size={13} />, onClick: () => connect(h) },
-      { label: "Yeni sekmede aç", icon: <SquareStack size={13} />, onClick: () => connect(h, true) },
-      { label: "Yeniden bağlan", icon: <RotateCw size={13} />, disabled: !has, onClick: () => { const t = hostTabs(h).sort((a, b) => b.lastActiveAt - a.lastActiveAt)[0]; if (t) { activate(t.id); reconnectTab(t.id); } } },
+      { label: has ? t("menu.switchTab") : t("common.connect"), icon: <Plug size={13} />, onClick: () => connect(h) },
+      { label: t("menu.newTab"), icon: <SquareStack size={13} />, onClick: () => connect(h, true) },
+      { label: t("menu.reconnect"), icon: <RotateCw size={13} />, disabled: !has, onClick: () => { const t = hostTabs(h).sort((a, b) => b.lastActiveAt - a.lastActiveAt)[0]; if (t) { activate(t.id); reconnectTab(t.id); } } },
       "sep",
-      { label: "Düzenle", icon: <Pencil size={13} />, onClick: () => setHostForm({ host: h }) },
-      { label: "user@host kopyala", icon: <Copy size={13} />, onClick: () => writeText(`${h.user}@${h.host}`).then(() => notify("Kopyalandı")).catch(() => {}) },
+      { label: t("common.edit"), icon: <Pencil size={13} />, onClick: () => setHostForm({ host: h }) },
+      { label: t("menu.copyUserHost"), icon: <Copy size={13} />, onClick: () => writeText(`${h.user}@${h.host}`).then(() => notify(t("common.copied"))).catch(() => {}) },
       "sep",
-      { label: "Sil", icon: <Trash2 size={13} />, danger: true, onClick: () => deleteHost(h) },
+      { label: t("common.delete"), icon: <Trash2 size={13} />, danger: true, onClick: () => deleteHost(h) },
     ];
   };
 
@@ -236,8 +239,8 @@ export default function App() {
   /** Sabitli sekmeler toplu kapatmadan korunur. */
   const closeMany = (ids: string[]) => {
     ids = ids.filter((i) => !pinned.includes(i));
-    const closedPages = ids.filter((i) => i in PAGE_LABEL);
-    const hostIds = ids.filter((i) => !(i in PAGE_LABEL));
+    const closedPages = ids.filter((i) => PAGE_IDS.includes(i));
+    const hostIds = ids.filter((i) => !PAGE_IDS.includes(i));
     const pagesLeft = openPages.filter((p) => !closedPages.includes(p));
     setOpenPages(pagesLeft);
     const rest = tabs.filter((t) => !hostIds.includes(t.id));
@@ -276,49 +279,49 @@ export default function App() {
   };
 
   const pageMenu = (id: string): MenuItem[] => [
-    { label: pinned.includes(id) ? "Sabitlemeyi kaldır" : "Sabitle", icon: pinned.includes(id) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(id) },
+    { label: pinned.includes(id) ? t("menu.unpin") : t("menu.pin"), icon: pinned.includes(id) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(id) },
     "sep",
-    { label: "Kapat", icon: <X size={13} />, disabled: pinned.includes(id), onClick: () => closePage(id) },
+    { label: t("common.close"), icon: <X size={13} />, disabled: pinned.includes(id), onClick: () => closePage(id) },
   ];
 
-  const tabMenu = (t: Tab): MenuItem[] => [
-    { label: pinned.includes(t.id) ? "Sabitlemeyi kaldır" : "Sabitle", icon: pinned.includes(t.id) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(t.id) },
+  const tabMenu = (tab: Tab): MenuItem[] => [
+    { label: pinned.includes(tab.id) ? t("menu.unpin") : t("menu.pin"), icon: pinned.includes(tab.id) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(tab.id) },
     "sep",
-    { label: "Yeniden bağlan", icon: <RotateCw size={13} />, onClick: () => { activate(t.id); reconnectTab(t.id); } },
-    { label: "Çoğalt", icon: <SquareStack size={13} />, onClick: () => openTab(t.host, t.secret) },
+    { label: t("menu.reconnect"), icon: <RotateCw size={13} />, onClick: () => { activate(tab.id); reconnectTab(tab.id); } },
+    { label: t("menu.duplicate"), icon: <SquareStack size={13} />, onClick: () => openTab(tab.host, tab.secret) },
     "sep",
-    { label: "Kapat", icon: <X size={13} />, disabled: pinned.includes(t.id), onClick: () => closeTabs([t.id]) },
-    { label: "Diğerlerini kapat", icon: <X size={13} />, disabled: strip.length < 2, onClick: () => { closeMany(strip.filter((i) => i !== t.id)); setActiveId(t.id); } },
-    { label: "Sağdakileri kapat", icon: <X size={13} />, disabled: strip.indexOf(t.id) === strip.length - 1, onClick: () => closeMany(strip.slice(strip.indexOf(t.id) + 1)) },
-    { label: "Tümünü kapat", icon: <X size={13} />, danger: true, onClick: () => closeMany(strip) },
+    { label: t("common.close"), icon: <X size={13} />, disabled: pinned.includes(tab.id), onClick: () => closeTabs([tab.id]) },
+    { label: t("menu.closeOthers"), icon: <X size={13} />, disabled: strip.length < 2, onClick: () => { closeMany(strip.filter((i) => i !== tab.id)); setActiveId(tab.id); } },
+    { label: t("menu.closeRight"), icon: <X size={13} />, disabled: strip.indexOf(tab.id) === strip.length - 1, onClick: () => closeMany(strip.slice(strip.indexOf(tab.id) + 1)) },
+    { label: t("menu.closeAll"), icon: <X size={13} />, danger: true, onClick: () => closeMany(strip) },
   ];
 
   const themeMenu = (): MenuItem[] =>
-    ([["dark", "Koyu", <Moon size={13} />], ["light", "Açık", <Sun size={13} />], ["system", "Sistem", <Monitor size={13} />]] as const).map(([m, label, icon]) => ({
+    ([["dark", t("theme.dark"), <Moon size={13} />], ["light", t("theme.light"), <Sun size={13} />], ["system", t("theme.system"), <Monitor size={13} />]] as const).map(([m, label, icon]) => ({
       label: `${themeMode === m ? "✓ " : ""}${label}`, icon, onClick: () => setMode(m),
     }));
 
   const closeWindow = async () => {
     const online = Object.values(statuses).filter((x) => x === "online").length;
     if (settings.general.confirmClose && online > 0) {
-      const ok = await confirm({ title: "TeknoTerm kapatılsın mı?", message: <>{online} açık bağlantı var; kapatınca hepsi kesilir.</>, danger: true, confirmLabel: "Kapat" });
+      const ok = await confirm({ title: t("app.closeTitle"), message: t("app.closeMsg", { n: online }), danger: true, confirmLabel: t("common.close") });
       if (!ok) return;
     }
     win.close();
   };
 
   const paletteItems: PaletteItem[] = [
-    ...store.hosts.map((h) => ({ label: `Bağlan: ${h.name}`, hint: `${h.user}@${h.host}`, run: () => connect(h) })),
-    ...(canRun ? store.snippets.map((s) => ({ label: `Snippet: ${s.name}`, hint: s.command.split("\n")[0], run: () => runSnippet(s.command) })) : []),
-    { label: "Görünüm: Terminal + Dosyalar", hint: "", run: () => setLayout("split") },
-    { label: "Görünüm: Yalnız terminal", hint: "", run: () => setLayout("terminal") },
-    { label: "Görünüm: Yalnız dosyalar", hint: "", run: () => setLayout("files") },
-    { label: "Tema: Koyu", hint: "", run: () => setMode("dark") },
-    { label: "Tema: Açık", hint: "", run: () => setMode("light") },
-    { label: "Tema: Sistem", hint: "", run: () => setMode("system") },
-    { label: "Yeni sunucu ekle", hint: "", run: () => setHostForm({ host: null }) },
-    { label: "Snippetleri yönet", hint: "", run: openSnippets },
-    { label: "Ayarlar", hint: "Ctrl+,", run: openSettings },
+    ...store.hosts.map((h) => ({ label: t("pal.connect", { name: h.name }), hint: `${h.user}@${h.host}`, run: () => connect(h) })),
+    ...(canRun ? store.snippets.map((s) => ({ label: t("pal.snippet", { name: s.name }), hint: s.command.split("\n")[0], run: () => runSnippet(s.command) })) : []),
+    { label: t("pal.layoutSplit"), hint: "", run: () => setLayout("split") },
+    { label: t("pal.layoutTerm"), hint: "", run: () => setLayout("terminal") },
+    { label: t("pal.layoutFiles"), hint: "", run: () => setLayout("files") },
+    { label: t("pal.themeDark"), hint: "", run: () => setMode("dark") },
+    { label: t("pal.themeLight"), hint: "", run: () => setMode("light") },
+    { label: t("pal.themeSystem"), hint: "", run: () => setMode("system") },
+    { label: t("pal.newHost"), hint: "", run: () => setHostForm({ host: null }) },
+    { label: t("pal.manageSnippets"), hint: "", run: openSnippets },
+    { label: t("page.settings"), hint: "Ctrl+,", run: openSettings },
   ];
 
   return (
@@ -328,26 +331,26 @@ export default function App() {
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amberwarm-500 to-amberwarm-600 flex items-center justify-center text-[#090A0D] font-bold text-xs">&gt;_</div>
           <span data-tauri-drag-region className="font-semibold text-[13px] text-slate-100">TeknoTerm</span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-accent border border-obsidian-700">beta</span>
-          <button onClick={() => setSidebarOpen((v) => !v)} title={sidebarOpen ? "Sunucu listesini gizle" : "Sunucu listesini göster"}
+          <button onClick={() => setSidebarOpen((v) => !v)} title={sidebarOpen ? t("top.hideList") : t("top.showList")}
             className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:bg-obsidian-800 hover:text-slate-200">
             {sidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
           </button>
         </div>
         <button onClick={() => setShowPalette(true)} className="hidden sm:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-7 w-[28rem] max-w-[40vw] items-center gap-2.5 px-3 rounded-md bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700/90 text-xs text-slate-400">
           <Search size={13} className="shrink-0" />
-          <span className="truncate flex-1 text-left">Komut paleti veya sunucu atla...</span>
+          <span className="truncate flex-1 text-left">{t("top.palette")}</span>
           <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian-900 border border-obsidian-700">Ctrl+K</kbd>
         </button>
         <div className="flex items-center h-10">
           <button onClick={() => setActiveId(DASH)} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === DASH ? "!border-amberwarm-500/50 !text-accent" : ""}`} title="Dashboard"><House size={13} /></button>
-          <button onClick={() => setMode(theme === "dark" ? "light" : "dark")} onContextMenu={(e) => openMenu(e, themeMenu())} className="btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center" title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}>
+          <button onClick={() => setMode(theme === "dark" ? "light" : "dark")} onContextMenu={(e) => openMenu(e, themeMenu())} className="btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center" title={theme === "dark" ? t("top.toLight") : t("top.toDark")}>
             {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
           </button>
-          <button onClick={openSettings} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === SETTINGS_TAB ? "!border-amberwarm-500/50 !text-accent" : ""}`} title="Ayarlar (Ctrl+,)"><SettingsIcon size={13} /></button>
-          <button onClick={openSnippets} className="btn-s mr-2 !h-7 !px-2.5 flex items-center gap-1"><Zap size={12} className="text-accent" /> Snippetler</button>
-          <button onClick={() => win.minimize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Küçült"><Minus size={14} /></button>
-          <button onClick={() => win.toggleMaximize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title="Büyüt"><Square size={11} /></button>
-          <button onClick={closeWindow} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-rose-600 hover:text-white" title="Kapat"><X size={14} /></button>
+          <button onClick={openSettings} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === SETTINGS_TAB ? "!border-amberwarm-500/50 !text-accent" : ""}`} title={t("top.settingsTip")}><SettingsIcon size={13} /></button>
+          <button onClick={openSnippets} className="btn-s mr-2 !h-7 !px-2.5 flex items-center gap-1"><Zap size={12} className="text-accent" /> {t("page.snippets")}</button>
+          <button onClick={() => win.minimize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title={t("top.minimize")}><Minus size={14} /></button>
+          <button onClick={() => win.toggleMaximize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title={t("top.maximize")}><Square size={11} /></button>
+          <button onClick={closeWindow} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-rose-600 hover:text-white" title={t("common.close")}><X size={14} /></button>
         </div>
       </header>
 
@@ -356,11 +359,11 @@ export default function App() {
           <div className="p-3 border-b border-obsidian-700/70">
             <div className="relative">
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Sunucu, IP veya grup ara..." className="inp !pl-8" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("side.search")} className="inp !pl-8" />
             </div>
           </div>
           <div className="flex-1 overflow-y-auto px-2.5 py-2 space-y-4">
-            {loaded && store.hosts.length === 0 && <p className="text-xs text-slate-500 p-2">Henüz sunucu yok. Aşağıdan ekleyin.</p>}
+            {loaded && store.hosts.length === 0 && <p className="text-xs text-slate-500 p-2">{t("side.empty")}</p>}
             {groups.map(([g, hs]) => (
               <div key={g}>
                 <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1 mb-1">
@@ -396,7 +399,7 @@ export default function App() {
           </div>
           <div className="p-3 bg-obsidian-900/70 border-t border-obsidian-700/80">
             <button onClick={() => setHostForm({ host: null })} className="w-full py-2 rounded-lg bg-gradient-to-r from-amberwarm-500 to-amberwarm-600 hover:from-amberwarm-400 hover:to-amberwarm-500 text-[#090A0D] font-semibold text-xs flex items-center justify-center gap-1.5">
-              <Plus size={14} /> Yeni Sunucu Ekle
+              <Plus size={14} /> {t("side.add")}
             </button>
           </div>
         </aside>
@@ -405,9 +408,9 @@ export default function App() {
           <div className="h-10 bg-obsidian-850/90 border-b border-obsidian-700/80 flex items-center px-2 gap-1 shrink-0 relative">
             <div className="flex items-center gap-1 overflow-x-auto min-w-0">
               {strip.map((id) => {
-                const isSn = id in PAGE_LABEL;
-                const t = isSn ? null : tabs.find((x) => x.id === id);
-                if (!isSn && !t) return null;
+                const isSn = PAGE_IDS.includes(id);
+                const tb = isSn ? null : tabs.find((x) => x.id === id);
+                if (!isSn && !tb) return null;
                 const pin = pinned.includes(id);
                 const close = () => (isSn ? closePage(id) : closeTabs([id]));
                 return (
@@ -415,12 +418,12 @@ export default function App() {
                     onClick={() => { if (!suppressClick.current) (isSn ? setActiveId(id) : activate(id)); }}
                     onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
                     onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (!pin) close(); } }}
-                    onContextMenu={(e) => openMenu(e, isSn ? pageMenu(id) : tabMenu(t!))}
+                    onContextMenu={(e) => openMenu(e, isSn ? pageMenu(id) : tabMenu(tb!))}
                     className={`flex items-center gap-2 pl-3 ${pin ? "pr-2" : "pr-1.5"} h-7 rounded-md text-xs cursor-pointer border shrink-0 select-none ${dragId === id ? "opacity-60 ring-1 ring-amberwarm-500/60" : ""} ${id === activeId ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
                     {isSn ? (id === SETTINGS_TAB ? <SettingsIcon size={12} className="text-accent" /> : <Zap size={12} className="text-accent" />) : <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[id] ?? "connecting")}`} />}
-                    <span className="whitespace-nowrap">{isSn ? PAGE_LABEL[id] : t!.host.name}</span>
+                    <span className="whitespace-nowrap">{isSn ? pageLabel(id) : tb!.host.name}</span>
                     {pin ? (
-                      <button onClick={(e) => { e.stopPropagation(); togglePin(id); }} title="Sabitlemeyi kaldır" className="text-accent hover:text-accent-strong flex items-center"><Pin size={11} /></button>
+                      <button onClick={(e) => { e.stopPropagation(); togglePin(id); }} title={t("menu.unpin")} className="text-accent hover:text-accent-strong flex items-center"><Pin size={11} /></button>
                     ) : (
                       <button onClick={(e) => { e.stopPropagation(); close(); }} className="w-5 h-5 rounded hover:bg-obsidian-600 text-slate-500 flex items-center justify-center"><X size={12} /></button>
                     )}
@@ -429,7 +432,7 @@ export default function App() {
               })}
             </div>
             <div className="relative shrink-0">
-            <button onClick={() => { setPicker((v) => !v); setPickerQ(""); }} className="h-7 px-1.5 rounded-md hover:bg-obsidian-800 text-slate-400 shrink-0 flex items-center gap-0.5" title="Yeni oturum">
+            <button onClick={() => { setPicker((v) => !v); setPickerQ(""); }} className="h-7 px-1.5 rounded-md hover:bg-obsidian-800 text-slate-400 shrink-0 flex items-center gap-0.5" title={t("tabs.newSession")}>
               <Plus size={14} /><ChevronDown size={11} />
             </button>
             {picker && (
@@ -437,14 +440,14 @@ export default function App() {
                 <div className="fixed inset-0 z-40" onMouseDown={() => setPicker(false)} />
                 <div className="absolute top-8 left-0 z-50 w-72 bg-obsidian-800 border border-obsidian-600 rounded-lg shadow-pop animate-panel">
                   <div className="p-2 border-b border-obsidian-700">
-                    <input autoFocus value={pickerQ} onChange={(e) => setPickerQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setPicker(false)} placeholder="Sunucu ara..." className="inp !py-1.5" />
+                    <input autoFocus value={pickerQ} onChange={(e) => setPickerQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setPicker(false)} placeholder={t("tabs.searchHost")} className="inp !py-1.5" />
                   </div>
                   <div className="max-h-72 overflow-y-auto p-1">
                     {groupHosts(pickerQ).map(([g, hs]) => (
                       <div key={g}>
                         <div className="px-2 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-slate-500">{g}</div>
                         {hs.map((h) => (
-                          <button key={h.id} disabled={tabs.some((t) => t.host.id === h.id)} onClick={() => { setPicker(false); connect(h, true); }} className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 text-left disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent" title={tabs.some((t) => t.host.id === h.id) ? "Zaten açık" : undefined}>
+                          <button key={h.id} disabled={tabs.some((t) => t.host.id === h.id)} onClick={() => { setPicker(false); connect(h, true); }} className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 text-left disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent" title={tabs.some((t) => t.host.id === h.id) ? t("tabs.alreadyOpen") : undefined}>
                             <span className={`w-2 h-2 rounded-full ${statusColor(hostStatus(h))}`} />
                             <span className="text-xs text-slate-200 flex-1 truncate">{h.name}</span>
                             <span className="text-[10px] font-mono text-slate-500">{h.user}@{h.host}</span>
@@ -452,10 +455,10 @@ export default function App() {
                         ))}
                       </div>
                     ))}
-                    {store.hosts.length === 0 && <p className="p-3 text-xs text-slate-500">Kayıtlı sunucu yok</p>}
+                    {store.hosts.length === 0 && <p className="p-3 text-xs text-slate-500">{t("tabs.noHosts")}</p>}
                   </div>
                   <button onClick={() => { setPicker(false); setHostForm({ host: null }); }} className="w-full flex items-center gap-2 px-3 py-2 border-t border-obsidian-700 text-xs text-accent hover:bg-obsidian-700 rounded-b-lg">
-                    <Plus size={13} /> Yeni sunucu ekle
+                    <Plus size={13} /> {t("pal.newHost")}
                   </button>
                 </div>
               </>
@@ -464,7 +467,7 @@ export default function App() {
           </div>
 
           {tabs.length === 0 && openPages.length === 0 && activeId !== DASH && (
-            <div className="flex-1 flex items-center justify-center text-sm text-slate-500">Soldan bir sunucuya tıklayın ya da Ctrl+K kullanın.</div>
+            <div className="flex-1 flex items-center justify-center text-sm text-slate-500">{t("main.hint")}</div>
           )}
           {activeId === DASH && <Dashboard hosts={store.hosts} />}
           {snippetsOpen && (
@@ -517,7 +520,7 @@ export default function App() {
       )}
       {showPalette && <Palette items={paletteItems} onClose={() => setShowPalette(false)} />}
       {toast && (() => {
-        const bad = /hata|başarısız|bulunamad|error|failed|zaman aşımı|açılamad/i.test(toast);
+        const bad = /hata|başarısız|bulunamad|error|failed|zaman aşımı|açılamad|timed out/i.test(toast);
         return (
           <div key={toast} className="fixed bottom-5 right-5 z-[80] max-w-md flex items-center gap-3 pl-3 pr-4 py-2.5 rounded-xl bg-obsidian-850 border border-obsidian-600 shadow-pop text-xs text-slate-100 animate-panel">
             <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${bad ? "bg-danger/15 text-danger" : "bg-success/15 text-success"}`}>
