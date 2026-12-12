@@ -64,3 +64,8 @@ Makine: aynı VM. İzleme: 100 ms aralıklı `Win32_Process` döngüsü (süreç
 Ebeveyn 6 sn yaşarken `0x08000008` ile başlayan PowerShell `ExitStatus(0)` ile hemen bitti ve dosyayı yazmadı: yani sorun ebeveynin ölmesi (job object) değil, DETACHED_PROCESS'li `powershell.exe -Command`'ın betiği çalıştırmadan sessizce çıkması. Kurucu (`setup/`) tarafında düzeltilemez: kurucu hiç başlatılmıyor.
 
 **Sonuç:** v0.5.1 ve v0.6.0 uygulamalarındaki güncelleyici (aynı bayrak) hiçbir zaman çalışmaz; kurulu sürümler değiştirilemez. Düzeltme v0.6.1'de (`CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP`). v0.5.1 / v0.6.0 → v0.6.1 için tek seferlik yol: kurucuyu elle indirip çift tıklamak.
+
+**Düzeltmenin gerçek düğmeyle doğrulanması (VM):**
+- Yayınlanmış v0.6.0 ile düğme (Başlat menüsünden açılış, gerçek tıklama): uygulama kapandı, PowerShell hiç görülmedi, `DisplayVersion` 0.6.0 kaldı → v0.6.0 da bozuk.
+- Düzeltilmiş kod, sürümü yalnız test için 0.6.0 yapılmış yerel derleme (`cargo build --release --features tauri/custom-protocol`; yayın değil) kurulu 0.6.0'ın üstüne konup aynı düğmeyle, yayınlanmış v0.6.1 release'ine karşı denendi: `curl` indirdi → uygulama çıktı → `powershell.exe` yaşadı → `TeknoTerm-update-setup.exe /P` → `inner-setup.exe /S` → `teknoterm.exe` yeniden açıldı (~5 sn). `DisplayVersion` **0.6.1**, uygulama açık.
+- Sınır: v0.5.1 → 0.6.x geçişi, kurulu v0.5.1 güncelleyicisi değiştirilemediği için düğmeyle mümkün değil; yalnız kurucuyu elle çalıştırarak olur. Yayınlanmış v0.6.1 uygulamasından daha yeni bir sürüme geçiş henüz denenemedi (daha yeni sürüm yok); test aynı kodla yapıldı.
