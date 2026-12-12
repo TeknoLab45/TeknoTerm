@@ -1,0 +1,33 @@
+[package]
+name = "teknoterm-setup"
+version = "0.1.0"
+description = "TeknoTerm tek tıkla kurucu (iç NSIS paketini gömer)"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+serde_json = "1"
+
+[dependencies]
+tauri = { version = "2", default-features = false, features = ["wry", "compression"] }
+tauri-plugin-dialog = { version = "2", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+winreg = "0.55"
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Ana uygulamanın workspace'ine katılmaz.
+[workspace]

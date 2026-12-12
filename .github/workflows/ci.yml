@@ -4,6 +4,7 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
@@ -17,7 +18,43 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: |
+            src-tauri
+            setup
       - run: npm ci
       - run: npm run build
       - run: cargo check --manifest-path src-tauri/Cargo.toml
+      # Kurucu (setup/): yük olarak sahte küçük bir dosya yeter; gerçek yük release/artifact işinde gömülür.
+      - name: cargo check (setup)
+        shell: pwsh
+        run: |
+          Set-Content -Path "$env:RUNNER_TEMP/payload.bin" -Value "ci" -NoNewline
+          $env:TEKNOTERM_PAYLOAD = "$env:RUNNER_TEMP/payload.bin"
+          cargo check --manifest-path setup/Cargo.toml
+
+  # Elle çalıştırılır (Actions > CI > Run workflow): gerçek kurucuyu üretir ve artifact olarak yükler.
+  # Yerelde derleme araçları yoksa VM'de denemek için `gh run download <id>` ile alınır.
+  setup-artifact:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            setup
+      - run: npm ci
+      - name: Kurucuyu derle
+        shell: pwsh
+        run: ./scripts/build-setup.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teknoterm-setup
+          path: dist-setup/*.exe
+          if-no-files-found: error

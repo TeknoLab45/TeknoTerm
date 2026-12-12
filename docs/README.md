@@ -7,6 +7,9 @@
 - [PLAN_SUNUCU_FORMU.md](PLAN_SUNUCU_FORMU.md): sunucu ekle/düzenle penceresi ve ortak form denetimleri planı
 - `../design/nexusterm-referans.html`: ilk tasarım taslağı (Gemini); arayüzün çıkış noktası
 - [PLAN_KURULUM.md](PLAN_KURULUM.md): kurulum (NSIS setup) planı
+- [PLAN_TEK_TIK_KURULUM.md](PLAN_TEK_TIK_KURULUM.md): tek tıkla kurulum/güncelleme/onarım planı, v0.6.0 (TEK-793)
+- `../design/kurulum-ui-gemini.html`: tek tıkla kurulum arayüz taslağı (Gemini)
+- [TEST_TEK_TIK_KURULUM.md](TEST_TEK_TIK_KURULUM.md): tek tıkla kurucu K0 ölçümleri ve VM test sonuçları (v0.6.0)
 - [PLAN_AYARLAR.md](PLAN_AYARLAR.md): ayarlar sayfası, TR/EN, dışa/içe aktarma planı (TEK-782)
 - [PROJE_OZETI.md](PROJE_OZETI.md): amaç, teknoloji kararı ve gerekçesi, kullanıcı kararları, zaman çizelgesi, konuşmadan çıkan bulgular
 - [OZELLIKLER.md](OZELLIKLER.md): özellik listesi (v0.3.1), yapılmayanlar, elle doğrulanmayanlar

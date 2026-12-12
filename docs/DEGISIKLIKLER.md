@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 2026-12-12 — TEK-799 (ana: TEK-793) — WinVMAgent — v0.6.0 tek tıkla kurucu
+- Sürüm 0.5.1 → 0.6.0 (MINOR, kullanıcının açık isteği): `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`.
+- Yeni `setup/` (ayrı küçük Tauri 2 programı): Tauri NSIS paketini gömer, WebView2 arayüzüyle tek tıkla kurar; ilk kurulum / güncelleme / onarım / sürüm düşürme / uygulama açık durumlarını kayıt defterinden tanır. `/S` arayüzsüz (çıkış kodu aynen, v0.5.1 güncelleyicisi için), `/P` yalnız ilerleme, `/D=` klasör. `asInvoker` manifesti (UAC yok). Arayüz çevrimdışı, uygulamanın amber/obsidian renkleriyle, TR/EN. Gemini taslağındaki uydurma günlük/boyut/süre metinleri kaldırıldı.
+- `scripts/build-setup.ps1`: iç NSIS + setup → `dist-setup/TeknoTerm_<sürüm>_x64-setup.exe` (~5,9 MB). `release.yml` artık `tauri-action` yerine bu betiği ve `gh release create`'i kullanır (tek asset). `ci.yml`: `cargo check` (setup) ve `workflow_dispatch` ile "setup-artifact".
+- `src-tauri/src/update.rs`: güncelleyici `setup.exe /P` çalıştırır (kurucu yeni sürümü kendisi açar; hata olursa eski uygulama yeniden açılır).
+- K0 ölçümleri ve VM test sonuçları: `docs/TEST_TEK_TIK_KURULUM.md`. Defender bu VM'de kapalı olduğundan SmartScreen/Defender denenemedi.
+
+## 2026-12-12 — TEK-793 — Lead — tek tıkla kurulum planı (kod değişikliği yok)
+- `docs/PLAN_TEK_TIK_KURULUM.md`: Tauri NSIS kurulumu değişmeden, önüne WebView2 arayüzlü küçük setup exe (NSIS içine gömülü); ilk kurulum/güncelleme/onarım tespiti, `/S` geriye uyumu, `/P` güncelleme modu, v0.6.0. Tasarım taslağı `design/kurulum-ui-gemini.html`.
+
 ## 2026-12-12 — TEK-791 — WinVMAgent — v0.5.1 Ayarlar > Güncelleme (GitHub, tek tık)
 - Ayarlar'a **Güncelleme** bölümü: yüklü sürüm, "Denetle" (GitHub Releases'teki son sürüm), yeni sürümde notlar + **"İndir ve güncelle"**: `*-setup.exe` indirilir, uygulama kapanır, kurulum sessiz (`/S`) çalışır, yeni sürüm otomatik açılır. Dosyalar: `src-tauri/src/update.rs` (`update_check`, `update_install`), `src/components/settings/Update.tsx`, TR/EN metinler.
 - Ek crate yok: HTTP için Windows'un yerleşik `curl.exe` aracı. İndirme adresi yalnız `https://github.com/TeknoLab45/TeknoTerm/releases/download/...-setup.exe` olabilir.
