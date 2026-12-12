@@ -6,6 +6,8 @@
 - [PLAN_ACIK_TEMA.md](PLAN_ACIK_TEMA.md): açık tema planı (renk belirteçleri, terminal şeması, kontrast)
 - [PLAN_SUNUCU_FORMU.md](PLAN_SUNUCU_FORMU.md): sunucu ekle/düzenle penceresi ve ortak form denetimleri planı
 - `../design/nexusterm-referans.html`: ilk tasarım taslağı (Gemini); arayüzün çıkış noktası
-- [PLAN_V0_2_ARAYUZ.md](PLAN_V0_2_ARAYUZ.md): v0.2 planı (Lead)
 - [PLAN_KURULUM.md](PLAN_KURULUM.md): kurulum (NSIS setup) planı
 - [PLAN_AYARLAR.md](PLAN_AYARLAR.md): ayarlar sayfası, TR/EN, dışa/içe aktarma planı (TEK-782)
+- [PROJE_OZETI.md](PROJE_OZETI.md): amaç, teknoloji kararı ve gerekçesi, kullanıcı kararları, zaman çizelgesi, konuşmadan çıkan bulgular
+- [OZELLIKLER.md](OZELLIKLER.md): özellik listesi (v0.3.1), yapılmayanlar, elle doğrulanmayanlar
+- [GELISTIRME_VE_SURUM.md](GELISTIRME_VE_SURUM.md): dev ortamı, build, test, sürüm/release süreci, kurulum paketi, açık kararlar
