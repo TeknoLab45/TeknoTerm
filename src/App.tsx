@@ -19,6 +19,7 @@ import { getSettings, setSettings, useSettings } from "./lib/settings";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
 import { tj, useT } from "./lib/i18n";
+import { moveGroup, moveHost } from "./lib/hostOrder";
 import { LOCAL_HOST, isLocal, shellLabel } from "./lib/local";
 import { availableUpdate, checkOnce, useUpdate } from "./lib/update";
 
@@ -62,6 +63,9 @@ export default function App() {
   const [pinned, setPinned] = useState<string[]>([]);
   const [dragId, setDragId] = useState<string | null>(null);
   const suppressClick = useRef(false);
+  const [hostDrag, setHostDrag] = useState<{ kind: "host" | "group"; key: string } | null>(null);
+  const [dropAt, setDropAt] = useState<{ g: string; hid: string | null; after: boolean } | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<string[]>([]);
   const pinnedRef = useRef<string[]>([]);
   const openPage = (id: string) => { setOpenPages((p) => (p.includes(id) ? p : [...p, id])); setActiveId(id); };
@@ -301,6 +305,72 @@ export default function App() {
     window.addEventListener("pointerup", up);
   };
 
+  /** Kenar çubuğunda sunucu/grup sürükleme (pointer tabanlı; HTML5 DnD Tauri dosya bırakmayla çakışır). */
+  const startHostDrag = (e: React.PointerEvent, kind: "host" | "group", key: string) => {
+    if (e.button !== 0 || search.trim() || (e.target as HTMLElement).closest("button")) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    let started = false;
+    let at: { g: string; hid: string | null; after: boolean } | null = null;
+    const move = (ev: PointerEvent) => {
+      if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 5) {
+        started = true; setHostDrag({ kind, key }); document.body.style.cursor = "grabbing"; document.body.style.userSelect = "none";
+      }
+      if (!started) return;
+      const list = listRef.current;
+      if (list) {
+        const r = list.getBoundingClientRect();
+        if (ev.clientY < r.top + 24) list.scrollBy(0, -12);
+        else if (ev.clientY > r.bottom - 24) list.scrollBy(0, 12);
+      }
+      const els = document.elementsFromPoint(ev.clientX, ev.clientY) as HTMLElement[];
+      const row = els.find((n) => n.dataset?.hid);
+      const head = els.find((n) => n.dataset?.gid !== undefined);
+      let next: typeof at = null;
+      if (row) {
+        const rect = row.getBoundingClientRect();
+        const hid = row.dataset.hid!;
+        const g = row.dataset.hg ?? "";
+        if (!(kind === "host" && hid === key)) next = { g, hid, after: ev.clientY > rect.top + rect.height / 2 };
+      } else if (head) {
+        const rect = head.getBoundingClientRect();
+        next = { g: head.dataset.gid!, hid: null, after: ev.clientY > rect.top + rect.height / 2 };
+      }
+      if (kind === "group" && next?.g === key) next = null;
+      at = next;
+      setDropAt(next);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      if (!started) return;
+      suppressClick.current = true; setTimeout(() => { suppressClick.current = false; }, 0);
+      setHostDrag(null); setDropAt(null);
+      if (!at) return;
+      const hs = store.hosts;
+      let out = hs;
+      if (kind === "host") {
+        if (at.hid === null) out = moveHost(hs, key, at.g, null);
+        else if (!at.after) out = moveHost(hs, key, at.g, at.hid);
+        else {
+          const grp = hs.filter((x) => x.group === at!.g && x.id !== key);
+          const i = grp.findIndex((x) => x.id === at!.hid);
+          out = moveHost(hs, key, at.g, grp[i + 1]?.id ?? null);
+        }
+      } else {
+        const order: string[] = [];
+        hs.forEach((x) => { if (!order.includes(x.group)) order.push(x.group); });
+        const rest = order.filter((x) => x !== key);
+        const i = rest.indexOf(at.g);
+        out = moveGroup(hs, key, i < 0 ? null : at.after ? rest[i + 1] ?? null : at.g);
+      }
+      if (out !== hs) persist({ ...store, hosts: out });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
   const pageMenu = (id: string): MenuItem[] => [
     { label: pinned.includes(id) ? t("menu.unpin") : t("menu.pin"), icon: pinned.includes(id) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(id) },
     "sep",
@@ -386,7 +456,9 @@ export default function App() {
       </header>
 
       <div className="flex-1 flex overflow-hidden">
-        <aside className={`${sidebarOpen ? "flex" : "hidden"} w-72 bg-obsidian-850 amb-side border-r border-obsidian-700/80 flex-col shrink-0`}>
+        <aside aria-hidden={!sidebarOpen} {...(!sidebarOpen ? { inert: "" } : {})}
+          className={`${sidebarOpen ? "w-72 border-r" : "w-0 border-r-0"} transition-[width] duration-200 ease-out overflow-hidden bg-obsidian-850 amb-side border-obsidian-700/80 shrink-0`}>
+          <div className="w-72 h-full flex flex-col">
           <div className="p-3 border-b border-obsidian-700/70">
             <div className="relative">
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -407,11 +479,13 @@ export default function App() {
               <span className={`w-2 h-2 rounded-full shrink-0 ${statusColor(localStatus)}`} />
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto px-2.5 py-2 space-y-4">
+          <div ref={listRef} className="flex-1 overflow-y-auto px-2.5 py-2 space-y-4">
             {loaded && store.hosts.length === 0 && <p className="text-xs text-slate-500 p-2">{t("side.empty")}</p>}
             {groups.map(([g, hs]) => (
-              <div key={g}>
-                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1 mb-1">
+              <div key={g}
+                className={`border-y-2 border-transparent ${hostDrag?.kind === "group" && hostDrag.key === g ? "opacity-60" : ""} ${hostDrag?.kind === "group" && dropAt?.g === g ? (dropAt.after ? "!border-b-amberwarm-500" : "!border-t-amberwarm-500") : ""}`}>
+                <div data-gid={g} onPointerDown={(e) => startHostDrag(e, "group", g)}
+                  className={`flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider px-1 mb-1 rounded select-none ${hostDrag?.kind === "host" && dropAt?.g === g && dropAt.hid === null ? "text-accent bg-obsidian-800" : "text-slate-500"}`}>
                   <span>{g}</span><span className="font-mono">{hs.length}</span>
                 </div>
                 {hs.map((h) => {
@@ -420,9 +494,11 @@ export default function App() {
                   return (
                     <div
                       key={h.id}
-                      onClick={() => connect(h)}
+                      data-hid={h.id} data-hg={h.group}
+                      onPointerDown={(e) => startHostDrag(e, "host", h.id)}
+                      onClick={() => { if (!suppressClick.current) connect(h); }}
                       onContextMenu={(e) => openMenu(e, hostMenu(h))}
-                      className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer border ${isSel ? "bg-obsidian-800 border-amberwarm-500/60" : "border-transparent hover:bg-obsidian-800"}`}
+                      className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer border ${isSel ? "bg-obsidian-800 border-amberwarm-500/60" : "border-transparent hover:bg-obsidian-800"} ${hostDrag?.kind === "host" && hostDrag.key === h.id ? "opacity-60" : ""} ${hostDrag?.kind === "host" && dropAt?.hid === h.id ? (dropAt.after ? "!border-b-amberwarm-500" : "!border-t-amberwarm-500") : ""}`}
                     >
                       <Server size={14} className={isSel ? "text-accent" : "text-slate-500"} />
                       <div className="flex-1 min-w-0">
@@ -446,6 +522,7 @@ export default function App() {
             <button onClick={() => setHostForm({ host: null })} className="w-full py-2 rounded-lg bg-gradient-to-r from-amberwarm-500 to-amberwarm-600 hover:from-amberwarm-400 hover:to-amberwarm-500 text-[#090A0D] font-semibold text-xs flex items-center justify-center gap-1.5">
               <Plus size={14} /> {t("side.add")}
             </button>
+          </div>
           </div>
         </aside>
 
@@ -541,7 +618,7 @@ export default function App() {
           {activeId === DASH && <Dashboard hosts={store.hosts} />}
           {snippetsOpen && (
             <div className={activeId === SNIPPETS_TAB ? "flex-1 flex min-h-0" : "hidden"}>
-              <SnippetsPage snippets={store.snippets} hosts={store.hosts}
+              <SnippetsPage snippets={store.snippets} hosts={store.hosts} active={activeId === SNIPPETS_TAB}
                 onChange={(sn) => persist({ ...store, snippets: sn })} />
             </div>
           )}

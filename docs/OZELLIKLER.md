@@ -56,10 +56,10 @@ Durum: **Var** = main'de (v0.3.1), **Yok** = yapılmadı. Gerçek pencerede/sunu
 - Editör: salt okunur görüntüleme, Ctrl+S, kaydedilmemiş değişiklik uyarısı.
 
 ## Snippetler sayfası
-- Tek "Snippetler" sekmesi (çoğaltılamaz, sabitlenebilir). Solda alt kenar çubuğu (arama, "+ Yeni", liste), sağda ad alanı + satır numaralı **renkli bash editörü** (kendi küçük renklendiricisi; karmaşık heredoc/iç içe `$(...)` tam doğru boyanmayabilir). Ctrl+S kaydeder, Tab iki boşluk.
+- Tek "Snippetler" sekmesi (çoğaltılamaz, sabitlenebilir). Solda alt kenar çubuğu (arama, "+ Yeni", liste), sağda ad alanı + satır numaralı **renkli bash editörü** (kendi küçük renklendiricisi; karmaşık heredoc/iç içe `$(...)` tam doğru boyanmayabilir). Ctrl+S sayfanın her yerinde kaydeder (ad alanı dahil; başka sekmede ve diyalogda tetiklenmez), ad alanında Enter de kaydeder, Tab iki boşluk. "+ Yeni" dolu kehribar düğmedir.
 - "+ Yeni" **taslak** açar (listede kesikli amber çerçeve, "YENİ · KAYDEDİLMEDİ"); kaydedilmeden listeye girmez; taslak doluyken geçişte onay sorulur.
 - Silme penceresinde klavye (Tab) ile İptal/Sil seçilebilir.
-- **Toplu çalıştır:** "Çalıştır (n)" açılır listesi (gruplara göre sunucular, arama, tümünü seç, seçim hatırlanır) + zaman aşımı (10/20/30/60/120 sn, varsayılan 30) + Başlat. Çok satırlı komutta ya da 3'ten fazla sunucuda onay sorulur. Parolası/anahtarı kayıtlı olmayan sunucular atlanır (kartta nedeni yazar).
+- **Toplu çalıştır:** "Çalıştır (n)" açılır listesi (gruplara göre sunucular, arama, tümünü seç, seçim hatırlanır) + zaman aşımı (10/20/30/60/120 sn, varsayılan 30) + Başlat. Çok satırlı komutta ya da 3'ten fazla sunucuda onay sorulur (onayda script içeriği yok: script adı + sunucu listesi). Çalıştırınca sunucu seçimi temizlenir. Çıktısız kartta aç/kapa oku yok, "çıktı yok" yazar. Parolası/anahtarı kayıtlı olmayan sunucular atlanır (kartta nedeni yazar).
 - **Sonuçlar paneli** (sekmelerden bağımsız): sunucu başına kart (durum, çıkış kodu, süre, canlı çıktı; son 500 000 karakter), tek tek daralt/kopyala/iptal (■), "Hepsini kopyala/iptal et/Temizle". Her sunucuya ayrı PTY'siz SSH bağlantısı (`ssh_run`); terminal sekmelerine dokunmaz. Etkileşimli komutlar (sudo parolası, top, vim) çalışmaz; iptal bağlantıyı keser, uzaktaki komut bazen arka planda bitebilir.
 
 ## Dashboard
@@ -75,7 +75,11 @@ Durum: **Var** = main'de (v0.3.1), **Yok** = yapılmadı. Gerçek pencerede/sunu
 ## Yok / yapılmadı
 - Tunnel (port yönlendirme), transfer ilerleme çubuğu, dolu klasörü komple silme, Tailscale ikonu/rozeti, otomatik güncelleme (yalnız denetim + tek tık kurulum var), kod imzalama, ana parolalı vault, açılışta sabit sekmeleri geri yükleme, macOS/Linux paketi.
 
+## Kenar çubuğu sıralama (v0.6.6)
+- Sunucu satırı ya da grup başlığı sürüklenir (5 px eşik); sunucu başka sunucunun önüne/arkasına ya da grup başlığına bırakılır (grubu değişir), grup başka grubun önüne/arkasına taşınır. Kehribar çizgi bırakma yerini gösterir. Sıra `store.hosts` dizisidir, yeni alan yok; Dashboard, sekme seçici ve Snippets seçicisi aynı sırayı görür. Arama doluyken sürükleme kapalı. Kenar çubuğu aç/kapa 200 ms kayarak (kapalıyken odak girmez).
+
 ## Doğrulama notları
+- v0.6.6 (TEK-814): sürükle-bırak, kenar çubuğu animasyonu, Ctrl+S kapsamı ve onay/çıktısız kart arayüzü gerçek pencerede ajanca elle denenmedi (WinVMAgent'ta etkileşimli ekran yok); `npm run build` ve yardımcıların birim denemesi geçti.
 - v0.6.5 (TEK-811): yerel terminal ve sürüm rozeti gerçek pencerede ajanca elle denenmedi (WinVMAgent'ta etkileşimli ekran yok). Rust tarafındaki ConPTY davranışı (yazma, boyutlandırma, `exit`, `kill`, artık süreç kalmaması) ayrı bir deneme programıyla Windows'ta doğrulandı; arayüz akışı ve release derlemede konsol penceresi yanıp sönmesi kullanıcıdan beklenir.
 - Kodlama ajanlarının makinelerinde Rust bazen derlenemedi; doğrulama CI (`cargo check`) ve laptop (`cargo check`, `tauri build`) ile yapıldı. Ekran görüntüleri çoğunlukla Edge headless + taklit Tauri ile alındı.
 - **Gerçek pencerede ve gerçek SSH ile ajanlarca denenmeyen**, kullanıcının denemesi beklenenler: `ssh_test`, "Kaydet ve bağlan", parola→anahtar geçişinde eski kaydın silinmesi, `sftp_chmod`, `ssh_run` toplu çalıştırma, dashboard canlı izleme, terminalde Ctrl+V/Ctrl+C ve seçim görünümü, link açma, SFTP klasör değişim hızı, görünüm modu değişince terminal boyutu, dar pencere başlığı.
