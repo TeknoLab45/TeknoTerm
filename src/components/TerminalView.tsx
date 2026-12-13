@@ -98,7 +98,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.loadAddon(new WebLinksAddon(
-      (e, uri) => { if (e.button === 0) openUrl(uri).catch(() => {}); }, // yalnız sol tık açar; sağ tık menü içindir
+      (e, uri) => { if (e.button === 0 && (e.ctrlKey || e.metaKey)) openUrl(uri).catch(() => {}); }, // yalnız Ctrl+sol tık açar (düz tık seçim içindir); sağ tık menüsünde aç/kopyala var
       { hover: (_e, text) => { hoverUrl.current = text; }, leave: () => { hoverUrl.current = null; } },
     ));
     term.open(el.current!);

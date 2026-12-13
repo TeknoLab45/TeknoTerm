@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 2026-12-13 — TEK-823 — WinVMAgent — v0.6.9 terminal bağlantıları Ctrl+tık ile açılır
+- **Tasarım kararı:** düz sol tık artık bağlantıyı açmaz (seçim/imleç tıklamaları yanlışlıkla tarayıcı açıyordu). **Ctrl+sol tık** (macOS'ta Cmd) doğrudan tarayıcıda açar; VS Code ve Windows Terminal ile aynı alışkanlık. Modal eklenmedi: sağ tık menüsünde zaten "Bağlantıyı tarayıcıda aç" ve "Bağlantıyı kopyala" var, ek modal tek tık akışını yavaşlatırdı.
+- `src/components/TerminalView.tsx`: `WebLinksAddon` etkinleştirici `e.button === 0 && (e.ctrlKey || e.metaKey)` koşuluna bağlandı. Üzerine gelince alt çizgi aynen çıkar.
+- Sürüm 0.6.8 → 0.6.9 (PATCH). Test: `npm run build`; arayüz elle denenmedi.
+
 ## 2026-12-13 — TEK-819 (ana: TEK-813) — WinVMAgent — v0.6.8 canlı sürükleme, düzenlenen sunucunun açık sekmeleri
 - **Kenar çubuğu sürükleme:** sürüklerken liste canlı yeniden sıralanır (`preview` durumu, `applyDrop` ile `hostOrder.ts`), diğer satırlar/gruplar FLIP ile 150 ms kayar (kütüphanesiz), imleci takip eden yarı saydam kopya ve listede kesik çerçeveli yer tutucu. Çizgi göstergesi kalktı. `persist` yalnız bırakınca; Esc, pointercancel ya da liste dışında bırakma iptal eder. Aynı hedefte yeniden hesap yok. Grup sürüklemede hedef, grup kabının üst/alt yarısıdır.
 - **Sunucu düzenleme (`saveHost`):** aynı `host.id`'li açık sekmelerde `tab.host` yeni kayıt olur; kimlik doğrulama (auth, kullanıcı, anahtar yolu, parola) değiştiyse `tab.secret` silinir (yeni parola "hatırlama" kapalıysa onunla değişir). Bağlı olmayan (`error`/`closed`) sekme, bağlantı alanı (host, port, user, auth, keyPath, parola) değiştiyse kendiliğinden `reconnectTab`; yalnız ad/grup değişimi yeniden bağlamaz. `online`/`connecting` sekme kesilmez; bağlantı alanı değiştiyse bir kez toast (`host.editLiveNote`).
