@@ -32,3 +32,22 @@ export function moveGroup(hosts: Host[], group: string, beforeGroup: string | nu
   const out = rest.flatMap((g) => map.get(g)!);
   return out.length === hosts.length ? out : hosts;
 }
+
+/** Sürükleme hedefi: `hid` doluysa o sunucunun, boşsa grubun üstü/altı (`after`). */
+export interface DropAt { g: string; hid: string | null; after: boolean }
+
+/** Hedefe göre yeni sıra (saf; sürüklerken canlı önizleme ve bırakma aynı hesabı kullanır). */
+export function applyDrop(hs: Host[], kind: "host" | "group", key: string, at: DropAt): Host[] {
+  if (kind === "host") {
+    if (at.hid === null) return moveHost(hs, key, at.g, null);
+    if (!at.after) return moveHost(hs, key, at.g, at.hid);
+    const grp = hs.filter((x) => x.group === at.g && x.id !== key);
+    const i = grp.findIndex((x) => x.id === at.hid);
+    return moveHost(hs, key, at.g, grp[i + 1]?.id ?? null);
+  }
+  const order: string[] = [];
+  hs.forEach((x) => { if (!order.includes(x.group)) order.push(x.group); });
+  const rest = order.filter((x) => x !== key);
+  const i = rest.indexOf(at.g);
+  return moveGroup(hs, key, i < 0 ? null : at.after ? rest[i + 1] ?? null : at.g);
+}
