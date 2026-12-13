@@ -3,7 +3,7 @@
 Hedef sürüm: **0.6.5 → 0.6.6** (PATCH). Uygulayan: WinVMAgent. Kullanıcı merge ve tag izni verdi ("merge tag izni
 veriyorum"); `main`'e merge ve `v0.6.6` tag'i bu işin içinde yapılır. Rust tarafı değişmez, yalnız ön yüz.
 
-## Kapsam (8 madde)
+## Kapsam (9 madde)
 
 ### 1) Çalıştırma onay ekranı (`src/components/SnippetsPage.tsx` `start`)
 - Onay penceresinde script içeriği (`<pre>`) **kaldırılır**. Yerine:
@@ -87,6 +87,13 @@ tutulur, `persist` yalnız bırakınca bir kez çağrılır (her harekette dosya
   `px-2 py-0.5 rounded bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] text-[11px] font-semibold`.
   Metin ("+ Yeni") değişmez.
 
+### 9) Parola alanında çift "göster" ikonu (kullanıcı ek isteği)
+- Sunucu ekle/düzenle penceresindeki parola alanında (`src/components/form/index.tsx` `PasswordInput`) bizim göz
+  düğmesinin soluna WebView2'nin (Edge) kendi parola göster düğmesi de çıkıyor (`::-ms-reveal`). Alan `text`'e geçince
+  kayboluyor, bu yüzden "tekrar tıklayınca gidiyor".
+- Düzeltme `src/index.css`'te tek kural: `input::-ms-reveal, input::-ms-clear { display: none; }`. Bileşen değişmez.
+- Bitti ölçütü: parola alanında yalnız bir göz ikonu; ayarlardaki ve diyaloglardaki tüm `PasswordInput`'larda aynı.
+
 ## Riskler / açık sorular
 - **Açık soru (uygulamayı durdurmaz):** onay penceresi şu an yalnız çok satırlı script ya da 3'ten fazla sunucuda
   çıkıyor. Kullanıcı "her çalıştırmada sorsun" demek istediyse tek koşul kaldırılır. Varsayılan: koşul aynı kalır;
@@ -108,7 +115,8 @@ Sıra: 6'daki saf yardımcılar önce, sonra bileşenler. Paralel bölmeye gerek
 | 6 | Sürükle-bırak | Sunucu sırası, grup sırası, grup değiştirme çalışır; yeniden açılışta korunur; aramada kapalı | elle + uygulamayı kapat/aç |
 | 7 | Animasyon | Aç/kapa ~200ms kayarak; kapalıyken Tab ile içeri odak girmez; terminal doğru boyutlanır | elle |
 | 8 | Buton rengi | "+ Yeni" dolu kehribar | göz ile, koyu ve açık tema |
-| 9 | Sürüm + docs | 0.6.6 (package.json, tauri.conf.json, Cargo.toml, Cargo.lock); `DEGISIKLIKLER.md`, `OZELLIKLER.md`, `README.md` | `npm run build` |
+| 9 | Çift göz ikonu | Parola alanında tek göz ikonu | `tauri dev`, sunucu ekle > Parola |
+| 10 | Sürüm + docs | 0.6.6 (package.json, tauri.conf.json, Cargo.toml, Cargo.lock); `DEGISIKLIKLER.md`, `OZELLIKLER.md`, `README.md` | `npm run build` |
 
 Commit önerisi: (a) snippets maddeleri 1–5, 8; (b) sürükle-bırak; (c) animasyon; (d) sürüm + docs.
 
