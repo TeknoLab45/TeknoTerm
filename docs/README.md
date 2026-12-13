@@ -13,6 +13,7 @@
 - [PLAN_AMBIENT_ARKA_PLAN.md](PLAN_AMBIENT_ARKA_PLAN.md): kehribar sis ambient gradient arka planlar planı (TEK-803)
 - `../design/ambient-arka-plan-gemini.html`: ambient arka plan taslağı (Gemini)
 - [PLAN_SURUM_ROZETI_YEREL_TERMINAL.md](PLAN_SURUM_ROZETI_YEREL_TERMINAL.md): sürüm rozeti + açılışta güncelleme denetimi, yerel terminal planı, v0.6.5 (TEK-802)
+- [PLAN_SNIPPETS_SIDEBAR_IYILESTIRME.md](PLAN_SNIPPETS_SIDEBAR_IYILESTIRME.md): snippets onay/çıktı/kaydet iyileştirmeleri, kenar çubuğunda sürükle-bırak ve aç/kapa animasyonu planı, v0.6.6 (TEK-813)
 - [PLAN_AYARLAR.md](PLAN_AYARLAR.md): ayarlar sayfası, TR/EN, dışa/içe aktarma planı (TEK-782)
 - [PROJE_OZETI.md](PROJE_OZETI.md): amaç, teknoloji kararı ve gerekçesi, kullanıcı kararları, zaman çizelgesi, konuşmadan çıkan bulgular
 - [OZELLIKLER.md](OZELLIKLER.md): özellik listesi (güncel: v0.6.5 yerel terminal ve sürüm rozeti dahil), yapılmayanlar, elle doğrulanmayanlar
