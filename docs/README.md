@@ -16,5 +16,5 @@
 - [PLAN_SNIPPETS_SIDEBAR_IYILESTIRME.md](PLAN_SNIPPETS_SIDEBAR_IYILESTIRME.md): snippets onay/çıktı/kaydet iyileştirmeleri, kenar çubuğunda sürükle-bırak ve aç/kapa animasyonu planı, v0.6.6 (TEK-813)
 - [PLAN_AYARLAR.md](PLAN_AYARLAR.md): ayarlar sayfası, TR/EN, dışa/içe aktarma planı (TEK-782)
 - [PROJE_OZETI.md](PROJE_OZETI.md): amaç, teknoloji kararı ve gerekçesi, kullanıcı kararları, zaman çizelgesi, konuşmadan çıkan bulgular
-- [OZELLIKLER.md](OZELLIKLER.md): özellik listesi (güncel: v0.6.5 yerel terminal ve sürüm rozeti dahil), yapılmayanlar, elle doğrulanmayanlar
+- [OZELLIKLER.md](OZELLIKLER.md): özellik listesi (güncel: v0.6.6 kenar çubuğu sürükle-bırak ve snippets iyileştirmeleri dahil), yapılmayanlar, elle doğrulanmayanlar
 - [GELISTIRME_VE_SURUM.md](GELISTIRME_VE_SURUM.md): dev ortamı, build, test, sürüm/release süreci, kurulum paketi, açık kararlar
