@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 2026-12-13 — TEK-825 — GLMHomePi — v0.6.10 sürüm rozetine tıklayınca güncelleme denetimi
+- `src/App.tsx`: başlıktaki sürüm rozeti (`vX.Y.Z`) düğme oldu. Tıklayınca güncelleme denetlenir; denetim bitene kadar rozetin içinde dönen (animasyonlu) yükleyici gösterilir, sürüm yazısı o sırada gizlenir. Ardından 1,5 sn sonuç görünür: yeşil onay (güncelsiniz) ya da kırmızı uyarı (hata; ayrıntı Ayarlar > Güncelleme'de). Yeni sürüm varsa mevcut kehribar güncelleme rozeti yine yanında çıkar. Denetim sırasında tıklama kapalı; "hareketi azalt" ayarında döner animasyon kapatılır.
+- `src/lib/update.ts`: `recheck()` artık denetimin başarılı olup olmadığını döner. `src/lib/i18n/settings.ts`: `upd.badgeCheckTip`, `upd.latestShort` metinleri.
+- Sürüm 0.6.9 → 0.6.10 (PATCH). Test: `npm run build` geçti; arayüz elle denenmedi (etkileşimli ekran yok).
+- Açıklamadaki "merge yap": bu ajan main'e merge yapamaz; dal `agent/glmhomepi/a32773801a64`'e push edildi, merge Coder'a bırakıldı.
+
 ## 2026-12-13 — TEK-823 — WinVMAgent — v0.6.9 terminal bağlantıları Ctrl+tık ile açılır
 - **Tasarım kararı:** düz sol tık artık bağlantıyı açmaz (seçim/imleç tıklamaları yanlışlıkla tarayıcı açıyordu). **Ctrl+sol tık** (macOS'ta Cmd) doğrudan tarayıcıda açar; VS Code ve Windows Terminal ile aynı alışkanlık. Modal eklenmedi: sağ tık menüsünde zaten "Bağlantıyı tarayıcıda aç" ve "Bağlantıyı kopyala" var, ek modal tek tık akışını yavaşlatırdı.
 - `src/components/TerminalView.tsx`: `WebLinksAddon` etkinleştirici `e.button === 0 && (e.ctrlKey || e.metaKey)` koşuluna bağlandı. Üzerine gelince alt çizgi aynen çıkar.

@@ -21,6 +21,8 @@ export const settingsDict = def({
   "upd.auto": ["Açılışta güncellemeleri denetle", "Check for updates on startup"],
   "upd.autoHelp": ["Uygulama açılırken GitHub'a bir kez sessizce bakar; yeni sürüm varsa başlıkta rozet çıkar.", "Quietly checks GitHub once at startup; a badge appears in the title bar if a new version exists."],
   "upd.badgeTip": ["Güncelleme var: v{v}", "Update available: v{v}"],
+  "upd.badgeCheckTip": ["Güncellemeleri denetle", "Check for updates"],
+  "upd.latestShort": ["Güncelsiniz", "You're up to date"],
   "upd.install": ["İndir ve güncelle", "Download and update"],
   "upd.installing": ["İndiriliyor…", "Downloading…"],
   "upd.page": ["Sürüm sayfası", "Release page"],

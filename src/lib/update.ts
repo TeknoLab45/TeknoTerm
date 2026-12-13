@@ -47,10 +47,10 @@ export async function checkOnce() {
   await recheck(true);
 }
 
-/** Denetler. `quiet` ise hata durumda kullanıcıya gösterilecek bir şey kaydedilmez. */
-export async function recheck(quiet = false) {
-  if (state.busy) return;
+/** Denetler. `quiet` ise hata durumda kullanıcıya gösterilecek bir şey kaydedilmez. Denetim başarılıysa true döner. */
+export async function recheck(quiet = false): Promise<boolean> {
+  if (state.busy) return false;
   set({ busy: true, error: "" });
-  try { set({ info: await updateCheck(), busy: false }); }
-  catch (e) { set({ info: null, busy: false, error: quiet ? "" : String(e) }); }
+  try { set({ info: await updateCheck(), busy: false }); return true; }
+  catch (e) { set({ info: null, busy: false, error: quiet ? "" : String(e) }); return false; }
 }
