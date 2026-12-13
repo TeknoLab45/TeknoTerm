@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
-  AlertTriangle, PanelLeftClose, PanelLeftOpen, ChevronDown, Check, Copy, Download, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Settings as SettingsIcon, Square, SquareStack, Sun, Trash2, X, Zap,
+  AlertCircle, CircleCheck, Loader2, AlertTriangle, PanelLeftClose, PanelLeftOpen, ChevronDown, Check, Copy, Download, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Settings as SettingsIcon, Square, SquareStack, Sun, Trash2, X, Zap,
 } from "./lib/icons";
 import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
@@ -21,7 +21,7 @@ import { useMenu, type MenuItem } from "./components/ContextMenu";
 import { tj, useT } from "./lib/i18n";
 import { applyDrop, type DropAt } from "./lib/hostOrder";
 import { LOCAL_HOST, isLocal, shellLabel } from "./lib/local";
-import { availableUpdate, checkOnce, useUpdate } from "./lib/update";
+import { availableUpdate, checkOnce, recheck, useUpdate } from "./lib/update";
 
 const win = getCurrentWindow();
 const LAYOUT_KEY = "teknoterm.layout";
@@ -79,6 +79,21 @@ export default function App() {
   const openSettings = (sec?: Sec) => { if (sec) setSettingsSec(sec); openPage(SETTINGS_TAB); };
   const upd = useUpdate();
   const newUpd = availableUpdate(upd);
+  /** Sürüm rozetinde kısa süreli görünen simge: denetim sırasında dönen yükleyici, ardından sonuç. */
+  const [badgeIcon, setBadgeIcon] = useState<"" | "check" | "ok" | "err">("");
+  useEffect(() => {
+    if (badgeIcon === "check" || !badgeIcon) return;
+    const id = setTimeout(() => setBadgeIcon(""), 1500);
+    return () => clearTimeout(id);
+  }, [badgeIcon]);
+  /** Sürüm rozetine tıklayınca güncelleme denetlenir; sonuç 1,5 sn rozette görünür (hata ayrıntısı Ayarlar > Güncelleme'de). */
+  const checkBadge = async () => {
+    if (upd.busy) return;
+    setBadgeIcon("check");
+    setBadgeIcon((await recheck()) ? "ok" : "err");
+  };
+  const badgeTip = badgeIcon === "check" ? t("upd.checking")
+    : badgeIcon === "ok" ? t("upd.latestShort") : badgeIcon === "err" ? t("upd.error") : t("upd.badgeCheckTip");
   useEffect(() => { checkOnce(); }, []);
   const closePage = (id: string) => {
     setOpenPages((p) => p.filter((x) => x !== id));
@@ -465,7 +480,11 @@ export default function App() {
         <div data-tauri-drag-region className="flex items-center gap-3">
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amberwarm-500 to-amberwarm-600 flex items-center justify-center text-[#090A0D] font-bold text-xs">&gt;_</div>
           <span data-tauri-drag-region className="font-semibold text-[13px] text-slate-100">TeknoTerm</span>
-          {upd.current && <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-accent border border-obsidian-700">v{upd.current}</span>}
+          {upd.current && <button onClick={checkBadge} disabled={upd.busy} title={badgeTip}
+            className="h-5 min-w-[3rem] inline-flex items-center justify-center gap-1 text-[10px] font-mono px-1.5 rounded bg-obsidian-800 text-accent border border-obsidian-700 hover:bg-obsidian-850 disabled:cursor-default" aria-busy={badgeIcon === "check"}>
+            {badgeIcon === "check" ? <Loader2 size={11} className="animate-spin motion-reduce:animate-none" /> : badgeIcon === "ok" ? <CircleCheck size={11} className="text-emerald-400" /> : badgeIcon === "err" ? <AlertCircle size={11} className="text-red-400" /> : null}
+            {badgeIcon === "check" ? "" : `v${upd.current}`}
+          </button>}
           {newUpd && (
             <button onClick={() => openSettings("update")} title={t("upd.badgeTip", { v: newUpd.version })}
               className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-amberwarm-500/15 text-accent border border-amberwarm-500/60 hover:bg-amberwarm-500/25">
