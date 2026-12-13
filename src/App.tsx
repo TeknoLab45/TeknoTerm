@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
-  AlertTriangle, PanelLeftClose, PanelLeftOpen, ChevronDown, Check, Copy, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Settings as SettingsIcon, Square, SquareStack, Sun, Trash2, X, Zap,
+  AlertTriangle, PanelLeftClose, PanelLeftOpen, ChevronDown, Check, Copy, Download, House, Minus, Monitor, Moon, Pencil, Pin, PinOff, Plug, Plus, RotateCw, Search, Server, Settings as SettingsIcon, Square, SquareStack, Sun, Trash2, X, Zap,
 } from "./lib/icons";
 import type { Host, Layout, Stats, Store, Tab } from "./types";
 import { loadStore, saveStore, secretDelete, secretHas, secretSet, sshWrite, uid } from "./lib/api";
@@ -14,11 +14,12 @@ import Dashboard from "./components/Dashboard";
 import { setMode, useMode, useTheme } from "./lib/theme";
 import TooltipHost from "./components/TooltipHost";
 import SnippetsPage from "./components/SnippetsPage";
-import SettingsPage from "./components/settings/SettingsPage";
+import SettingsPage, { type Sec } from "./components/settings/SettingsPage";
 import { getSettings, setSettings, useSettings } from "./lib/settings";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
 import { tj, useT } from "./lib/i18n";
+import { availableUpdate, checkOnce, useUpdate } from "./lib/update";
 
 const win = getCurrentWindow();
 const LAYOUT_KEY = "teknoterm.layout";
@@ -64,7 +65,11 @@ export default function App() {
   const pinnedRef = useRef<string[]>([]);
   const openPage = (id: string) => { setOpenPages((p) => (p.includes(id) ? p : [...p, id])); setActiveId(id); };
   const openSnippets = () => openPage(SNIPPETS_TAB);
-  const openSettings = () => openPage(SETTINGS_TAB);
+  const [settingsSec, setSettingsSec] = useState<Sec>("general");
+  const openSettings = (sec?: Sec) => { if (sec) setSettingsSec(sec); openPage(SETTINGS_TAB); };
+  const upd = useUpdate();
+  const newUpd = availableUpdate(upd);
+  useEffect(() => { checkOnce(); }, []);
   const closePage = (id: string) => {
     setOpenPages((p) => p.filter((x) => x !== id));
     if (activeId === id) setActiveId(tabs.find((t) => t.id === lastSessionId.current)?.id ?? tabs[tabs.length - 1]?.id ?? null);
@@ -322,7 +327,7 @@ export default function App() {
     { label: t("pal.themeSystem"), hint: "", run: () => setMode("system") },
     { label: t("pal.newHost"), hint: "", run: () => setHostForm({ host: null }) },
     { label: t("pal.manageSnippets"), hint: "", run: openSnippets },
-    { label: t("page.settings"), hint: "Ctrl+,", run: openSettings },
+    { label: t("page.settings"), hint: "Ctrl+,", run: () => openSettings() },
   ];
 
   return (
@@ -331,7 +336,13 @@ export default function App() {
         <div data-tauri-drag-region className="flex items-center gap-3">
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amberwarm-500 to-amberwarm-600 flex items-center justify-center text-[#090A0D] font-bold text-xs">&gt;_</div>
           <span data-tauri-drag-region className="font-semibold text-[13px] text-slate-100">TeknoTerm</span>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-accent border border-obsidian-700">beta</span>
+          {upd.current && <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian-800 text-accent border border-obsidian-700">v{upd.current}</span>}
+          {newUpd && (
+            <button onClick={() => openSettings("update")} title={t("upd.badgeTip", { v: newUpd.version })}
+              className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-amberwarm-500/15 text-accent border border-amberwarm-500/60 hover:bg-amberwarm-500/25">
+              <Download size={10} />v{newUpd.version}
+            </button>
+          )}
           <button onClick={() => setSidebarOpen((v) => !v)} title={sidebarOpen ? t("top.hideList") : t("top.showList")}
             className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:bg-obsidian-800 hover:text-slate-200">
             {sidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
@@ -347,7 +358,7 @@ export default function App() {
           <button onClick={() => setMode(theme === "dark" ? "light" : "dark")} onContextMenu={(e) => openMenu(e, themeMenu())} className="btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center" title={theme === "dark" ? t("top.toLight") : t("top.toDark")}>
             {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
           </button>
-          <button onClick={openSettings} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === SETTINGS_TAB ? "!border-amberwarm-500/50 !text-accent" : ""}`} title={t("top.settingsTip")}><SettingsIcon size={13} /></button>
+          <button onClick={() => openSettings()} className={`btn-s mr-2 !h-7 !w-7 !p-0 justify-center flex items-center ${activeId === SETTINGS_TAB ? "!border-amberwarm-500/50 !text-accent" : ""}`} title={t("top.settingsTip")}><SettingsIcon size={13} /></button>
           <button onClick={openSnippets} className="btn-s mr-2 !h-7 !px-2.5 flex items-center gap-1"><Zap size={12} className="text-accent" /> {t("page.snippets")}</button>
           <button onClick={() => win.minimize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title={t("top.minimize")}><Minus size={14} /></button>
           <button onClick={() => win.toggleMaximize()} className="w-11 h-10 flex items-center justify-center text-slate-400 hover:bg-obsidian-800" title={t("top.maximize")}><Square size={11} /></button>
@@ -498,7 +509,7 @@ export default function App() {
           )}
           {settingsOpen && (
             <div className={activeId === SETTINGS_TAB ? "flex-1 flex min-h-0" : "hidden"}>
-              <SettingsPage store={store} onStore={persist} notify={notify} />
+              <SettingsPage store={store} onStore={persist} notify={notify} sec={settingsSec} onSec={setSettingsSec} />
             </div>
           )}
           {tabs.map((t) => (

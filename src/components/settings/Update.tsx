@@ -1,38 +1,30 @@
 import { useEffect, useState } from "react";
-import { getVersion } from "@tauri-apps/api/app";
 import { Download, RotateCw } from "../../lib/icons";
-import { openUrl, updateCheck, updateInstall, type UpdateInfo } from "../../lib/api";
+import { openUrl, updateInstall } from "../../lib/api";
+import { Switch } from "../form";
+import { setSettings, useSettings } from "../../lib/settings";
+import { availableUpdate, loadVersion, recheck, useUpdate } from "../../lib/update";
 import { Row, SectionShell } from "./ui";
 import { useT } from "../../lib/i18n";
 
-/** "1.2.3" sürümlerini sayısal karşılaştırır: b, a'dan yeni ise true. */
-function newer(a: string, b: string) {
-  const p = (v: string) => v.split(/[.-]/).map((x) => parseInt(x, 10) || 0);
-  const [x, y] = [p(a), p(b)];
-  for (let i = 0; i < 3; i++) if ((y[i] ?? 0) !== (x[i] ?? 0)) return (y[i] ?? 0) > (x[i] ?? 0);
-  return false;
-}
-
 export default function Update({ notify }: { notify: (m: string) => void }) {
   const t = useT();
-  const [ver, setVer] = useState("");
-  const [info, setInfo] = useState<UpdateInfo | null>(null);
-  const [busy, setBusy] = useState<"" | "check" | "install">("");
-  const [err, setErr] = useState("");
-  useEffect(() => { getVersion().then(setVer).catch(() => {}); }, []);
+  const { current: ver, info, error, busy: checking } = useUpdate();
+  const autoCheck = useSettings().general.checkUpdates;
+  const [inst, setInst] = useState(false);
+  const [instErr, setInstErr] = useState("");
+  useEffect(() => { loadVersion(); }, []);
+  const err = error || instErr;
+  const busy = checking ? "check" : inst ? "install" : "";
 
-  const check = async () => {
-    setBusy("check"); setErr("");
-    try { setInfo(await updateCheck()); } catch (e) { setInfo(null); setErr(String(e)); }
-    setBusy("");
-  };
+  const check = () => { setInstErr(""); recheck(); };
   const install = async () => {
     if (!info?.assetUrl) return;
-    setBusy("install"); setErr("");
-    try { await updateInstall(info.assetUrl); } catch (e) { setErr(String(e)); notify(String(e)); setBusy(""); }
+    setInst(true); setInstErr("");
+    try { await updateInstall(info.assetUrl); } catch (e) { setInstErr(String(e)); notify(String(e)); setInst(false); }
   };
 
-  const hasNew = !!info && !!ver && newer(ver, info.version);
+  const hasNew = !!availableUpdate({ current: ver, info, error, busy: checking });
   return (
     <SectionShell title={t("upd.title")}>
       <Row label={t("upd.current")}><span className="font-mono text-xs text-slate-300">{ver && `v${ver}`}</span></Row>
@@ -40,6 +32,9 @@ export default function Update({ notify }: { notify: (m: string) => void }) {
         <button onClick={check} disabled={busy !== ""} className="btn-s !px-3 !py-1.5 flex items-center gap-1.5 disabled:opacity-50">
           <RotateCw size={12} className={busy === "check" ? "animate-spin" : ""} /> {busy === "check" ? t("upd.checking") : t("upd.checkBtn")}
         </button>
+      </Row>
+      <Row label={t("upd.auto")} help={t("upd.autoHelp")}>
+        <Switch checked={autoCheck} onChange={(v) => setSettings("general", { checkUpdates: v })} />
       </Row>
       {err && <div className="mt-3 text-xs text-red-400 break-words">{t("upd.error")}: {err}</div>}
       {info && !err && !hasNew && <div className="mt-3 text-xs text-emerald-400">{t("upd.latest", { v: info.version })}</div>}

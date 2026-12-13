@@ -58,7 +58,7 @@ export interface Stats {
 
 /* ------------------------------------------------------------------ Ayarlar */
 export interface Settings {
-  general: { lang: "tr" | "en"; startup: "empty" | "dashboard"; confirmClose: boolean };
+  general: { lang: "tr" | "en"; startup: "empty" | "dashboard"; confirmClose: boolean; checkUpdates: boolean };
   appearance: { scale: 90 | 100 | 110 | 125; sidebarOpen: boolean; reduceMotion: boolean; ambient: boolean };
   terminal: {
     fontFamily: string; fontSize: number; lineHeight: number; letterSpacing: number;

@@ -6,7 +6,7 @@ const KEY = "teknoterm.settings";
 const VERSION = 1;
 
 export const DEFAULTS: Settings = {
-  general: { lang: "tr", startup: "empty", confirmClose: true },
+  general: { lang: "tr", startup: "empty", confirmClose: true, checkUpdates: true },
   appearance: { scale: 100, sidebarOpen: true, reduceMotion: false, ambient: true },
   terminal: {
     fontFamily: "JetBrains Mono", fontSize: 13, lineHeight: 1, letterSpacing: 0,
@@ -27,7 +27,7 @@ const bool = (v: unknown): v is boolean => typeof v === "boolean";
 
 /** Her alan için doğrulayıcı; geçersiz değer varsayılana düşer. */
 export const RULES: { [S in SettingsSection]: { [K in keyof Settings[S]]: (v: unknown) => boolean } } = {
-  general: { lang: oneOf("tr", "en"), startup: oneOf("empty", "dashboard"), confirmClose: bool },
+  general: { lang: oneOf("tr", "en"), startup: oneOf("empty", "dashboard"), confirmClose: bool, checkUpdates: bool },
   appearance: { scale: oneOf(90, 100, 110, 125), sidebarOpen: bool, reduceMotion: bool, ambient: bool },
   terminal: {
     fontFamily: (v) => str(120)(v) && (v as string).trim() !== "", fontSize: num(10, 24), lineHeight: num(1, 1.6), letterSpacing: num(0, 2),

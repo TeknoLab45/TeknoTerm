@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Info, Eye, Globe, Server, Shield, SquareTerminal, Folder, Save, Download } from "../../lib/icons";
 import type { Store } from "../../types";
 import Backup from "./Backup";
@@ -12,7 +12,7 @@ import Update from "./Update";
 import About from "./About";
 import { useT, type TKey } from "../../lib/i18n";
 
-type Sec = "general" | "appearance" | "terminal" | "connection" | "files" | "security" | "backup" | "update" | "about";
+export type Sec = "general" | "appearance" | "terminal" | "connection" | "files" | "security" | "backup" | "update" | "about";
 const NAV: Array<{ id: Sec; label: TKey; icon: ReactNode }> = [
   { id: "general", label: "set.general", icon: <Globe size={14} /> },
   { id: "appearance", label: "set.appearance", icon: <Eye size={14} /> },
@@ -26,16 +26,15 @@ const NAV: Array<{ id: Sec; label: TKey; icon: ReactNode }> = [
 ];
 
 /** Ayarlar sekmesi: solda alt kenar çubuğu, sağda seçili bölüm. Değişiklikler anında uygulanır ve kaydedilir. */
-export default function SettingsPage({ store, onStore, notify }: { store: Store; onStore: (s: Store) => void; notify: (m: string) => void }) {
+export default function SettingsPage({ store, onStore, notify, sec, onSec }: { store: Store; onStore: (s: Store) => void; notify: (m: string) => void; sec: Sec; onSec: (s: Sec) => void }) {
   const hosts = store.hosts;
   const t = useT();
-  const [sec, setSec] = useState<Sec>("general");
   return (
     <>
       <nav className="w-52 shrink-0 bg-obsidian-850 amb-side border-r border-obsidian-700/80 p-2.5 space-y-0.5 overflow-y-auto">
         <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-2 py-1.5">{t("page.settings")}</div>
         {NAV.map((n) => (
-          <button key={n.id} onClick={() => setSec(n.id)}
+          <button key={n.id} onClick={() => onSec(n.id)}
             className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-left border ${sec === n.id ? "bg-obsidian-800 border-amberwarm-500/60 text-accent font-semibold" : "border-transparent text-slate-300 hover:bg-obsidian-800"}`}>
             <span className={sec === n.id ? "text-accent" : "text-slate-500"}>{n.icon}</span>{t(n.label)}
           </button>
