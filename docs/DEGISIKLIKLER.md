@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 2026-12-13 — TEK-819 (ana: TEK-813) — WinVMAgent — v0.6.8 canlı sürükleme, düzenlenen sunucunun açık sekmeleri
+- **Kenar çubuğu sürükleme:** sürüklerken liste canlı yeniden sıralanır (`preview` durumu, `applyDrop` ile `hostOrder.ts`), diğer satırlar/gruplar FLIP ile 150 ms kayar (kütüphanesiz), imleci takip eden yarı saydam kopya ve listede kesik çerçeveli yer tutucu. Çizgi göstergesi kalktı. `persist` yalnız bırakınca; Esc, pointercancel ya da liste dışında bırakma iptal eder. Aynı hedefte yeniden hesap yok. Grup sürüklemede hedef, grup kabının üst/alt yarısıdır.
+- **Sunucu düzenleme (`saveHost`):** aynı `host.id`'li açık sekmelerde `tab.host` yeni kayıt olur; kimlik doğrulama (auth, kullanıcı, anahtar yolu, parola) değiştiyse `tab.secret` silinir (yeni parola "hatırlama" kapalıysa onunla değişir). Bağlı olmayan (`error`/`closed`) sekme, bağlantı alanı (host, port, user, auth, keyPath, parola) değiştiyse kendiliğinden `reconnectTab`; yalnız ad/grup değişimi yeniden bağlamaz. `online`/`connecting` sekme kesilmez; bağlantı alanı değiştiyse bir kez toast (`host.editLiveNote`).
+- Sürüm 0.6.7 → 0.6.8 (PATCH). Test: `npm run build` geçti; arayüz elle denenmedi (etkileşimli ekran yok).
+
 ## 2026-12-13 — TEK-815 (ana: TEK-813) — WinVMAgent — v0.6.7 parola alanında çift göz ikonu
 - `src/index.css`: `input::-ms-reveal, input::-ms-clear { display: none; }`. WebView2'nin kendi parola göster düğmesi `PasswordInput`'un ikonunun yanında ikinci göz olarak çıkıyordu (TEK-814 madde 9 v0.6.6'ya girmemişti). `PasswordInput` değişmedi.
 - Sürüm 0.6.6 → 0.6.7 (PATCH). Test: `npm run build`; arayüz elle denenmedi.

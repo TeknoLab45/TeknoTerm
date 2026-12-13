@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
@@ -19,7 +19,7 @@ import { getSettings, setSettings, useSettings } from "./lib/settings";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
 import { tj, useT } from "./lib/i18n";
-import { moveGroup, moveHost } from "./lib/hostOrder";
+import { applyDrop, type DropAt } from "./lib/hostOrder";
 import { LOCAL_HOST, isLocal, shellLabel } from "./lib/local";
 import { availableUpdate, checkOnce, useUpdate } from "./lib/update";
 
@@ -63,8 +63,13 @@ export default function App() {
   const [pinned, setPinned] = useState<string[]>([]);
   const [dragId, setDragId] = useState<string | null>(null);
   const suppressClick = useRef(false);
-  const [hostDrag, setHostDrag] = useState<{ kind: "host" | "group"; key: string } | null>(null);
-  const [dropAt, setDropAt] = useState<{ g: string; hid: string | null; after: boolean } | null>(null);
+  const [hostDrag, setHostDrag] = useState<{ kind: "host" | "group"; key: string; w: number; h: number; x: number; y: number } | null>(null);
+  /** Sürüklerken canlı sıra önizlemesi; bırakınca kalıcı yazılır, iptalde atılır. */
+  const [preview, setPreview] = useState<Host[] | null>(null);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const flipEls = useRef(new Map<string, HTMLElement>());
+  const flipTops = useRef(new Map<string, number>());
+  const regFlip = (key: string) => (el: HTMLElement | null) => { if (el) flipEls.current.set(key, el); else flipEls.current.delete(key); };
   const listRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<string[]>([]);
   const pinnedRef = useRef<string[]>([]);
@@ -174,10 +179,24 @@ export default function App() {
   };
 
   const saveHost = async (h: Host, o: SaveOpts, connectAfter: boolean) => {
-    const exists = store.hosts.some((x) => x.id === h.id);
-    persist({ ...store, hosts: exists ? store.hosts.map((x) => (x.id === h.id ? h : x)) : [...store.hosts, h] });
+    const prev = store.hosts.find((x) => x.id === h.id);
+    persist({ ...store, hosts: prev ? store.hosts.map((x) => (x.id === h.id ? h : x)) : [...store.hosts, h] });
     if (o.deleteSecret) await secretDelete(h.id).catch(() => {});
     if (o.secret && o.remember) await secretSet(h.id, o.secret).catch((e) => notify(String(e)));
+    if (prev) {
+      // Açık sekmeler eski kaydı tutmasın: yeni kayda geç, bağlantı alanı değiştiyse bağlı olmayanı yeniden bağla.
+      const authChanged = prev.auth !== h.auth || prev.user !== h.user || (prev.keyPath ?? "") !== (h.keyPath ?? "") || !!o.secret || o.deleteSecret;
+      const connChanged = authChanged || prev.host !== h.host || prev.port !== h.port;
+      const mine = tabs.filter((x) => x.host.id === h.id);
+      if (mine.length) {
+        setTabs((x) => x.map((tb) => (tb.host.id === h.id ? { ...tb, host: h, secret: authChanged ? (o.secret && !o.remember ? o.secret : undefined) : tb.secret } : tb)));
+        if (connChanged) {
+          const live = mine.some((tb) => { const s = statuses[tb.id] ?? "connecting"; return s === "online" || s === "connecting"; });
+          mine.forEach((tb) => { const s = statuses[tb.id]; if (s === "error" || s === "closed") reconnectTab(tb.id); });
+          if (live) notify(t("host.editLiveNote"));
+        }
+      }
+    }
     setHostForm(null);
     if (!connectAfter) return;
     if (o.secret && !o.remember) openTab(h, o.secret);
@@ -223,14 +242,15 @@ export default function App() {
     return t ? stats[t.id] : null;
   };
 
-  const groupHosts = (q: string) => {
+  const groupHosts = (q: string, src: Host[] = store.hosts) => {
     const map = new Map<string, Host[]>();
-    store.hosts
+    src
       .filter((h) => !q || `${h.name} ${h.host} ${h.group}`.toLowerCase().includes(q.toLowerCase()))
       .forEach((h) => map.set(h.group, [...(map.get(h.group) ?? []), h]));
     return [...map.entries()];
   };
-  const groups = useMemo(() => groupHosts(search), [store.hosts, search]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownHosts = preview ?? store.hosts;
+  const groups = useMemo(() => groupHosts(search, shownHosts), [shownHosts, search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hostMenu = (h: Host): MenuItem[] => {
     const has = hostTabs(h).length > 0;
@@ -309,13 +329,32 @@ export default function App() {
   const startHostDrag = (e: React.PointerEvent, kind: "host" | "group", key: string) => {
     if (e.button !== 0 || search.trim() || (e.target as HTMLElement).closest("button")) return;
     const x0 = e.clientX, y0 = e.clientY;
+    const box = (e.currentTarget as HTMLElement).closest(kind === "group" ? "[data-gwrap]" : "[data-hid]")!.getBoundingClientRect();
+    const offX = x0 - box.left, offY = y0 - box.top;
+    const hs = store.hosts;
     let started = false;
-    let at: { g: string; hid: string | null; after: boolean } | null = null;
+    let sig = "";
+    let cur: Host[] | null = null;
+    const finish = (commit: boolean) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", onKey, true);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      if (!started) return;
+      suppressClick.current = true; setTimeout(() => { suppressClick.current = false; }, 0);
+      setHostDrag(null); setPreview(null);
+      if (commit && cur && cur !== hs) persist({ ...store, hosts: cur });
+    };
     const move = (ev: PointerEvent) => {
       if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 5) {
-        started = true; setHostDrag({ kind, key }); document.body.style.cursor = "grabbing"; document.body.style.userSelect = "none";
+        started = true;
+        setHostDrag({ kind, key, w: box.width, h: box.height, x: ev.clientX - offX, y: ev.clientY - offY });
+        document.body.style.cursor = "grabbing"; document.body.style.userSelect = "none";
       }
       if (!started) return;
+      if (ghostRef.current) ghostRef.current.style.transform = `translate(${ev.clientX - offX}px, ${ev.clientY - offY}px)`;
       const list = listRef.current;
       if (list) {
         const r = list.getBoundingClientRect();
@@ -323,53 +362,54 @@ export default function App() {
         else if (ev.clientY > r.bottom - 24) list.scrollBy(0, 12);
       }
       const els = document.elementsFromPoint(ev.clientX, ev.clientY) as HTMLElement[];
-      const row = els.find((n) => n.dataset?.hid);
-      const head = els.find((n) => n.dataset?.gid !== undefined);
-      let next: typeof at = null;
-      if (row) {
-        const rect = row.getBoundingClientRect();
-        const hid = row.dataset.hid!;
-        const g = row.dataset.hg ?? "";
-        if (!(kind === "host" && hid === key)) next = { g, hid, after: ev.clientY > rect.top + rect.height / 2 };
-      } else if (head) {
-        const rect = head.getBoundingClientRect();
-        next = { g: head.dataset.gid!, hid: null, after: ev.clientY > rect.top + rect.height / 2 };
-      }
-      if (kind === "group" && next?.g === key) next = null;
-      at = next;
-      setDropAt(next);
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-      if (!started) return;
-      suppressClick.current = true; setTimeout(() => { suppressClick.current = false; }, 0);
-      setHostDrag(null); setDropAt(null);
-      if (!at) return;
-      const hs = store.hosts;
-      let out = hs;
-      if (kind === "host") {
-        if (at.hid === null) out = moveHost(hs, key, at.g, null);
-        else if (!at.after) out = moveHost(hs, key, at.g, at.hid);
-        else {
-          const grp = hs.filter((x) => x.group === at!.g && x.id !== key);
-          const i = grp.findIndex((x) => x.id === at!.hid);
-          out = moveHost(hs, key, at.g, grp[i + 1]?.id ?? null);
-        }
+      let next: DropAt | null = null;
+      if (kind === "group") {
+        const w = els.find((n) => n.dataset?.gwrap !== undefined);
+        if (w && w.dataset.gwrap !== key) { const r = w.getBoundingClientRect(); next = { g: w.dataset.gwrap!, hid: null, after: ev.clientY > r.top + r.height / 2 }; }
       } else {
-        const order: string[] = [];
-        hs.forEach((x) => { if (!order.includes(x.group)) order.push(x.group); });
-        const rest = order.filter((x) => x !== key);
-        const i = rest.indexOf(at.g);
-        out = moveGroup(hs, key, i < 0 ? null : at.after ? rest[i + 1] ?? null : at.g);
+        const row = els.find((n) => n.dataset?.hid);
+        const head = els.find((n) => n.dataset?.gid !== undefined);
+        if (row) {
+          if (row.dataset.hid !== key) { const r = row.getBoundingClientRect(); next = { g: row.dataset.hg ?? "", hid: row.dataset.hid!, after: ev.clientY > r.top + r.height / 2 }; }
+        } else if (head) next = { g: head.dataset.gid!, hid: null, after: false };
       }
-      if (out !== hs) persist({ ...store, hosts: out });
+      if (!next) return; // yer tutucunun üstünde ya da boşlukta: mevcut önizleme korunur
+      const s = `${next.g}|${next.hid}|${next.after}`;
+      if (s === sig) return; // aynı hedefte yeniden hesap yok (titreme olmasın)
+      sig = s;
+      const out = applyDrop(hs, kind, key, next);
+      cur = out;
+      setPreview(out !== hs ? out : null);
     };
+    const up = (ev: PointerEvent) => {
+      const r = listRef.current?.getBoundingClientRect();
+      finish(!!r && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom);
+    };
+    const cancel = () => finish(false);
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") { ev.stopPropagation(); finish(false); } };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", onKey, true);
   };
+
+  /** FLIP: yer değiştiren satır/gruplar eski konumdan yeni konuma kayar (sürüklenen öğe hariç). */
+  useLayoutEffect(() => {
+    const tops = flipTops.current;
+    const next = new Map<string, number>();
+    flipEls.current.forEach((el, k) => {
+      const top = el.offsetTop;
+      next.set(k, top);
+      const old = tops.get(k);
+      const skip = hostDrag && (k === `${hostDrag.kind === "host" ? "h" : "g"}:${hostDrag.key}` || (hostDrag.kind === "group" && el.dataset.hg === hostDrag.key));
+      if (old === undefined || old === top || skip) return;
+      el.style.transition = "none";
+      el.style.transform = `translateY(${old - top}px)`;
+      void el.offsetHeight;
+      requestAnimationFrame(() => { el.style.transition = "transform 150ms ease-out"; el.style.transform = ""; });
+    });
+    flipTops.current = next;
+  }, [groups, hostDrag]);
 
   const pageMenu = (id: string): MenuItem[] => [
     { label: pinned.includes(id) ? t("menu.unpin") : t("menu.pin"), icon: pinned.includes(id) ? <PinOff size={13} /> : <Pin size={13} />, onClick: () => togglePin(id) },
@@ -479,13 +519,13 @@ export default function App() {
               <span className={`w-2 h-2 rounded-full shrink-0 ${statusColor(localStatus)}`} />
             </div>
           </div>
-          <div ref={listRef} className="flex-1 overflow-y-auto px-2.5 py-2 space-y-4">
+          <div ref={listRef} className="flex-1 overflow-y-auto px-2.5 py-2 space-y-4 relative">
             {loaded && store.hosts.length === 0 && <p className="text-xs text-slate-500 p-2">{t("side.empty")}</p>}
             {groups.map(([g, hs]) => (
-              <div key={g}
-                className={`border-y-2 border-transparent ${hostDrag?.kind === "group" && hostDrag.key === g ? "opacity-60" : ""} ${hostDrag?.kind === "group" && dropAt?.g === g ? (dropAt.after ? "!border-b-amberwarm-500" : "!border-t-amberwarm-500") : ""}`}>
+              <div key={g} data-gwrap={g} ref={regFlip("g:" + g)}
+                className={`rounded-lg border border-dashed ${hostDrag?.kind === "group" && hostDrag.key === g ? "border-amberwarm-500/60 bg-obsidian-800/40 [&>*]:invisible" : "border-transparent"}`}>
                 <div data-gid={g} onPointerDown={(e) => startHostDrag(e, "group", g)}
-                  className={`flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider px-1 mb-1 rounded select-none ${hostDrag?.kind === "host" && dropAt?.g === g && dropAt.hid === null ? "text-accent bg-obsidian-800" : "text-slate-500"}`}>
+                  className={`flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider px-1 mb-1 rounded select-none text-slate-500`}>
                   <span>{g}</span><span className="font-mono">{hs.length}</span>
                 </div>
                 {hs.map((h) => {
@@ -494,11 +534,11 @@ export default function App() {
                   return (
                     <div
                       key={h.id}
-                      data-hid={h.id} data-hg={h.group}
+                      data-hid={h.id} data-hg={h.group} ref={regFlip("h:" + h.id)}
                       onPointerDown={(e) => startHostDrag(e, "host", h.id)}
                       onClick={() => { if (!suppressClick.current) connect(h); }}
                       onContextMenu={(e) => openMenu(e, hostMenu(h))}
-                      className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer border ${isSel ? "bg-obsidian-800 border-amberwarm-500/60" : "border-transparent hover:bg-obsidian-800"} ${hostDrag?.kind === "host" && hostDrag.key === h.id ? "opacity-60" : ""} ${hostDrag?.kind === "host" && dropAt?.hid === h.id ? (dropAt.after ? "!border-b-amberwarm-500" : "!border-t-amberwarm-500") : ""}`}
+                      className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer border ${isSel ? "bg-obsidian-800 border-amberwarm-500/60" : "border-transparent hover:bg-obsidian-800"} ${hostDrag?.kind === "host" && hostDrag.key === h.id ? "!border-dashed !border-amberwarm-500/60 !bg-obsidian-800/40 [&>*]:invisible" : ""}`}
                     >
                       <Server size={14} className={isSel ? "text-accent" : "text-slate-500"} />
                       <div className="flex-1 min-w-0">
@@ -673,6 +713,28 @@ export default function App() {
               {bad ? <AlertTriangle size={14} stroke={2.4} /> : <Check size={14} stroke={2.8} />}
             </span>
             <span className="leading-snug">{toast}</span>
+          </div>
+        );
+      })()}
+      {hostDrag && (() => {
+        const hh = hostDrag.kind === "host" ? store.hosts.find((x) => x.id === hostDrag.key) : null;
+        const gn = hostDrag.kind === "group" ? hostDrag.key : "";
+        return (
+          <div ref={ghostRef} style={{ position: "fixed", left: 0, top: 0, width: hostDrag.w, transform: `translate(${hostDrag.x}px, ${hostDrag.y}px)` }}
+            className="z-[90] pointer-events-none opacity-80 rounded-lg border border-amberwarm-500 bg-obsidian-800 shadow-pop">
+            {hh ? (
+              <div className="flex items-center gap-2 px-2 py-1.5">
+                <Server size={14} className="text-accent" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs truncate text-accent font-semibold">{hh.name}</div>
+                  <div className="text-[10px] font-mono text-slate-500 truncate">{hh.user}@{hh.host}:{hh.port}</div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider px-2 py-1.5 text-accent">
+                <span>{gn}</span><span className="font-mono">{store.hosts.filter((x) => x.group === gn).length}</span>
+              </div>
+            )}
           </div>
         );
       })()}

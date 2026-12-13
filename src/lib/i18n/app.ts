@@ -9,6 +9,7 @@ export const app = def({
   "page.snippets": ["Snippetler", "Snippets"],
   "page.settings": ["Ayarlar", "Settings"],
   "host.deleteTitle": ["Sunucuyu sil", "Delete server"],
+  "host.editLiveNote": ["Açık oturumlar sürüyor; yeni ayarlar yeniden bağlanınca geçerli olur.", "Open sessions keep running; new settings apply when they reconnect."],
   "host.deleteMsg": ["{name} sunucusu ve kayıtlı parolası silinecek. Açık sekmeleri kapatılır.", "Server {name} and its saved password will be deleted. Its open tabs will be closed."],
   "snip.confirmMulti": ["{n} satırlı komut çalıştırılsın mı?", "Run this {n}-line command?"],
   "menu.switchTab": ["Sekmeye geç", "Switch to tab"],
