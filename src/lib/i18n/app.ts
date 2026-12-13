@@ -1,6 +1,11 @@
 import { def } from "./def";
 
 export const app = def({
+  "local.name": ["Yerel terminal", "Local terminal"],
+  "local.sub": ["Bu bilgisayar • {shell}", "This computer • {shell}"],
+  "local.starting": ["Yerel kabuk başlatılıyor…", "Starting local shell…"],
+  "local.label": ["Yerel • {shell}", "Local • {shell}"],
+  "local.noRun": ["Yerel terminalde komut çalıştırılamaz", "Commands cannot be run in the local terminal"],
   "page.snippets": ["Snippetler", "Snippets"],
   "page.settings": ["Ayarlar", "Settings"],
   "host.deleteTitle": ["Sunucuyu sil", "Delete server"],

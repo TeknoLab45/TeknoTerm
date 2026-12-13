@@ -19,6 +19,7 @@ import { getSettings, setSettings, useSettings } from "./lib/settings";
 import { useDialogs } from "./components/Dialogs";
 import { useMenu, type MenuItem } from "./components/ContextMenu";
 import { tj, useT } from "./lib/i18n";
+import { LOCAL_HOST, isLocal, shellLabel } from "./lib/local";
 import { availableUpdate, checkOnce, useUpdate } from "./lib/update";
 
 const win = getCurrentWindow();
@@ -133,7 +134,7 @@ export default function App() {
   };
 
   const openTab = (host: Host, secret?: string) => {
-    const t: Tab = { id: uid(), host, secret, lastActiveAt: Date.now() };
+    const t: Tab = { id: uid(), host, secret, kind: host.id === LOCAL_HOST.id ? "local" : undefined, lastActiveAt: Date.now() };
     setTabs((x) => [...x, t]);
     setActiveId(t.id);
   };
@@ -146,6 +147,13 @@ export default function App() {
     }
     if (host.auth === "password" && !(await secretHas(host.id))) setPwPrompt(host);
     else openTab(host);
+  };
+
+  /** Yerel terminal: açık sekme varsa ona geç, yoksa (ya da forceNew) yeni kabuk aç. Parola/anahtar sorulmaz. */
+  const connectLocal = (forceNew = false) => {
+    const existing = tabs.filter(isLocal).sort((a, b) => b.lastActiveAt - a.lastActiveAt)[0];
+    if (existing && !forceNew) activate(existing.id);
+    else openTab(LOCAL_HOST);
   };
 
   const closeTabs = (ids: string[]) => {
@@ -188,7 +196,7 @@ export default function App() {
   if (active) lastSessionId.current = active.id;
   const target = active ?? tabs.find((t) => t.id === lastSessionId.current) ?? null;
   const targetSid = target ? sids[target.id] : undefined;
-  const canRun = !!targetSid && statuses[target!.id] === "online";
+  const canRun = !!targetSid && statuses[target!.id] === "online" && !isLocal(target!);
 
   const runSnippet = async (command: string) => {
     if (!targetSid) return;
@@ -231,6 +239,16 @@ export default function App() {
       { label: t("menu.copyUserHost"), icon: <Copy size={13} />, onClick: () => writeText(`${h.user}@${h.host}`).then(() => notify(t("common.copied"))).catch(() => {}) },
       "sep",
       { label: t("common.delete"), icon: <Trash2 size={13} />, danger: true, onClick: () => deleteHost(h) },
+    ];
+  };
+
+  const localTabs = tabs.filter(isLocal);
+  const localStatus = bestStatus(localTabs.map((x) => statuses[x.id] ?? "connecting"));
+  const localMenu = (): MenuItem[] => {
+    const has = localTabs.length > 0;
+    return [
+      { label: has ? t("menu.switchTab") : t("common.connect"), icon: <Plug size={13} />, onClick: () => connectLocal() },
+      { label: t("menu.newTab"), icon: <SquareStack size={13} />, onClick: () => connectLocal(true) },
     ];
   };
 
@@ -317,6 +335,7 @@ export default function App() {
   };
 
   const paletteItems: PaletteItem[] = [
+    { label: t("local.name"), hint: t("local.sub", { shell: shellLabel(settings.terminal.localShell) }), run: () => connectLocal(true) },
     ...store.hosts.map((h) => ({ label: t("pal.connect", { name: h.name }), hint: `${h.user}@${h.host}`, run: () => connect(h) })),
     ...(canRun ? store.snippets.map((s) => ({ label: t("pal.snippet", { name: s.name }), hint: s.command.split("\n")[0], run: () => runSnippet(s.command) })) : []),
     { label: t("pal.layoutSplit"), hint: "", run: () => setLayout("split") },
@@ -372,6 +391,20 @@ export default function App() {
             <div className="relative">
               <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("side.search")} className="inp !pl-8" />
+            </div>
+          </div>
+          <div className="px-2.5 pt-2 pb-2 border-b border-obsidian-700/70">
+            <div
+              onClick={() => connectLocal()}
+              onContextMenu={(e) => openMenu(e, localMenu())}
+              className={`flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer border ${active && isLocal(active) ? "bg-obsidian-800 border-amberwarm-500/60" : "border-transparent hover:bg-obsidian-800"}`}
+            >
+              <Monitor size={14} className={active && isLocal(active) ? "text-accent" : "text-slate-500"} />
+              <div className="flex-1 min-w-0">
+                <div className={`text-xs truncate ${active && isLocal(active) ? "text-accent font-semibold" : "text-slate-200"}`}>{t("local.name")}</div>
+                <div className="text-[10px] font-mono text-slate-500 truncate">{t("local.sub", { shell: shellLabel(settings.terminal.localShell) })}</div>
+              </div>
+              <span className={`w-2 h-2 rounded-full shrink-0 ${statusColor(localStatus)}`} />
             </div>
           </div>
           <div className="flex-1 overflow-y-auto px-2.5 py-2 space-y-4">
@@ -432,8 +465,8 @@ export default function App() {
                     onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); if (!pin) close(); } }}
                     onContextMenu={(e) => openMenu(e, isSn ? pageMenu(id) : tabMenu(tb!))}
                     className={`flex items-center gap-2 pl-3 ${pin ? "pr-2" : "pr-1.5"} h-7 rounded-md text-xs cursor-pointer border shrink-0 select-none ${dragId === id ? "opacity-60 ring-1 ring-amberwarm-500/60" : ""} ${id === activeId ? "bg-obsidian-700 border-obsidian-600 text-slate-100" : "border-transparent text-slate-400 hover:bg-obsidian-800"}`}>
-                    {isSn ? (id === SETTINGS_TAB ? <SettingsIcon size={12} className="text-accent" /> : <Zap size={12} className="text-accent" />) : <span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[id] ?? "connecting")}`} />}
-                    <span className="whitespace-nowrap">{isSn ? pageLabel(id) : tb!.host.name}</span>
+                    {isSn ? (id === SETTINGS_TAB ? <SettingsIcon size={12} className="text-accent" /> : <Zap size={12} className="text-accent" />) : <span className="flex items-center gap-1">{isLocal(tb!) && <Monitor size={11} className="text-slate-400" />}<span className={`w-1.5 h-1.5 rounded-full ${statusColor(statuses[id] ?? "connecting")}`} /></span>}
+                    <span className="whitespace-nowrap">{isSn ? pageLabel(id) : isLocal(tb!) ? t("local.name") : tb!.host.name}</span>
                     {pin ? (
                       <button onClick={(e) => { e.stopPropagation(); togglePin(id); }} title={t("menu.unpin")} className="text-accent hover:text-accent-strong flex items-center"><Pin size={11} /></button>
                     ) : (
@@ -455,6 +488,11 @@ export default function App() {
                     <input autoFocus value={pickerQ} onChange={(e) => setPickerQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setPicker(false)} placeholder={t("tabs.searchHost")} className="inp !py-1.5" />
                   </div>
                   <div className="max-h-72 overflow-y-auto p-1">
+                    <button onClick={() => { setPicker(false); connectLocal(true); }} className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-obsidian-700 text-left">
+                      <Monitor size={13} className="text-slate-400" />
+                      <span className="text-xs text-slate-200 flex-1 truncate">{t("local.name")}</span>
+                      <span className="text-[10px] font-mono text-slate-500">{shellLabel(settings.terminal.localShell)}</span>
+                    </button>
                     {groupHosts(pickerQ).map(([g, hs]) => (
                       <div key={g}>
                         <div className="px-2 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-slate-500">{g}</div>

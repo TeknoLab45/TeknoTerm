@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 2026-12-13 — TEK-811 (ana: TEK-802) — WinVMAgent — v0.6.5 sürüm rozeti, açılışta güncelleme denetimi, yerel terminal
+- **Sürüm rozeti:** başlıkta "beta" yerine `vX.Y.Z` (`getVersion()`). Açılışta bir kez sessiz `updateCheck()` (hata yutulur); yeni sürüm varsa kehribar güncelleme rozeti, tıklayınca Ayarlar > Güncelleme açılır, sonuç yeniden sorulmaz. Ortak durum `src/lib/update.ts` (`newer` oraya taşındı). Ayar `general.checkUpdates` (varsayılan açık, Ayarlar > Güncelleme).
+- **Yerel terminal:** kenar çubuğunda sabit "Yerel terminal" satırı (ekle/sil yok, store'a yazılmaz, çoklu sekme, yalnız terminal). Rust `src-tauri/src/local.rs` + `portable-pty` (ConPTY): `local_open/start/write/resize/close`, kabuk sabit listeden (`auto|powershell|pwsh|cmd`), olaylar mevcut `ssh-data-/ssh-close-` adlarıyla. Ayarlar > Terminal > "Yerel kabuk". Sekme/uygulama kapanınca çocuk süreç öldürülür.
+- Plana göre fark: 4 komuta ek olarak `local_start` eklendi (okuyucu, dinleyiciler bağlanmadan çıktı yayıp ConPTY'nin ilk imleç sorgusunu kaybetmesin).
+- Sürüm 0.6.4 → 0.6.5 (PATCH). Test: `npm run build` ve `cargo check` geçti; ConPTY davranışı ayrı deneme programıyla doğrulandı; arayüz elle denenmedi. Ayrıntı: `docs/OZELLIKLER.md` "Doğrulama notları".
+
 ## 2026-12-13 — TEK-802 — Lead — sürüm rozeti ve yerel terminal planı (kod değişikliği yok)
 - `docs/PLAN_SURUM_ROZETI_YEREL_TERMINAL.md`: başlıkta "beta" yerine sürüm, açılışta sessiz güncelleme denetimi ve rozet (tık → Ayarlar > Güncelleme); kenar çubuğunun başında sabit "Yerel terminal" satırı (ekle/sil yok, çoklu sekme, `portable-pty`/ConPTY, yalnız terminal). Hedef v0.6.5, uygulayan WinVMAgent.
 

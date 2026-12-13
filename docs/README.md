@@ -15,5 +15,5 @@
 - [PLAN_SURUM_ROZETI_YEREL_TERMINAL.md](PLAN_SURUM_ROZETI_YEREL_TERMINAL.md): sürüm rozeti + açılışta güncelleme denetimi, yerel terminal planı, v0.6.5 (TEK-802)
 - [PLAN_AYARLAR.md](PLAN_AYARLAR.md): ayarlar sayfası, TR/EN, dışa/içe aktarma planı (TEK-782)
 - [PROJE_OZETI.md](PROJE_OZETI.md): amaç, teknoloji kararı ve gerekçesi, kullanıcı kararları, zaman çizelgesi, konuşmadan çıkan bulgular
-- [OZELLIKLER.md](OZELLIKLER.md): özellik listesi (v0.3.1), yapılmayanlar, elle doğrulanmayanlar
+- [OZELLIKLER.md](OZELLIKLER.md): özellik listesi (güncel: v0.6.5 yerel terminal ve sürüm rozeti dahil), yapılmayanlar, elle doğrulanmayanlar
 - [GELISTIRME_VE_SURUM.md](GELISTIRME_VE_SURUM.md): dev ortamı, build, test, sürüm/release süreci, kurulum paketi, açık kararlar

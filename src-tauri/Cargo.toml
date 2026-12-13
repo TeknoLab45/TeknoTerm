@@ -1,6 +1,6 @@
 [package]
 name = "teknoterm"
-version = "0.6.4"
+version = "0.6.5"
 description = "TeknoTerm - hafif SSH & SFTP istemcisi"
 edition = "2021"
 
@@ -26,6 +26,7 @@ uuid = { version = "1", features = ["v4"] }
 argon2 = "0.5"
 aes-gcm = "0.10"
 zeroize = "1"
+portable-pty = "0.9"
 
 [profile.release]
 opt-level = "s"

@@ -6,7 +6,7 @@ Durum: **Var** = main'de (v0.3.1), **Yok** = yapılmadı. Gerçek pencerede/sunu
 - Tek tıkla kurucu (`setup.exe`): ilk kurulum, güncelleme, yeniden kurma (onar), sürüm düşürme uyarısı ve "TeknoTerm açık" durumlarını tanır; masaüstü kısayolu ve otomatik başlatma seçenekleri; ilk kurulumda klasör seçimi (güncellemede kilitli). TR/EN, çevrimdışı çalışır, yönetici izni istemez. `/S` sessiz, `/P` yalnız ilerleme (uygulama içi güncelleme bunu kullanır). Ayrıntı: MIMARI.md "Paketleme".
 
 ## Pencere ve genel arayüz
-- Üst başlık: uygulama adı + "beta" rozeti, sol sunucu listesini gizle/göster düğmesi (durum hatırlanır), ortada arama kutusu (Ctrl+K komut paleti, 28 px, yuvarlak), sağda sırayla **Dashboard (ev) → Tema (güneş/ay) → Snippetler** düğmeleri (üçü aynı boyda).
+- Üst başlık: uygulama adı + **sürüm rozeti** (`v0.6.5`, `getVersion()`; "beta" kalktı). Açılışta bir kez sessiz güncelleme denetimi yapılır (hata yutulur, ayar kapatılabilir); yeni sürüm varsa rozetin yanında kehribar güncelleme rozeti çıkar, tıklayınca Ayarlar sekmesi **Güncelleme** bölümü seçili açılır (sonuç yeniden sorulmadan görünür), sol sunucu listesini gizle/göster düğmesi (durum hatırlanır), ortada arama kutusu (Ctrl+K komut paleti, 28 px, yuvarlak), sağda sırayla **Dashboard (ev) → Tema (güneş/ay) → Snippetler** düğmeleri (üçü aynı boyda).
 - Pencere minimum boyutu **1100 × 620** (`tauri.conf.json`).
 - Tabler ikonları (`@tabler/icons-react`, tek dosyadan `src/lib/icons.ts`). Tailscale ikonu olmadığından TS rozeti yazıdır.
 - Uygulamaya ait tooltip ve bildirim (sağ altta ikonlu kart); tarayıcı yerel tooltip'i kullanılmaz.
@@ -19,6 +19,7 @@ Durum: **Var** = main'de (v0.3.1), **Yok** = yapılmadı. Gerçek pencerede/sunu
 - **Arka plan efektleri** (Ayarlar > Görünüm, varsayılan açık): boş ekran, ana alan, kenar çubukları, başlık ve modallarda hafif "kehribar sis" geçişleri; boş ekran ve ana alanda ince ızgara çizgileri, boş ekranda nokta deseni; boş ekranda yavaş süzülen ışık ("Animasyonları azalt" ile durur). Terminal, SFTP, editör ve inputlar düz.
 
 ## Sunucu listesi (sol çubuk)
+- **Yerel terminal** (v0.6.5): arama kutusunun altında, grupların üstünde sabit satır (monitör ikonu, "Bu bilgisayar • PowerShell"). Ekle/sil/düzenle yok, aramadan etkilenmez, sunucu yokken de görünür. Tık: açık yerel sekmeye geç ya da yeni aç; sağ tık: Bağlan/Sekmeye geç, Yeni sekmede aç. Çoklu sekme serbest; "+" seçicisinin ve Ctrl+K paletinin başında "Yerel terminal" girdisi var. Yerel sekme yalnız terminaldir (telemetri, SFTP, hızlı çubuk, snippet çalıştırma yok). Kabuk Ayarlar > Terminal > "Yerel kabuk" (Otomatik / PowerShell / PowerShell 7 / cmd).
 - Gruplar, arama, grup adedi. Seçili sunucu amber, bağlıysa ping ve CPU %.
 - Tıklayınca açık sekme varsa ona geçer, yoksa yeni sekme açar (çift tık bağlantısı yok).
 - Durum noktası gerçek: bağlı yeşil, bağlanıyor amber, hata kırmızı, kapalı gri.
@@ -72,8 +73,9 @@ Durum: **Var** = main'de (v0.3.1), **Yok** = yapılmadı. Gerçek pencerede/sunu
 - `open_url` yalnız http/https kabul eder, kabuğa vermez.
 
 ## Yok / yapılmadı
-- Tunnel (port yönlendirme), transfer ilerleme çubuğu, dolu klasörü komple silme, Tailscale ikonu/rozeti, yerel terminal (ConPTY), otomatik güncelleme, kod imzalama, ana parolalı vault, açılışta sabit sekmeleri geri yükleme, macOS/Linux paketi.
+- Tunnel (port yönlendirme), transfer ilerleme çubuğu, dolu klasörü komple silme, Tailscale ikonu/rozeti, otomatik güncelleme (yalnız denetim + tek tık kurulum var), kod imzalama, ana parolalı vault, açılışta sabit sekmeleri geri yükleme, macOS/Linux paketi.
 
 ## Doğrulama notları
+- v0.6.5 (TEK-811): yerel terminal ve sürüm rozeti gerçek pencerede ajanca elle denenmedi (WinVMAgent'ta etkileşimli ekran yok). Rust tarafındaki ConPTY davranışı (yazma, boyutlandırma, `exit`, `kill`, artık süreç kalmaması) ayrı bir deneme programıyla Windows'ta doğrulandı; arayüz akışı ve release derlemede konsol penceresi yanıp sönmesi kullanıcıdan beklenir.
 - Kodlama ajanlarının makinelerinde Rust bazen derlenemedi; doğrulama CI (`cargo check`) ve laptop (`cargo check`, `tauri build`) ile yapıldı. Ekran görüntüleri çoğunlukla Edge headless + taklit Tauri ile alındı.
 - **Gerçek pencerede ve gerçek SSH ile ajanlarca denenmeyen**, kullanıcının denemesi beklenenler: `ssh_test`, "Kaydet ve bağlan", parola→anahtar geçişinde eski kaydın silinmesi, `sftp_chmod`, `ssh_run` toplu çalıştırma, dashboard canlı izleme, terminalde Ctrl+V/Ctrl+C ve seçim görünümü, link açma, SFTP klasör değişim hızı, görünüm modu değişince terminal boyutu, dar pencere başlığı.

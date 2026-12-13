@@ -41,6 +41,10 @@ export default function TerminalSection() {
       <Row label={tr("set.rightClick")}>
         <Segmented value={tm.rightClick} onChange={(v) => set({ rightClick: v })} options={[{ value: "menu", label: tr("set.rcMenu") }, { value: "paste", label: tr("term.paste") }]} />
       </Row>
+      <Row label={tr("set.localShell")} help={tr("set.localShellHelp")}>
+        <Select value={tm.localShell} onChange={(v) => set({ localShell: v })} className="w-44"
+          options={[{ value: "auto", label: tr("set.shellAuto") }, { value: "powershell", label: "PowerShell" }, { value: "pwsh", label: "PowerShell 7" }, { value: "cmd", label: "cmd" }]} />
+      </Row>
       <Row label={tr("set.bell")} help={tr("set.bellHelp")}>
         <Segmented value={tm.bell} onChange={(v) => set({ bell: v })} options={[{ value: "off", label: tr("set.bellOff") }, { value: "visual", label: tr("set.bellVisual") }]} />
       </Row>

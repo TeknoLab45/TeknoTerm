@@ -53,7 +53,20 @@ function Metric({ label, text, pct }: { label: string; text: string; pct: number
   );
 }
 
+/** Yerel sekme yalnız terminaldir: başlık/telemetri, SFTP ve hızlı çubuk yoktur, sunucuya hiç istek atılmaz. */
 export default function SessionView(p: Props) {
+  if (p.tab.kind === "local") {
+    return (
+      <div className={`${p.active ? "flex" : "hidden"} flex-1 flex-col min-h-0 bg-term-bg`}>
+        <TerminalView tab={p.tab} active={p.active} visible status={p.status} errorMsg={p.errorMsg} reconnectKey={p.reconnectKey}
+          onSid={p.onSid} onStatus={p.onStatus} onReconnect={p.onReconnect} />
+      </div>
+    );
+  }
+  return <SshSessionView {...p} />;
+}
+
+function SshSessionView(p: Props) {
   const t = useT();
   const refreshSec = useSettings().connection.refreshSec;
   const [refreshing, setRefreshing] = useState(false);

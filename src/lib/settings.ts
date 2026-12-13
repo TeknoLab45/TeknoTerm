@@ -11,7 +11,7 @@ export const DEFAULTS: Settings = {
   terminal: {
     fontFamily: "JetBrains Mono", fontSize: 13, lineHeight: 1, letterSpacing: 0,
     cursorStyle: "block", cursorBlink: true, scrollback: 5000,
-    colorScheme: "auto", copyOnSelect: false, rightClick: "menu", bell: "off",
+    colorScheme: "auto", copyOnSelect: false, rightClick: "menu", bell: "off", localShell: "auto",
   },
   connection: {
     refreshSec: 3, snippetTimeout: 30,
@@ -32,7 +32,7 @@ export const RULES: { [S in SettingsSection]: { [K in keyof Settings[S]]: (v: un
   terminal: {
     fontFamily: (v) => str(120)(v) && (v as string).trim() !== "", fontSize: num(10, 24), lineHeight: num(1, 1.6), letterSpacing: num(0, 2),
     cursorStyle: oneOf("block", "underline", "bar"), cursorBlink: bool, scrollback: oneOf(1000, 5000, 10000, 50000),
-    colorScheme: oneOf("auto", "dracula", "nord", "solarized"), copyOnSelect: bool, rightClick: oneOf("menu", "paste"), bell: oneOf("off", "visual"),
+    colorScheme: oneOf("auto", "dracula", "nord", "solarized"), copyOnSelect: bool, rightClick: oneOf("menu", "paste"), bell: oneOf("off", "visual"), localShell: oneOf("auto", "powershell", "pwsh", "cmd"),
   },
   connection: {
     refreshSec: oneOf(1, 2, 3, 4, 5, 10), snippetTimeout: num(1, 3600),

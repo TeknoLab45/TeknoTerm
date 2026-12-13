@@ -39,6 +39,8 @@ export interface Tab {
   id: string;
   host: Host;
   secret?: string;
+  /** "local": bu bilgisayarın kabuğu (SSH değil). Yoksa SSH sekmesi. */
+  kind?: "local";
   lastActiveAt: number;
 }
 
@@ -65,6 +67,7 @@ export interface Settings {
     cursorStyle: "block" | "underline" | "bar"; cursorBlink: boolean; scrollback: number;
     colorScheme: "auto" | "dracula" | "nord" | "solarized"; copyOnSelect: boolean;
     rightClick: "menu" | "paste"; bell: "off" | "visual";
+    localShell: "auto" | "powershell" | "pwsh" | "cmd";
   };
   connection: {
     refreshSec: 1 | 2 | 3 | 4 | 5 | 10; snippetTimeout: number;

@@ -1,4 +1,5 @@
 mod backup;
+mod local;
 mod sftp;
 mod ssh;
 mod store;
@@ -42,6 +43,7 @@ pub fn run() {
         .manage(ssh::Sessions::default())
         .manage(ssh::Runs::default())
         .manage(ssh::Monitors::default())
+        .manage(local::LocalSessions::default())
         .setup(|app| {
             // Ana pencere etiketi capabilities ile eşleşmeli.
             let _ = app.get_webview_window("main");
@@ -59,6 +61,11 @@ pub fn run() {
             ssh::ssh_resize,
             ssh::ssh_disconnect,
             ssh::ssh_exec,
+            local::local_open,
+            local::local_start,
+            local::local_write,
+            local::local_resize,
+            local::local_close,
             ssh::ssh_run,
             ssh::ssh_run_cancel,
             ssh::ssh_test,
@@ -84,6 +91,12 @@ pub fn run() {
             sftp::sftp_rename,
             sftp::sftp_chmod,
         ])
-        .run(tauri::generate_context!())
-        .expect("TeknoTerm başlatılamadı");
+        .build(tauri::generate_context!())
+        .expect("TeknoTerm başlatılamadı")
+        .run(|app, event| {
+            // Uygulama kapanırken yerel kabuk süreçleri arkada kalmasın.
+            if let tauri::RunEvent::Exit = event {
+                if let Some(s) = app.try_state::<local::LocalSessions>() { s.kill_all(); }
+            }
+        });
 }

@@ -7,7 +7,8 @@ import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Copy, Eraser, ExternalLink, Link2, Loader2, Moon, Sun, RotateCw, TextSelect, ClipboardPaste } from "../lib/icons";
-import { knownHostsDelete, openUrl, onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
+import { knownHostsDelete, localClose, localOpen, localResize, localStart, localWrite, openUrl, onSshClose, onSshData, sshConnect, sshDisconnect, sshResize, sshWrite } from "../lib/api";
+import { isLocal, shellLabel } from "../lib/local";
 import { statusColor, type SessionStatus } from "../lib/status";
 import { useMenu, type MenuItem } from "./ContextMenu";
 import type { Tab } from "../types";
@@ -27,6 +28,7 @@ interface Props {
 
 export default function TerminalView({ tab, active, visible, status, errorMsg, onSid, onStatus, onReconnect, reconnectKey }: Props) {
   const t = useT();
+  const local = isLocal(tab);
   const el = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -110,9 +112,9 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
 
     (async () => {
       try {
-        const sid = await sshConnect(tab.host, tab.secret ?? null, term.cols, term.rows);
+        const sid = local ? await localOpen(getSettings().terminal.localShell, term.cols, term.rows) : await sshConnect(tab.host, tab.secret ?? null, term.cols, term.rows);
         if (disposed) {
-          sshDisconnect(sid);
+          (local ? localClose : sshDisconnect)(sid);
           return;
         }
         sidRef.current = sid;
@@ -123,8 +125,9 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
             onStatus("closed");
           }),
         );
-        term.onData((d) => sshWrite(sid, d));
-        term.onResize(({ cols, rows }) => sshResize(sid, cols, rows));
+        term.onData((d) => (local ? localWrite : sshWrite)(sid, d).catch(() => {}));
+        term.onResize(({ cols, rows }) => (local ? localResize : sshResize)(sid, cols, rows).catch(() => {}));
+        if (local) await localStart(sid); // dinleyiciler hazır: kabuk çıktısı artık akabilir
         onSid(sid);
         onStatus("online");
         term.focus();
@@ -142,7 +145,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
       disposed = true;
       ro.disconnect();
       unlisten.forEach((u) => u());
-      if (sidRef.current) sshDisconnect(sidRef.current);
+      if (sidRef.current) (local ? localClose : sshDisconnect)(sidRef.current);
       term.dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,7 +176,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
       <div className="h-8 bg-obsidian-850/80 border-b border-obsidian-700/60 px-3 flex items-center justify-between text-[11px] shrink-0">
         <div className="flex items-center gap-2 font-mono text-slate-400 min-w-0">
           <span className={`w-2 h-2 rounded-full shrink-0 ${statusColor(status)}`} />
-          <span className="truncate">SSH • {h.user}@{h.host}:{h.port}</span>
+          <span className="truncate">{local ? t("local.label", { shell: shellLabel(st.localShell) }) : `SSH • ${h.user}@${h.host}:${h.port}`}</span>
           <span className="text-slate-600">|</span>
           <span className="text-slate-500 whitespace-nowrap">UTF-8 • xterm-256color</span>
         </div>
@@ -220,7 +223,7 @@ export default function TerminalView({ tab, active, visible, status, errorMsg, o
             {status === "connecting" ? (
               <>
                 <Loader2 size={22} className="animate-spin text-accent" />
-                <span className="text-slate-300 font-mono">{t("term.connecting", { who: `${h.user}@${h.host}:${h.port}` })}</span>
+                <span className="text-slate-300 font-mono">{local ? t("local.starting") : t("term.connecting", { who: `${h.user}@${h.host}:${h.port}` })}</span>
               </>
             ) : (
               <>

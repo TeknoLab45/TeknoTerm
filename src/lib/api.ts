@@ -15,6 +15,11 @@ export const sshWrite = (sid: string, data: string) => invoke<void>("ssh_write",
 export const sshResize = (sid: string, cols: number, rows: number) =>
   invoke<void>("ssh_resize", { sid, cols, rows });
 export const sshDisconnect = (sid: string) => invoke<void>("ssh_disconnect", { sid });
+export const localOpen = (shell: string, cols: number, rows: number) => invoke<string>("local_open", { shell, cols, rows });
+export const localStart = (sid: string) => invoke<void>("local_start", { sid });
+export const localWrite = (sid: string, data: string) => invoke<void>("local_write", { sid, data });
+export const localResize = (sid: string, cols: number, rows: number) => invoke<void>("local_resize", { sid, cols, rows });
+export const localClose = (sid: string) => invoke<void>("local_close", { sid });
 export const sshExec = (sid: string, command: string) => invoke<string>("ssh_exec", { sid, command });
 
 export const sftpList = (sid: string, path: string) => invoke<{ path: string; entries: SftpEntry[] }>("sftp_list", { sid, path });
