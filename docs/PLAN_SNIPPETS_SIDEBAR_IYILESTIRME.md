@@ -124,3 +124,45 @@ Commit önerisi: (a) snippets maddeleri 1–5, 8; (b) sürükle-bırak; (c) anim
 - `npm run build` geçmeli. Rust değişmediği için `cargo check` gerekmez (sürüm satırı dışında).
 - `tauri dev` ile yukarıdaki elle denemeler; denenemeyen madde raporda açıkça yazılır.
 - İnceleme: yok (yalnız arayüz). Build geçince `main`'e merge, `v0.6.6` tag'i, push; raporda dal, merge SHA'sı, tag.
+
+## Ek tur: v0.6.8 (kullanıcı geri bildirimi, v0.6.7 sonrası)
+
+### 10) Sürüklerken canlı, animasyonlu sıralama
+Şu an sürüklenen satır yerinde kalıyor, yalnız hedefte ince bir çizgi çıkıyor; kullanıcı neyin nereye gideceğini
+göremiyor. İstenen: sürüklerken diğer satırlar aşağı/yukarı kayarak yer açsın, sürüklenen satır aralarına girsin.
+- **Canlı önizleme:** sürükleme sırasında yerel `preview: Host[] | null` durumu tutulur; her hedef değişiminde
+  `moveHost`/`moveGroup` ile yeniden hesaplanır ve liste `preview ?? store.hosts`'tan çizilir. `persist` yine yalnız
+  bırakınca, `Esc` ya da liste dışına bırakma önizlemeyi iptal eder (eski sıra geri gelir). Çizgi göstergesi kalkar.
+- **Kayma animasyonu (FLIP, kütüphanesiz):** her satır ve grup kabı `ref` ile ölçülür; `useLayoutEffect`'te önceki
+  `top` ile yeni `top` farkı `transform: translateY(fark)` olarak verilip bir sonraki karede `transition: transform
+  150ms ease-out` ile 0'a bırakılır. Sürüklenen satır animasyona girmez.
+- **Sürüklenen satır:** imleci takip eden yarı saydam bir kopya (`position: fixed`, `pointer-events: none`,
+  gölge + kehribar çerçeve); listedeki yeri kesik çerçeveli boş yer tutucu olarak görünür.
+- Hedef hesabı titremesin: satırın orta çizgisi geçilince yer değişir (mevcut alt/üst yarı mantığı), aynı hedefte
+  tekrar hesap yapılmaz.
+- `.reduce-motion` açıkken geçiş süresi zaten sıfırlanır; davranış aynı kalır.
+- Aynı kalıp grup sürüklemede de kullanılır.
+
+### 11) Sunucu düzenlenince açık sekmeler
+**Sorun:** `Tab.host` sekme açılırken alınan bir kopya (`App.tsx` `openTab`). Sunucu düzenlenince `store.hosts`
+güncelleniyor ama açık sekmeler eski kopyayı tutuyor; "Yeniden dene" ve "Yeniden bağlan" eski kullanıcı/parola/anahtar
+ile bağlanıyor.
+
+**Karar (önerilen davranış):**
+- `saveHost` var olan bir sunucuyu kaydedince aynı `host.id`'li tüm sekmelerde `tab.host` yeni kayıtla değiştirilir.
+  Kimlik doğrulama değiştiyse (auth, kullanıcı, anahtar yolu ya da yeni/silinen parola) sekmedeki tek seferlik
+  `tab.secret` de silinir (eski parola yeni ayarla denenmesin).
+- **Bağlı olmayan sekmeler** (`statuses` `error` ya da `closed`): bağlantıyı etkileyen bir alan değiştiyse (host, port,
+  user, auth, keyPath, parola) sekme **kendiliğinden yeniden bağlanır** (`reconnectTab`). Yalnız ad/grup değiştiyse
+  yeniden bağlanmaz, yalnız başlık güncellenir.
+- **Bağlı ve çalışan sekmeler** (`online`, `connecting`): oturum **kesilmez**, çalışan komut etkilenmez. Ad ve grup
+  hemen güncellenir; bağlantı ayarları bir sonraki bağlantıda (yeniden bağlan, yeni sekme) geçerli olur. Bağlantıyı
+  etkileyen alan değiştiyse bir kez bilgi verilir (toast): "Açık oturumlar sürüyor; yeni ayarlar yeniden bağlanınca
+  geçerli olur." (`host.editLiveNote`).
+- Sunucu silme davranışı değişmez (sekmeler zaten kapanıyor).
+
+### Bitti ölçütü ve doğrulama
+- Sürüklerken diğer satırlar kayarak yer açıyor; Esc ile iptal eski sırayı geri getiriyor; bırakınca kalıcı.
+- Parolayla açılıp hata veren sekme, sunucu anahtara çevrilip kaydedilince kendiliğinden anahtarla bağlanıyor.
+- Bağlı sekmede `top` çalışırken sunucunun adı/portu değiştirilince oturum kopmuyor, ad güncelleniyor, bilgi çıkıyor.
+- `npm run build`. Sürüm 0.6.7 → 0.6.8, `docs/DEGISIKLIKLER.md`, `docs/OZELLIKLER.md`.
