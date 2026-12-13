@@ -541,7 +541,7 @@ export default function App() {
           {activeId === DASH && <Dashboard hosts={store.hosts} />}
           {snippetsOpen && (
             <div className={activeId === SNIPPETS_TAB ? "flex-1 flex min-h-0" : "hidden"}>
-              <SnippetsPage snippets={store.snippets} hosts={store.hosts}
+              <SnippetsPage snippets={store.snippets} hosts={store.hosts} active={activeId === SNIPPETS_TAB}
                 onChange={(sn) => persist({ ...store, snippets: sn })} />
             </div>
           )}
