@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 2026-12-13 — TEK-802 — Lead — sürüm rozeti ve yerel terminal planı (kod değişikliği yok)
+- `docs/PLAN_SURUM_ROZETI_YEREL_TERMINAL.md`: başlıkta "beta" yerine sürüm, açılışta sessiz güncelleme denetimi ve rozet (tık → Ayarlar > Güncelleme); kenar çubuğunun başında sabit "Yerel terminal" satırı (ekle/sil yok, çoklu sekme, `portable-pty`/ConPTY, yalnız terminal). Hedef v0.6.5, uygulayan WinVMAgent.
+
 ## 2026-12-12 — TEK-803 — BatuPC — v0.6.4 arka plana ızgara çizgileri
 - Gemini taslağındaki 96px ızgara çizgileri (`.ambient-grid-lines`) v0.6.2'de atlanmıştı; eklendi (`src/index.css` `.amb-grid`, boş ekran; ana alanda `.amb-surface` içinde kenarlara doğru sönen ızgara).
 - Boş ekran nokta deseni taslağın değerlerine getirildi (24px, daha görünür). Koyu: nokta .075, çizgi .022; açık: nokta .10, çizgi .045 (`--amb-dot`, `--amb-line`).
