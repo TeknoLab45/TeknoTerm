@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 2026-12-13 — TEK-814 (ana: TEK-813) — WinVMAgent — v0.6.6 snippets iyileştirmeleri, kenar çubuğu sürükle-bırak ve animasyon
+- **Snippets:** çalıştırma onayında script içeriği kalktı; script adı + sunucu listesi (ad + soluk `user@host`) gösterilir (onayın çıkma koşulu aynı). Çalıştırınca sunucu seçimi temizlenir (iptalde korunur). Çıktısız kartta chevron ve kopyala düğmesi yok, "çıktı yok" yazar. Ad alanında Enter kaydeder. Ctrl+S sayfanın her yerinde kaydeder (`active` prop'u, `window` dinleyicisi, diyalogda atlanır; `BashEditor`'a `onSave` geçilmez). "+ Yeni" dolu kehribar.
+- **Kenar çubuğu:** sunucuları sürükleyerek sırala, gruplar arası taşı (grup değişir), grup başlığını sürükleyip grupları sırala. Pointer tabanlı (`startHostDrag`), saf yardımcılar `src/lib/hostOrder.ts` (`moveHost`, `moveGroup`), `persist` yalnız bırakınca. Arama doluyken kapalı. Aç/kapa artık 200ms genişlik animasyonu; kapalıyken `inert` + `aria-hidden`. `Modal` köküne `role="dialog"` eklendi.
+- Sürüm 0.6.5 → 0.6.6 (PATCH). Test: `npm run build` geçti; `hostOrder` yardımcıları Node ile denendi; arayüz elle denenmedi (bkz. `docs/OZELLIKLER.md` "Doğrulama notları"). `src-tauri/Cargo.lock` repoda izlenmediği için sürümü yalnız `Cargo.toml`'da.
+
+## 2026-12-13 — TEK-813 — Lead — snippets ve kenar çubuğu iyileştirme planı (kod değişikliği yok)
+- `docs/PLAN_SNIPPETS_SIDEBAR_IYILESTIRME.md`: çalıştırma onayında script içeriği yerine ad + sunucu listesi, çalıştırınca seçimi temizleme, çıktısız kartta "çıktı yok", ad alanında Enter ve sayfa genelinde Ctrl+S, kenar çubuğunda sunucu/grup sürükle-bırak (sıra = `store.hosts` dizisi), aç/kapa animasyonu, turuncu "+ Yeni". Hedef v0.6.6, uygulayan WinVMAgent.
+
 ## 2026-12-13 — TEK-811 (ana: TEK-802) — WinVMAgent — v0.6.5 sürüm rozeti, açılışta güncelleme denetimi, yerel terminal
 - **Sürüm rozeti:** başlıkta "beta" yerine `vX.Y.Z` (`getVersion()`). Açılışta bir kez sessiz `updateCheck()` (hata yutulur); yeni sürüm varsa kehribar güncelleme rozeti, tıklayınca Ayarlar > Güncelleme açılır, sonuç yeniden sorulmaz. Ortak durum `src/lib/update.ts` (`newer` oraya taşındı). Ayar `general.checkUpdates` (varsayılan açık, Ayarlar > Güncelleme).
 - **Yerel terminal:** kenar çubuğunda sabit "Yerel terminal" satırı (ekle/sil yok, store'a yazılmaz, çoklu sekme, yalnız terminal). Rust `src-tauri/src/local.rs` + `portable-pty` (ConPTY): `local_open/start/write/resize/close`, kabuk sabit listeden (`auto|powershell|pwsh|cmd`), olaylar mevcut `ssh-data-/ssh-close-` adlarıyla. Ayarlar > Terminal > "Yerel kabuk". Sekme/uygulama kapanınca çocuk süreç öldürülür.

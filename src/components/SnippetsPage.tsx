@@ -23,9 +23,10 @@ const statusDot: Record<RunStatus, string> = {
   skipped: "bg-slate-600",
 };
 
-export default function SnippetsPage({ snippets, hosts, onChange }: {
+export default function SnippetsPage({ snippets, hosts, onChange, active }: {
   snippets: Snippet[];
   hosts: Host[];
+  active: boolean;
   onChange: (s: Snippet[]) => void;
 }) {
   const t = useT();
@@ -89,6 +90,21 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
     if (isDraft) { onChange([...snippets, fixed]); setDraft(null); }
     else onChange(snippets.map((s) => (s.id === sel.id ? fixed : s)));
   };
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s")) return;
+      if ((e.target as HTMLElement | null)?.closest?.("[role=dialog]")) return;
+      e.preventDefault();
+      if (dirtyRef.current) saveRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active]);
   const remove = async () => {
     if (!sel) return;
     if (isDraft) { setDraft(null); setSelId(snippets[0]?.id ?? null); return; }
@@ -114,8 +130,16 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
         title: t("snip.runOn", { n: targets.length }),
         message: (
           <div className="space-y-2">
-            <div className="text-slate-400">{targets.map((h) => h.name).join(", ")}</div>
-            <pre className="font-mono text-[11px] bg-obsidian-900 border border-obsidian-700 rounded p-2 max-h-48 overflow-auto whitespace-pre-wrap">{command}</pre>
+            <div className="text-slate-300">{tj("snip.confirmScript", { name: <b className="text-slate-100">{name.trim() || t("snip.unnamed")}</b> })}</div>
+            <div className="text-slate-400">{t("snip.confirmHosts")}</div>
+            <ul className="max-h-48 overflow-auto space-y-0.5 rounded border border-obsidian-700 bg-obsidian-900 p-2">
+              {targets.map((h) => (
+                <li key={h.id} className="flex items-baseline gap-2 text-xs">
+                  <span className="text-slate-200">{h.name}</span>
+                  <span className="font-mono text-[10px] text-slate-500 truncate">{h.user}@{h.host}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         ),
         confirmLabel: t("common.run"),
@@ -123,6 +147,7 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
       if (!ok) return;
     }
     setRunOpen(false);
+    setSelHosts([]);
     setPanelOpen(true);
     const now = Date.now();
     const fresh: RunCard[] = [];
@@ -166,7 +191,7 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
         <div className="p-3 border-b border-obsidian-700/70 space-y-2">
           <div className="flex items-center justify-between">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5"><Zap size={11} className="text-accent" /> {t("page.snippets")}</div>
-            <button onClick={add} title={t("snip.newTitle")} className="btn-s !py-0.5 flex items-center gap-1"><Plus size={12} /> {t("form.new")}</button>
+            <button onClick={add} title={t("snip.newTitle")} className="px-2 py-0.5 rounded bg-amberwarm-500 hover:bg-amberwarm-400 text-[#090A0D] text-[11px] font-semibold flex items-center gap-1"><Plus size={12} /> {t("form.new")}</button>
           </div>
           <div className="relative">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -198,7 +223,7 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
       {sel ? (
         <section className="flex-1 min-w-0 flex flex-col p-4 gap-3">
           <div className="flex items-center gap-2">
-            <input value={name} onChange={(e) => setName(e.target.value)} className="inp !w-72 font-medium" placeholder={t("snip.namePh")} />
+            <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (dirty) save(); } }} className="inp !w-72 font-medium" placeholder={t("snip.namePh")} />
             {dirty && <span className="text-[10px] text-accent">● {t("snip.unsaved")}</span>}
             <div className="flex-1" />
             <div className="relative">
@@ -254,7 +279,7 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
             {t("snip.quickShow")}
             <span className="text-[10px] text-slate-500">{t("snip.quickNote")}</span>
           </Checkbox>
-          <BashEditor value={cmd} onChange={setCmd} onSave={save} />
+          <BashEditor value={cmd} onChange={setCmd} />
           <div className="text-[10px] text-slate-500">{t("snip.helpLine")}</div>
           {cards.length > 0 && (
             <div className="shrink-0 border border-obsidian-700 rounded-lg bg-obsidian-850 flex flex-col" style={{ maxHeight: panelOpen ? "45%" : undefined }}>
@@ -276,16 +301,19 @@ export default function SnippetsPage({ snippets, hosts, onChange }: {
                     return (
                       <div key={c.key} className="rounded-md border border-obsidian-700 bg-obsidian-900">
                         <div className="flex items-center gap-2 px-2.5 py-1.5 text-xs">
-                          <button onClick={() => setClosedCards((x) => (closed ? x.filter((k) => k !== c.key) : [...x, c.key]))} className="text-slate-500">
-                            {closed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-                          </button>
+                          {c.out ? (
+                            <button onClick={() => setClosedCards((x) => (closed ? x.filter((k) => k !== c.key) : [...x, c.key]))} className="text-slate-500">
+                              {closed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                            </button>
+                          ) : <span className="w-[13px] shrink-0" />}
                           <span className={`w-2 h-2 rounded-full ${info.dot}`} />
                           <span className="text-slate-200 font-medium">{c.name}</span>
                           <span className="text-slate-500">{info.label}{c.code !== null ? ` · ${t("run.exit", { code: c.code })}` : ""}{c.status !== "skipped" ? ` · ${fmtDur(c)}` : ""}</span>
+                          {!c.out && c.status !== "running" && <span className="text-[10px] text-slate-500 italic">{t("snip.noOutput")}</span>}
                           {c.msg && <span className={`truncate ${c.status === "error" ? "text-danger" : "text-slate-500"}`}>{c.msg}</span>}
                           <div className="flex-1" />
                           {c.status === "running" && <button onClick={() => sshRunCancel(c.key)} className="text-slate-400 hover:text-danger" title={t("snip.cancel")}><Square size={12} /></button>}
-                          <button onClick={() => navigator.clipboard?.writeText(c.out)} className="text-slate-500 hover:text-slate-200" title={t("snip.copyOut")}><Copy size={12} /></button>
+                          {c.out && <button onClick={() => navigator.clipboard?.writeText(c.out)} className="text-slate-500 hover:text-slate-200" title={t("snip.copyOut")}><Copy size={12} /></button>}
                         </div>
                         {!closed && c.out && <pre className="selectable px-3 pb-2 font-mono text-[11.5px] leading-[1.35] text-slate-300 whitespace-pre-wrap break-all max-h-56 overflow-auto">{c.out}</pre>}
                       </div>
