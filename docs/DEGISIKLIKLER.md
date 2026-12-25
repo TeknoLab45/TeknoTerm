@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 2026-12-25 — TEK-876 — Coder — Hakkında ekranı kısayol listesi iyileştirmesi (skill denemesi)
+- `src/components/settings/About.tsx`: kısayollar anlamsal liste, her tuş ayrı `kbd`, eylem solda; kontrast artırıldı. Mantık/metin aynı. `npm run build` geçti. Ayrıntı: `docs/DENEME_SKILL_TASTE_IMPECCABLE.md`.
+
 ## 2026-12-13 — TEK-825 — GLMHomePi — v0.6.10 sürüm rozetine tıklayınca güncelleme denetimi
 - `src/App.tsx`: başlıktaki sürüm rozeti (`vX.Y.Z`) düğme oldu. Tıklayınca güncelleme denetlenir; denetim bitene kadar rozetin içinde dönen (animasyonlu) yükleyici gösterilir, sürüm yazısı o sırada gizlenir. Ardından 1,5 sn sonuç görünür: yeşil onay (güncelsiniz) ya da kırmızı uyarı (hata; ayrıntı Ayarlar > Güncelleme'de). Yeni sürüm varsa mevcut kehribar güncelleme rozeti yine yanında çıkar. Denetim sırasında tıklama kapalı; "hareketi azalt" ayarında döner animasyon kapatılır.
 - `src/lib/update.ts`: `recheck()` artık denetimin başarılı olup olmadığını döner. `src/lib/i18n/settings.ts`: `upd.badgeCheckTip`, `upd.latestShort` metinleri.
