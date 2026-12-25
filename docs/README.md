@@ -18,3 +18,4 @@
 - [PROJE_OZETI.md](PROJE_OZETI.md): amaç, teknoloji kararı ve gerekçesi, kullanıcı kararları, zaman çizelgesi, konuşmadan çıkan bulgular
 - [OZELLIKLER.md](OZELLIKLER.md): özellik listesi (güncel: v0.6.6 kenar çubuğu sürükle-bırak ve snippets iyileştirmeleri dahil), yapılmayanlar, elle doğrulanmayanlar
 - [GELISTIRME_VE_SURUM.md](GELISTIRME_VE_SURUM.md): dev ortamı, build, test, sürüm/release süreci, kurulum paketi, açık kararlar
+- [DENEME_SKILL_TASTE_IMPECCABLE.md](DENEME_SKILL_TASTE_IMPECCABLE.md): Taste Skill + Impeccable denemesi, Hakkında ekranı (TEK-876)
